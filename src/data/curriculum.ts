@@ -14,6 +14,14 @@ import {
   parseMoveSequence,
 } from '../cube/cubeModel'
 import { COLOR_INFO, type BeginnerStageId, type Color, type CubeState, type Move } from '../cube/types'
+import {
+  STAGE_EXPLANATIONS,
+  type ExplanationBlock,
+  type ExplanationCubePreview,
+  type StageExplanation,
+} from './stageExplanations'
+
+export type { ExplanationBlock, ExplanationCubePreview, StageExplanation }
 
 export const EASIEST_SOLVE_SITE_URL = 'https://easiestsolve.com/'
 export const EASIEST_SOLVE_FULL_VIDEO_URL = 'https://www.youtube.com/watch?v=3RfYX7o9RbE'
@@ -71,6 +79,8 @@ export interface StageLesson {
   goalSummary: string
   holdCue: string
   magicPhrase: string
+  /** Full self-sufficient kid-friendly story & setup explanations shown on the Explanations tab */
+  explanationGuide: StageExplanation
   /** Official EasiestSolve YouTube lesson video for this exact step */
   videoUrl: string
   videoLabel: string
@@ -361,6 +371,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
       'Hold the Yellow center ("Yellow House") on TOP! The 4 White edge pieces are your "White Cars" (ignore White corners — they are just trouble!). Drive all 4 White Cars up around the Yellow House so the top looks like a bright Daisy flower!',
     holdCue: 'Yellow House on TOP · Park 4 White Cars around it!',
     magicPhrase: 'No car crashes! Always spin the Top layer to open an empty parking spot before driving a White Car up!',
+    explanationGuide: STAGE_EXPLANATIONS[1],
     videoUrl: 'https://youtu.be/gXHHhhiSvM4',
     videoLabel: 'Watch Step 1 Video: The Daisy',
     guidePage: 2,
@@ -454,6 +465,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
       'Keep your 4-petal Daisy on TOP! For each White petal, look at its side color ("petal tip") and spin ONLY the Top layer until it matches the center sticker right underneath it. Then flip that Front face TWICE (180°) to send it down to build your White Plus!',
     holdCue: 'Start with 4-Petal Daisy on TOP → White Plus builds on BOTTOM!',
     magicPhrase: 'Match the petal tip to its center FIRST, then flip Front TWICE (180°)! Repeat for all 4 petals!',
+    explanationGuide: STAGE_EXPLANATIONS[2],
     videoUrl: 'https://youtu.be/_xALVcV311Q',
     videoLabel: 'Watch Step 2 Video: The White Plus',
     guidePage: 3,
@@ -527,6 +539,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
       'Flip your cube over so the White Plus is on TOP like a farmhouse on a hill! Look along the bottom row (Layer 3) for a White corner ("Lost Dog"). Match its side color ("dog\'s tail") under its matching center ("farmer"), see which way the dog points (Right or Left), and walk the dog home!',
     holdCue: 'White Plus on TOP! · Look on Layer 3 (Bottom) for Lost Dogs',
     magicPhrase: 'Hide the dog away → Farmer comes down → Dog smells farmer → Farmer takes dog HOME!',
+    explanationGuide: STAGE_EXPLANATIONS[3],
     videoUrl: 'https://youtu.be/NebUODsY7CQ',
     videoLabel: 'Watch Step 3 Video: Find the Lost Dogs',
     guidePage: 4,
@@ -676,6 +689,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
       'Hold YELLOW facing YOU in Front and your solved WHITE side in BACK! Find a front edge with NO Yellow, spin Front until its top color makes a big "T" on top, and check its front tip color to see if your Keyword is LEFT or RIGHT. Then run A-B-C-D-E-F!',
     holdCue: 'Yellow in FRONT · Solved White in BACK · Make a big T on TOP!',
     magicPhrase: 'A: Away · B: Bottom · C: Column · D: Delicious Sandwich · E: Everything Up · F: Fix Your Whites!',
+    explanationGuide: STAGE_EXPLANATIONS[4],
     videoUrl: 'https://youtu.be/Qva9eJcSrcE',
     videoLabel: "Watch Step 4 Video: ABC's",
     guidePage: 5,
@@ -818,6 +832,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
       'Your bottom 2 layers are completely solved! Hold YELLOW on TOP and look ONLY at the 4 Yellow edge stickers around the center (ignore corners!). Use ONE super catchy 6-move chant: "F-U-R clockwise, U-R-F counter-clockwise!"',
     holdCue: 'Yellow on TOP · Ignore corners! · Dot → Bar → Boomerang → Plus!',
     magicPhrase: 'Chant: "F - U - R clockwise, U - R - F counter-clockwise!" (F U R U\' R\' F\')',
+    explanationGuide: STAGE_EXPLANATIONS[5],
     videoUrl: 'https://youtu.be/p-t2uHKmnjQ',
     videoLabel: 'Watch Step 5 Video: Furry Yellow Plus',
     guidePage: 6,
@@ -914,6 +929,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
       'Keep YELLOW on TOP! Look for the "Yellow Fish" shape (the Yellow Plus plus ONE Yellow corner). Point the Fish\'s mouth to the BOTTOM-LEFT ("feed the fish!"), then alternate Right & Top with the chant: "Clock, Clock, Counter — Clock, Clock, FLIP, Counter!"',
     holdCue: 'Yellow on TOP · Point Fish Nose to BOTTOM-LEFT!',
     magicPhrase: 'Alternate Right, Top, Right, Top... Chant: "Clock, Clock, Counter — Clock, Clock, FLIP, Counter!"',
+    explanationGuide: STAGE_EXPLANATIONS[6],
     videoUrl: 'https://youtu.be/-68cyV1f5nQ',
     videoLabel: 'Watch Step 6 Video: The Yellow Fish',
     guidePage: 7,
@@ -993,6 +1009,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
       'Your whole Yellow top is solid Yellow! Check the 4 sides for a matching top-left & top-right corner pair. Line those two corners up with their matching side color, put that side in the BACK, put your LEFT THUMB on top-left of Yellow, and do the Thumbs Up chant!',
     holdCue: 'Yellow on TOP · Matching Corners in BACK · Left Thumb on Top-Left!',
     magicPhrase: 'R, F, R, B, R, F, R, B, R → "Counter, Clock, Counter, Flip, Clock — Counter, Counter, Flip, Flip!"',
+    explanationGuide: STAGE_EXPLANATIONS[7],
     videoUrl: 'https://youtu.be/cmZH9tEBImY',
     videoLabel: 'Watch Step 7 Video: Thumbs Up Corners',
     guidePage: 8,
@@ -1070,6 +1087,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
       'GRAND FINALE! Snap your matching corners over their matching centers. Put the ONE completely solved side in the BACK (away from you), then alternate Right, Top, Right, Top... with the "Finish Him!" chant — 1 or 2 times and YOUR ENTIRE RUBIK\'S CUBE IS SOLVED!!',
     holdCue: 'Yellow on TOP · Completely Solved Side in BACK!',
     magicPhrase: 'Alternate Right, Top... "FLIP · Clock 1-2-3 · Counter 1-2-3-4-5 · Clock · Counter!"',
+    explanationGuide: STAGE_EXPLANATIONS[8],
     videoUrl: 'https://youtu.be/dqPZ3xzAa-0',
     videoLabel: 'Watch Step 8 Video: Finish Him!',
     guidePage: 9,

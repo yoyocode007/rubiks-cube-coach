@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  ArrowRight,
   Award,
+  BookOpen,
   CheckCircle2,
   ExternalLink,
   Eye,
@@ -17,7 +19,12 @@ import {
 import { generatePracticeCubeForStage, solveBeginnerMethod } from '../cube/beginnerSolver'
 import { applyMoves } from '../cube/cubeModel'
 import type { BeginnerStageId, CoachingStep, CubeState, Move } from '../cube/types'
-import { CURRICULUM_STAGES, getStageGuidePdfUrl, getStageLesson } from '../data/curriculum'
+import {
+  CURRICULUM_STAGES,
+  getStageGuidePdfUrl,
+  getStageLesson,
+  type ExplanationCubePreview,
+} from '../data/curriculum'
 import type { PlaybackSpeed, UserProgress } from '../utils/storage'
 import { MiniCaseDiagram } from './MiniCaseDiagram'
 import { MoveControlsBar } from './MoveControlsBar'
@@ -34,7 +41,7 @@ interface TutorialViewProps {
   onMarkStagePracticed: (id: BeginnerStageId) => void
 }
 
-type LessonTab = 'learn' | 'practice'
+type LessonTab = 'explanations' | 'learn' | 'practice'
 
 export const TutorialView: React.FC<TutorialViewProps> = ({
   stageId,
@@ -47,8 +54,9 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   onMarkStagePracticed,
 }) => {
   const lesson = useMemo(() => getStageLesson(stageId), [stageId])
-  const [tab, setTab] = useState<LessonTab>('learn')
+  const [tab, setTab] = useState<LessonTab>('explanations')
   const [selectedCaseIdx, setSelectedCaseIdx] = useState(0)
+  const [selectedExplainIdx, setSelectedExplainIdx] = useState(0)
   // Stage focus mask ON by default for steps 1-6 so future-step pieces are muted gray
   const [focusColors, setFocusColors] = useState(true)
   const [isOnline, setIsOnline] = useState<boolean>(() =>
@@ -85,20 +93,35 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
     return { startCube, stageSteps }
   }, [stageId, practiceSeed])
 
+  const explainPreviews: ExplanationCubePreview[] = useMemo(() => {
+    const list: ExplanationCubePreview[] = []
+    for (const block of lesson.explanationGuide.blocks) {
+      if (block.cubePreview) list.push(block.cubePreview)
+    }
+    if (lesson.explanationGuide.goalPreview) {
+      list.push(lesson.explanationGuide.goalPreview)
+    }
+    return list
+  }, [lesson.explanationGuide])
+
+  const activeExplainPreview = explainPreviews[selectedExplainIdx] ?? explainPreviews[0]
   const activeCase = lesson.cases[selectedCaseIdx] ?? lesson.cases[0]
   const activePracticeStep = practiceData.stageSteps[practiceStepIdx]
 
   const baseState: CubeState = useMemo(() => {
+    if (tab === 'explanations') return activeExplainPreview.state
     if (tab === 'learn') return activeCase.setupState
     return activePracticeStep ? activePracticeStep.beforeState : practiceData.startCube
-  }, [tab, activeCase, activePracticeStep, practiceData.startCube])
+  }, [tab, activeExplainPreview, activeCase, activePracticeStep, practiceData.startCube])
 
   const activeMoves: Move[] = useMemo(() => {
+    if (tab === 'explanations') return []
     if (tab === 'learn') return activeCase.demoMoves
     return activePracticeStep ? activePracticeStep.moves : []
   }, [tab, activeCase, activePracticeStep])
 
   const highlightCubies: string[] | undefined = useMemo(() => {
+    if (tab === 'explanations') return activeExplainPreview.highlightCubies
     if (moveIndex >= activeMoves.length) return undefined
     if (tab === 'learn') {
       if (activeCase.moveHighlights && activeCase.moveHighlights[moveIndex]) {
@@ -107,18 +130,22 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
       return activeCase.highlightCubies
     }
     return activePracticeStep?.highlightCubies
-  }, [tab, activeCase, activePracticeStep, moveIndex, activeMoves.length])
+  }, [tab, activeExplainPreview, activeCase, activePracticeStep, moveIndex, activeMoves.length])
 
   const currentMoveNote: string | undefined = useMemo(() => {
     if (tab === 'learn') {
       return activeCase.moveNotes?.[moveIndex]
     }
-    return activePracticeStep?.title
+    if (tab === 'practice') {
+      return activePracticeStep?.title
+    }
+    return undefined
   }, [tab, activeCase, activePracticeStep, moveIndex])
 
   const displayedState: CubeState = useMemo(() => {
+    if (tab === 'explanations') return baseState
     return applyMoves(baseState, activeMoves.slice(0, moveIndex))
-  }, [baseState, activeMoves, moveIndex])
+  }, [tab, baseState, activeMoves, moveIndex])
 
   const hasMorePracticeChunks =
     tab === 'practice' && practiceStepIdx < practiceData.stageSteps.length - 1
@@ -245,7 +272,20 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
     return () => window.clearTimeout(timer)
   }, [isAutoPlaying, activeMove, moveIndex, activeMoves.length, speed, playNextMove])
 
-  const previewMove = !activeMove && moveIndex < activeMoves.length ? activeMoves[moveIndex] : null
+  const previewMove =
+    tab === 'explanations'
+      ? (activeExplainPreview.previewMove ?? null)
+      : !activeMove && moveIndex < activeMoves.length
+        ? activeMoves[moveIndex]
+        : null
+  const explainStageMask: BeginnerStageId | null = !focusColors
+    ? null
+    : activeExplainPreview.stageMask !== undefined
+      ? activeExplainPreview.stageMask
+      : stageId
+  const activeStageMask: BeginnerStageId | null =
+    tab === 'explanations' ? explainStageMask : tab === 'learn' && focusColors ? stageId : null
+
   const isStageLearned = progress.completedStages.includes(stageId)
   const isStagePracticed = progress.practicedStages.includes(stageId)
 
@@ -294,7 +334,7 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
 
       {/* Main Split-Pane Layout (Side-by-side on iPad Landscape, Stacked on Portrait) */}
       <div className="split-pane">
-        {/* Left/Top: 3D Cube + Move Playback */}
+        {/* Left/Top: 3D Cube + Move Playback or Explanation Example Switcher */}
         <section className="pane-cube card-surface">
           <div className="pane-cube-header">
             <span className="hold-cue-pill">
@@ -303,7 +343,7 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
             </span>
 
             <div className="pane-cube-badges">
-              {tab === 'learn' && stageId <= 6 && (
+              {(tab === 'explanations' || tab === 'learn') && stageId <= 6 && (
                 <button
                   type="button"
                   id="btn-toggle-focus-mask"
@@ -316,6 +356,9 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
                   <span>{focusColors ? 'Focus Mode ON' : 'All Colors'}</span>
                 </button>
               )}
+              {tab === 'explanations' && activeExplainPreview && (
+                <span className="alg-tag">{activeExplainPreview.label}</span>
+              )}
               {tab === 'learn' && activeCase.algorithmLabel && (
                 <span className="alg-tag">{activeCase.algorithmLabel}</span>
               )}
@@ -327,17 +370,42 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
               state={displayedState}
               activeMove={activeMove}
               animationNonce={animationNonce}
-              previewMove={tab === 'learn' || practiceHintShown ? previewMove : null}
+              previewMove={tab === 'explanations' || tab === 'learn' || practiceHintShown ? previewMove : null}
               speed={speed}
-              highlightCubies={tab === 'learn' || practiceHintShown ? highlightCubies : undefined}
-              stageMask={tab === 'learn' && focusColors ? stageId : null}
+              highlightCubies={tab === 'explanations' || tab === 'learn' || practiceHintShown ? highlightCubies : undefined}
+              stageMask={activeStageMask}
               showPeekBottom={lesson.showPeekBottom}
               onAnimationComplete={handleAnimComplete}
               ariaLabel={`3D Rubik's Cube for ${lesson.title}`}
             />
           </div>
 
-          {tab === 'learn' || practiceHintShown ? (
+          {tab === 'explanations' ? (
+            <div className="explain-cube-bar">
+              <div className="explain-cube-caption">
+                <Lightbulb size={18} className="icon-amber" />
+                <span>{activeExplainPreview.caption}</span>
+              </div>
+              {explainPreviews.length > 1 && (
+                <div className="explain-preview-pills" role="group" aria-label="3D examples for this step">
+                  {explainPreviews.map((pv, idx) => (
+                    <button
+                      key={`${pv.label}-${idx}`}
+                      type="button"
+                      className={`explain-preview-pill ${idx === selectedExplainIdx ? 'explain-preview-pill-active' : ''}`}
+                      onClick={() => setSelectedExplainIdx(idx)}
+                      aria-pressed={idx === selectedExplainIdx}
+                    >
+                      {pv.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="explain-cube-hint">
+                Drag the cube with your finger to look all around · Ready to animate? Tap <strong>Learn Cases</strong>!
+              </div>
+            </div>
+          ) : tab === 'learn' || practiceHintShown ? (
             <MoveControlsBar
               moves={activeMoves}
               moveIndex={moveIndex}
@@ -378,36 +446,192 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
           )}
         </section>
 
-        {/* Right/Bottom: Lesson Guide, Video Link, Case Cards, or Practice Challenge */}
+        {/* Right/Bottom: 1. Explanations -> 2. Learn Cases -> 3. Practice Step */}
         <section className="pane-coach card-surface">
-          <div className="coach-top-bar">
+          <div className="coach-top-bar coach-top-bar-stacked">
             <div>
               <h1 className="lesson-heading">{lesson.title}</h1>
               <p className="lesson-goal-title">{lesson.goalTitle}</p>
             </div>
-            <div className="segmented-control" role="tablist" aria-label="Lesson mode">
+            <div className="segmented-control tutorial-tabs" role="tablist" aria-label="Lesson mode">
               <button
                 type="button"
                 role="tab"
+                id="tab-explanations"
+                aria-selected={tab === 'explanations'}
+                className={`seg-btn ${tab === 'explanations' ? 'seg-btn-active' : ''}`}
+                onClick={() => handleSwitchTab('explanations')}
+              >
+                <BookOpen size={16} />
+                <span>Explanations</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-learn-cases"
                 aria-selected={tab === 'learn'}
                 className={`seg-btn ${tab === 'learn' ? 'seg-btn-active' : ''}`}
                 onClick={() => handleSwitchTab('learn')}
               >
-                Learn Cases
+                <Eye size={16} />
+                <span>Learn Cases</span>
               </button>
               <button
                 type="button"
                 role="tab"
+                id="tab-practice-step"
                 aria-selected={tab === 'practice'}
                 className={`seg-btn ${tab === 'practice' ? 'seg-btn-active' : ''}`}
                 onClick={() => handleSwitchTab('practice')}
               >
-                Practice Step
+                <Target size={16} />
+                <span>Practice Step</span>
               </button>
             </div>
           </div>
 
-          {tab === 'learn' ? (
+          {tab === 'explanations' ? (
+            <div className="coach-scroll-body">
+              <div className="explain-hold-banner">
+                <Target size={19} className="explain-hold-icon" />
+                <div>
+                  <span className="explain-hold-kicker">HOW TO HOLD THE CUBE</span>
+                  <strong>{lesson.explanationGuide.holdCard}</strong>
+                </div>
+              </div>
+
+              <p className="lesson-summary">{lesson.explanationGuide.intro}</p>
+
+              <div className="explain-blocks-list">
+                {lesson.explanationGuide.blocks.map((block) => {
+                  const previewIdx = block.cubePreview
+                    ? explainPreviews.findIndex((pv) => pv === block.cubePreview)
+                    : -1
+                  const isPreviewSelected = previewIdx >= 0 && previewIdx === selectedExplainIdx
+                  return (
+                    <article
+                      key={block.id}
+                      className={`explain-block-card explain-tone-${block.tone ?? 'blue'}`}
+                    >
+                      <div className="explain-block-head">
+                        <div className="explain-block-head-text">
+                          <span className="explain-badge">{block.badge}</span>
+                          <h2>{block.title}</h2>
+                        </div>
+                        {block.diagram && (
+                          <div className="explain-diagram-wrap">
+                            <MiniCaseDiagram kind={block.diagram} />
+                          </div>
+                        )}
+                      </div>
+
+                      <p className="explain-block-body">{block.body}</p>
+
+                      {block.bullets && block.bullets.length > 0 && (
+                        <ul className="explain-bullets">
+                          {block.bullets.map((line, i) => (
+                            <li key={i}>{line}</li>
+                          ))}
+                        </ul>
+                      )}
+
+                      {block.callout && (
+                        <div className="explain-callout">
+                          <Lightbulb size={16} className="icon-amber" />
+                          <span>{block.callout}</span>
+                        </div>
+                      )}
+
+                      {previewIdx >= 0 && (
+                        <button
+                          type="button"
+                          className={`explain-show-3d-btn ${isPreviewSelected ? 'explain-show-3d-active' : ''}`}
+                          onClick={() => setSelectedExplainIdx(previewIdx)}
+                        >
+                          <Eye size={15} />
+                          <span>
+                            {isPreviewSelected
+                              ? `Showing on 3D Cube ✓ (${block.cubePreview?.label})`
+                              : `Show "${block.cubePreview?.label}" on 3D Cube`}
+                          </span>
+                        </button>
+                      )}
+                    </article>
+                  )
+                })}
+              </div>
+
+              <div className="explain-checklist-card">
+                <div className="explain-checklist-head">
+                  <CheckCircle2 size={19} className="icon-green" />
+                  <h3>How Do I Know Step {lesson.id} Is Done?</h3>
+                </div>
+                <ul className="explain-checklist-ul">
+                  {lesson.explanationGuide.doneChecklist.map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="stage-footer-actions">
+                <button
+                  type="button"
+                  id="btn-go-learn-cases"
+                  className="btn btn-sky btn-icon-label"
+                  onClick={() => handleSwitchTab('learn')}
+                >
+                  <span>Next: Watch 3D Learn Cases</span>
+                  <ArrowRight size={19} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-orange btn-icon-label"
+                  onClick={() => handleSwitchTab('practice')}
+                >
+                  <Target size={19} />
+                  <span>Try Practice Step</span>
+                </button>
+              </div>
+
+              <div className="lesson-resource-links">
+                <a
+                  href={lesson.videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`video-link-card ${!isOnline ? 'video-link-offline' : ''}`}
+                >
+                  <span className="video-link-icon">
+                    {isOnline ? <PlayCircle size={20} /> : <WifiOff size={18} />}
+                  </span>
+                  <span className="video-link-body">
+                    <strong>Watch Step {lesson.id} Video</strong>
+                    <span>
+                      {isOnline
+                        ? 'Optional EasiestSolve YouTube lesson'
+                        : 'Needs Wi-Fi — all explanations work offline!'}
+                    </span>
+                  </span>
+                  <ExternalLink size={16} className="video-link-arrow" />
+                </a>
+
+                <a
+                  href={getStageGuidePdfUrl(lesson.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="video-link-card guide-link-card"
+                >
+                  <span className="video-link-icon guide-link-icon">
+                    <FileText size={20} />
+                  </span>
+                  <span className="video-link-body">
+                    <strong>View Step {lesson.id} Guide (PDF)</strong>
+                    <span>Printable illustrated page {lesson.guidePage} · Works offline</span>
+                  </span>
+                  <ExternalLink size={16} className="video-link-arrow" />
+                </a>
+              </div>
+            </div>
+          ) : tab === 'learn' ? (
             <div className="coach-scroll-body">
               <p className="lesson-summary">{lesson.goalSummary}</p>
 

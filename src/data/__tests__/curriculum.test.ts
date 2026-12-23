@@ -330,4 +330,47 @@ describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progressi
     const pageMatches = pdfBytes.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []
     expect(pageMatches.length).toBe(10)
   })
+
+  it('provides complete, self-sufficient Explanations with valid non-gray 3D previews for every step', () => {
+    for (const stage of CURRICULUM_STAGES) {
+      const guide = stage.explanationGuide
+      expect(guide.intro.length).toBeGreaterThan(40)
+      expect(guide.holdCard.length).toBeGreaterThan(15)
+      expect(guide.blocks.length).toBeGreaterThanOrEqual(3)
+      expect(guide.doneChecklist.length).toBeGreaterThanOrEqual(1)
+
+      const previews = [
+        ...guide.blocks.map((b) => b.cubePreview).filter((p) => p !== undefined),
+        ...(guide.goalPreview ? [guide.goalPreview] : []),
+      ]
+      expect(previews.length, `Stage ${stage.id} must have >= 2 visual previews`).toBeGreaterThanOrEqual(2)
+
+      for (const pv of previews) {
+        const v = validateCubeState(pv.state)
+        expect(v.valid, `Stage ${stage.id} preview "${pv.label}" invalid: ${JSON.stringify(v.issues)}`).toBe(true)
+        const maskId = pv.stageMask === undefined ? stage.id : pv.stageMask
+        if (maskId && pv.highlightCubies) {
+          const mask = getVisibleFaceletsForStage(pv.state, maskId)
+          for (const coord of pv.highlightCubies) {
+            const idxs = FACELET_GEOMETRY.filter(
+              (g) => `${g.pos.x},${g.pos.y},${g.pos.z}` === coord,
+            ).map((g) => g.index)
+            expect(
+              idxs.some((idx) => mask[idx]),
+              `Stage ${stage.id} preview "${pv.label}": highlighted cubie ${coord} is gray!`,
+            ).toBe(true)
+          }
+        }
+      }
+    }
+
+    // Verify Step 4 is 100% self-sufficient without watching the video or PDF
+    const step4Text = JSON.stringify(CURRICULUM_STAGES[3].explanationGuide)
+    expect(step4Text).toContain('NO Yellow')
+    expect(step4Text).toContain('Big \\"T\\"')
+    expect(step4Text).toContain('Keyword')
+    expect(step4Text).toContain('Delicious Sandwich')
+    expect(step4Text).toContain('Fix Your Whites')
+    expect(step4Text).toContain('ALL 4 Front Edges Have Yellow')
+  })
 })
