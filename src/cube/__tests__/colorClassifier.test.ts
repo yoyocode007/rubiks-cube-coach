@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   classifyCubeFromRgbSamples,
+  classifyLivePreviewCell,
   classifyStickerRelative,
   deltaE2000,
+  medianRgbFrames,
   rgbToLab,
   sampleRobustCellRgb,
   type RGB,
@@ -42,7 +44,7 @@ describe('CIELAB relative color classifier', () => {
     expect(rgbToLab({ r: 0, g: 0, b: 0 }).L).toBeCloseTo(0, 1)
   })
 
-  it('classifies all 54 stickers accurately across warm tungsten, cool fluorescent, and dim indoor lighting', () => {
+  it('classifies all 54 stickers accurately across warm tungsten, cool fluorescent, dim, and uneven per-face shadow lighting', () => {
     const lightingScenarios: { name: string; rMul: number; gMul: number; bMul: number }[] = [
       { name: 'Neutral daylight', rMul: 1.0, gMul: 1.0, bMul: 1.0 },
       { name: 'Warm indoor tungsten (yellowish cast)', rMul: 1.06, gMul: 0.94, bMul: 0.72 },
@@ -55,7 +57,6 @@ describe('CIELAB relative color classifier', () => {
 
     for (const scenario of lightingScenarios) {
       const samples54: RGB[] = state.map((color) => {
-        // Add realistic per-sticker sensor noise (+/- 7 RGB levels)
         const j: [number, number, number] = [
           (rng() - 0.5) * 14,
           (rng() - 0.5) * 14,
@@ -67,6 +68,15 @@ describe('CIELAB relative color classifier', () => {
       const result = classifyCubeFromRgbSamples(samples54, DEFAULT_FACE_COLORS)
       expect(result.stickers, `Failed under ${scenario.name}`).toEqual([...state])
     }
+
+    // Uneven face tilt lighting: U face bright overhead (1.06x), D face shaded (0.64x), side faces varied!
+    const faceBrightness = [1.06, 0.88, 0.95, 0.64, 0.82, 0.78]
+    const unevenSamples: RGB[] = state.map((color, i) => {
+      const mul = faceBrightness[Math.floor(i / 9)]
+      return applyLighting(BASE_STICKER_RGB[color], mul * 1.03, mul * 0.96, mul * 0.82)
+    })
+    const unevenResult = classifyCubeFromRgbSamples(unevenSamples, DEFAULT_FACE_COLORS)
+    expect(unevenResult.stickers).toEqual([...state])
   })
 
   it('clearly separates Red vs Orange and White vs Yellow under warm lighting', () => {
@@ -86,6 +96,22 @@ describe('CIELAB relative color classifier', () => {
     expect(classifyStickerRelative(warmOrangeSample, warmCenters).color).toBe('O')
   })
 
+  it('resolves a borderline Red/Orange tie cleanly via safe balanced 9-per-color assignment and flags it for review', () => {
+    const rng = createRng(901)
+    const { state } = createScrambledCube(20, rng)
+    const samples54: RGB[] = state.map((c) => ({ ...BASE_STICKER_RGB[c] }))
+
+    // Find a non-center Red sticker and push it slightly toward Orange so unconstrained argmin picks Orange (9 O, 7 R)
+    const targetRedIdx = state.findIndex((c, idx) => c === 'R' && idx % 9 !== 4)
+    expect(targetRedIdx).toBeGreaterThanOrEqual(0)
+    samples54[targetRedIdx] = { r: 228, g: 84, b: 30 }
+
+    const res = classifyCubeFromRgbSamples(samples54, DEFAULT_FACE_COLORS)
+    expect(res.stickers[targetRedIdx]).toBe('R')
+    expect(res.stickers).toEqual([...state])
+    expect(res.lowConfidenceIndices).toContain(targetRedIdx)
+  })
+
   it('flags ambiguous blended color halfway between Red and Orange as lowConfidence', () => {
     const halfwayRedOrange: RGB = {
       r: Math.round((BASE_STICKER_RGB.R.r + BASE_STICKER_RGB.O.r) / 2),
@@ -96,18 +122,25 @@ describe('CIELAB relative color classifier', () => {
     expect(res.lowConfidence).toBe(true)
   })
 
-  it('sampleRobustCellRgb resists bright glare dots and dark border pixels', () => {
+  it('classifyLivePreviewCell returns null (?) on dark shadows and dull gray backgrounds instead of guessing random colors', () => {
+    expect(classifyLivePreviewCell({ r: 12, g: 14, b: 16 }).color).toBeNull()
+    expect(classifyLivePreviewCell({ r: 78, g: 80, b: 84 }).color).toBeNull()
+    expect(classifyLivePreviewCell(BASE_STICKER_RGB.G).color).toBe('G')
+    expect(classifyLivePreviewCell(BASE_STICKER_RGB.Y).color).toBe('Y')
+  })
+
+  it('sampleRobustCellRgb resists bright glare dots AND heavy 35% black plastic borders', () => {
     const w = 30
     const h = 30
     const data = new Uint8ClampedArray(w * h * 4)
-    // Fill solid green sticker (26, 168, 74)
+    // Fill solid orange sticker (244, 118, 26)
     for (let i = 0; i < w * h; i++) {
-      data[i * 4] = 26
-      data[i * 4 + 1] = 168
-      data[i * 4 + 2] = 74
+      data[i * 4] = 244
+      data[i * 4 + 1] = 118
+      data[i * 4 + 2] = 26
       data[i * 4 + 3] = 255
     }
-    // Inject a harsh specular white glare spot on 10% of pixels and black dust on 10%
+    // Inject harsh specular white glare spot
     for (let y = 10; y < 14; y++) {
       for (let x = 10; x < 14; x++) {
         const idx = (y * w + x) * 4
@@ -116,18 +149,26 @@ describe('CIELAB relative color classifier', () => {
         data[idx + 2] = 255
       }
     }
-    for (let y = 18; y < 21; y++) {
-      for (let x = 18; x < 21; x++) {
+    // Inject heavy black plastic cube border covering ~35% of the sampling square!
+    for (let y = 7; y <= 23; y++) {
+      for (let x = 7; x <= 12; x++) {
         const idx = (y * w + x) * 4
-        data[idx] = 5
-        data[idx + 1] = 5
-        data[idx + 2] = 5
+        data[idx] = 8
+        data[idx + 1] = 8
+        data[idx + 2] = 8
       }
     }
 
     const sampled = sampleRobustCellRgb(data, w, h, 15, 15, 8)
-    expect(Math.abs(sampled.r - 26)).toBeLessThanOrEqual(8)
-    expect(Math.abs(sampled.g - 168)).toBeLessThanOrEqual(8)
-    expect(Math.abs(sampled.b - 74)).toBeLessThanOrEqual(8)
+    expect(Math.abs(sampled.r - 244)).toBeLessThanOrEqual(8)
+    expect(Math.abs(sampled.g - 118)).toBeLessThanOrEqual(8)
+    expect(Math.abs(sampled.b - 26)).toBeLessThanOrEqual(8)
+  })
+
+  it('medianRgbFrames rejects single-frame hand-wobble spikes cleanly', () => {
+    const clean: RGB = { r: 26, g: 168, b: 74 }
+    const spike: RGB = { r: 220, g: 40, b: 30 }
+    const med = medianRgbFrames([[clean], [spike], [clean]])
+    expect(med[0]).toEqual(clean)
   })
 })

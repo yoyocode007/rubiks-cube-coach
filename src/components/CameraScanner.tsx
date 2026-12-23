@@ -1,8 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Camera, Check, Paintbrush, RefreshCw, AlertTriangle } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowLeft,
+  Camera,
+  Check,
+  CheckCircle2,
+  Paintbrush,
+  RefreshCw,
+  SwitchCamera,
+} from 'lucide-react'
 import {
   classifyCubeFromRgbSamples,
-  classifyPreviewSticker,
+  classifyLivePreviewCell,
+  medianRgbFrames,
   sampleRobustCellRgb,
   type RGB,
 } from '../cube/colorClassifier'
@@ -13,6 +23,11 @@ import {
   type Color,
   type Face,
 } from '../cube/types'
+import {
+  mapReticleCellsToVideoPixels,
+  unmirrorFaceGrid,
+  type BoxRect,
+} from '../utils/cameraGeometry'
 
 interface ScanStepSpec {
   face: Face
@@ -78,11 +93,22 @@ const SCAN_SEQUENCE: readonly ScanStepSpec[] = [
   },
 ]
 
+type GridSizePreset = 'small' | 'medium' | 'large'
+type FacingPref = 'environment' | 'user'
+
+const GRID_SIZE_LABEL: Record<GridSizePreset, string> = {
+  small: 'Small',
+  medium: 'Medium',
+  large: 'Large',
+}
+
 interface CameraScannerProps {
   onComplete: (stickers: Color[], lowConfidenceIndices: number[]) => void
   onSwitchToManual: () => void
   onBack: () => void
 }
+
+const EMPTY_PREVIEW: (Color | null)[] = [null, null, null, null, null, null, null, null, null]
 
 export const CameraScanner: React.FC<CameraScannerProps> = ({
   onComplete,
@@ -91,19 +117,22 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const cellRefs = useRef<(HTMLDivElement | null)[]>([])
+  const frameHistoryRef = useRef<RGB[][]>([])
 
   const [stepIdx, setStepIdx] = useState(0)
   const [capturedFaces, setCapturedFaces] = useState<Partial<Record<Face, RGB[]>>>({})
-  const [livePreviewColors, setLivePreviewColors] = useState<Color[]>([
-    'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G', 'G',
-  ])
+  const [livePreviewColors, setLivePreviewColors] = useState<(Color | null)[]>(EMPTY_PREVIEW)
   const [cameraState, setCameraState] = useState<'starting' | 'ready' | 'error'>('starting')
   const [cameraError, setCameraError] = useState<string>('')
   const [flashCapture, setFlashCapture] = useState(false)
+  const [gridSize, setGridSize] = useState<GridSizePreset>('medium')
+  const [facingPref, setFacingPref] = useState<FacingPref>('environment')
+  const [actualMirrored, setActualMirrored] = useState(false)
 
   const currentSpec = SCAN_SEQUENCE[stepIdx]
 
-  // Compute partial center prototypes from faces captured so far for live preview dots
+  // Compute partial center prototypes from faces captured so far for live preview calibration
   const partialCenterProtos = useCallback((): Partial<Record<Color, RGB>> => {
     const out: Partial<Record<Color, RGB>> = {}
     for (const spec of SCAN_SEQUENCE) {
@@ -115,7 +144,30 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     return out
   }, [capturedFaces])
 
-  // Start rear iPad camera cleanly (Safari iPadOS playsInline + muted compatible)
+  // Clear rolling temporal buffer helper called directly from UI interactions
+  const resetLivePreview = useCallback(() => {
+    frameHistoryRef.current = []
+    setLivePreviewColors(EMPTY_PREVIEW)
+  }, [])
+
+  const handleSelectStep = (idx: number) => {
+    setStepIdx(idx)
+    resetLivePreview()
+  }
+
+  const handleSelectGridSize = (sz: GridSizePreset) => {
+    setGridSize(sz)
+    resetLivePreview()
+  }
+
+  const handleFlipCamera = () => {
+    setFacingPref((f) => (f === 'environment' ? 'user' : 'environment'))
+    setCameraState('starting')
+    setCameraError('')
+    resetLivePreview()
+  }
+
+  // Start iPad camera cleanly (Rear default, Safari iPadOS playsInline + muted compatible)
   useEffect(() => {
     let cancelled = false
     let stream: MediaStream | null = null
@@ -123,15 +175,17 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     const startCamera = async () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setCameraState('error')
-        setCameraError('Camera access isn\'t available in this browser. You can paint your cube colors by hand instead!')
+        setCameraError(
+          "Camera access isn't available in this browser. You can paint your cube colors by hand instead!",
+        )
         return
       }
       try {
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: { ideal: 'environment' },
+            facingMode: { ideal: facingPref },
             width: { ideal: 1280 },
-            height: { ideal: 720 },
+            height: { ideal: 960 },
           },
           audio: false,
         })
@@ -139,6 +193,11 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
           stream.getTracks().forEach((t) => t.stop())
           return
         }
+        const track = stream.getVideoTracks()[0]
+        const settings = track?.getSettings?.()
+        const isFront = settings?.facingMode === 'user' || (facingPref === 'user' && settings?.facingMode !== 'environment')
+        setActualMirrored(isFront)
+
         const vid = videoRef.current
         if (vid) {
           vid.srcObject = stream
@@ -150,9 +209,13 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
         const msg = err instanceof Error ? err.message : ''
         setCameraState('error')
         if (msg.toLowerCase().includes('denied') || msg.toLowerCase().includes('notallowed')) {
-          setCameraError('Camera permission was turned off. Allow camera access in Safari settings, or paint your cube by hand!')
+          setCameraError(
+            'Camera permission was turned off. Allow camera access in Safari settings, or paint your cube by hand!',
+          )
         } else {
-          setCameraError('Could not open the camera on this device. Use "Paint My Cube" — it only takes 20 seconds!')
+          setCameraError(
+            'Could not open the camera on this device. Use "Paint My Cube" — it only takes 20 seconds!',
+          )
         }
       }
     }
@@ -165,70 +228,111 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
         stream.getTracks().forEach((t) => t.stop())
       }
     }
-  }, [])
+  }, [facingPref])
 
-  // Extract 9 robust RGB samples from the centered 3x3 reticle region of the video frame
+  /**
+   * Pixel-exact sampling of the 9 rendered `.reticle-cell` boxes directly from the
+   * `<video>` feed, accounting for exact `object-fit: cover` crop & front-camera mirror!
+   * Never samples pixels outside or next to the 3x3 grid.
+   */
   const sampleCurrentFrame9 = useCallback((): RGB[] | null => {
     const vid = videoRef.current
     const cvs = canvasRef.current
     if (!vid || !cvs || vid.videoWidth < 60 || vid.videoHeight < 60) return null
 
-    const targetW = 360
-    const aspect = vid.videoHeight / vid.videoWidth
-    const targetH = Math.max(120, Math.round(targetW * aspect))
-    if (cvs.width !== targetW || cvs.height !== targetH) {
-      cvs.width = targetW
-      cvs.height = targetH
+    const vRectRaw = vid.getBoundingClientRect()
+    const cellRects: BoxRect[] = []
+    for (let i = 0; i < 9; i++) {
+      const el = cellRefs.current[i]
+      if (!el) return null
+      const r = el.getBoundingClientRect()
+      cellRects.push({ left: r.left, top: r.top, width: r.width, height: r.height })
+    }
+
+    const mapped = mapReticleCellsToVideoPixels({
+      videoRect: {
+        left: vRectRaw.left,
+        top: vRectRaw.top,
+        width: vRectRaw.width,
+        height: vRectRaw.height,
+      },
+      cellRects,
+      videoWidth: vid.videoWidth,
+      videoHeight: vid.videoHeight,
+      mirrored: actualMirrored,
+      radiusFraction: 0.16,
+    })
+    if (!mapped) return null
+
+    // Draw ONLY the reticle's native video crop at crisp resolution (capped at 360px)
+    const maxDim = 360
+    const drawScale = Math.min(1, maxDim / Math.max(mapped.cropW, mapped.cropH))
+    const outW = Math.max(48, Math.round(mapped.cropW * drawScale))
+    const outH = Math.max(48, Math.round(mapped.cropH * drawScale))
+
+    if (cvs.width !== outW || cvs.height !== outH) {
+      cvs.width = outW
+      cvs.height = outH
     }
     const ctx = cvs.getContext('2d', { willReadFrequently: true })
     if (!ctx) return null
 
-    ctx.drawImage(vid, 0, 0, targetW, targetH)
-    const imgData = ctx.getImageData(0, 0, targetW, targetH)
+    ctx.drawImage(
+      vid,
+      mapped.cropX,
+      mapped.cropY,
+      mapped.cropW,
+      mapped.cropH,
+      0,
+      0,
+      outW,
+      outH,
+    )
+    const imgData = ctx.getImageData(0, 0, outW, outH)
 
-    // Centered square reticle occupying 62% of the shorter video dimension
-    const boxSize = Math.min(targetW, targetH) * 0.62
-    const left = (targetW - boxSize) / 2
-    const top = (targetH - boxSize) / 2
-    const cellSize = boxSize / 3
-    const sampleRadius = Math.max(4, Math.floor(cellSize * 0.22))
+    const sx = outW / mapped.cropW
+    const sy = outH / mapped.cropH
 
-    const samples: RGB[] = []
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 3; c++) {
-        const cx = left + (c + 0.5) * cellSize
-        const cy = top + (r + 0.5) * cellSize
-        samples.push(sampleRobustCellRgb(imgData.data, targetW, targetH, cx, cy, sampleRadius))
-      }
-    }
-    return samples
-  }, [])
+    const samples: RGB[] = mapped.points.map((pt) => {
+      const cx = (pt.vx - mapped.cropX) * sx
+      const cy = (pt.vy - mapped.cropY) * sy
+      const r = Math.max(3, Math.round(pt.radius * Math.min(sx, sy)))
+      return sampleRobustCellRgb(imgData.data, outW, outH, cx, cy, r)
+    })
 
-  // Live preview color dots at ~6 fps
+    // Smooth over the last 3 frames to reject hand shake / auto-exposure jitter
+    const hist = frameHistoryRef.current
+    hist.push(samples)
+    if (hist.length > 3) hist.shift()
+    return medianRgbFrames(hist)
+  }, [actualMirrored])
+
+  // Live preview color chips at ~6 fps
   useEffect(() => {
     if (cameraState !== 'ready') return
     const timer = window.setInterval(() => {
       const rgb9 = sampleCurrentFrame9()
       if (!rgb9) return
       const protos = partialCenterProtos()
-      const preview = rgb9.map((rgb, i) =>
-        i === 4 ? currentSpec.centerColor : classifyPreviewSticker(rgb, protos),
-      )
+      const preview = rgb9.map((rgb) => classifyLivePreviewCell(rgb, protos).color)
       setLivePreviewColors(preview)
     }, 170)
     return () => window.clearInterval(timer)
-  }, [cameraState, sampleCurrentFrame9, partialCenterProtos, currentSpec.centerColor])
+  }, [cameraState, sampleCurrentFrame9, partialCenterProtos])
 
   const handleCaptureFace = () => {
-    const rgb9 = sampleCurrentFrame9()
-    if (!rgb9) return
+    const rawRgb9 = sampleCurrentFrame9()
+    if (!rawRgb9) return
+
+    // If front camera preview was mirrored horizontally, un-mirror columns back to physical WCA order!
+    const physicalRgb9 = actualMirrored ? unmirrorFaceGrid(rawRgb9) : rawRgb9
 
     setFlashCapture(true)
     window.setTimeout(() => setFlashCapture(false), 220)
 
     const updated: Partial<Record<Face, RGB[]>> = {
       ...capturedFaces,
-      [currentSpec.face]: rgb9,
+      [currentSpec.face]: physicalRgb9,
     }
     setCapturedFaces(updated)
 
@@ -252,13 +356,40 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     const nextUnfinished = SCAN_SEQUENCE.findIndex((s, i) => i > stepIdx && !updated[s.face])
     if (nextUnfinished !== -1) {
       setStepIdx(nextUnfinished)
+      resetLivePreview()
     } else {
       const anyUnfinished = SCAN_SEQUENCE.findIndex((s) => !updated[s.face])
-      if (anyUnfinished !== -1) setStepIdx(anyUnfinished)
+      if (anyUnfinished !== -1) {
+        setStepIdx(anyUnfinished)
+        resetLivePreview()
+      }
     }
   }
 
   const capturedCount = Object.keys(capturedFaces).length
+  const detectedCenter = livePreviewColors[4]
+  const expectedCenterInfo = COLOR_INFO[currentSpec.centerColor]
+  const physicalPreviewColors = actualMirrored ? unmirrorFaceGrid(livePreviewColors) : livePreviewColors
+
+  // Helpful live alignment status pill below the camera
+  const centerStatus: { kind: 'ready' | 'warn' | 'idle'; text: string } = (() => {
+    if (detectedCenter === currentSpec.centerColor) {
+      return {
+        kind: 'ready',
+        text: `${expectedCenterInfo.name} center lined up! Hold steady and tap Capture.`,
+      }
+    }
+    if (detectedCenter !== null) {
+      return {
+        kind: 'warn',
+        text: `Middle box sees ${COLOR_INFO[detectedCenter].name} — make sure the ${expectedCenterInfo.name.toUpperCase()} center is inside the gold square!`,
+      }
+    }
+    return {
+      kind: 'idle',
+      text: `Fill the bright 3×3 square with the ${expectedCenterInfo.name} side so each ring sits on a sticker.`,
+    }
+  })()
 
   return (
     <div className="scanner-layout">
@@ -278,7 +409,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
                 key={spec.face}
                 type="button"
                 className={`scan-face-pill ${active ? 'scan-face-pill-active' : ''} ${done ? 'scan-face-pill-done' : ''}`}
-                onClick={() => setStepIdx(idx)}
+                onClick={() => handleSelectStep(idx)}
               >
                 <span
                   className="scan-dot"
@@ -298,7 +429,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       </div>
 
       <div className="split-pane">
-        {/* Left/Top: Live Camera Feed with 3x3 Alignment Reticle */}
+        {/* Left/Top: Live Camera Feed with Pixel-Exact 3x3 Alignment Reticle */}
         <section className="pane-cube card-surface scanner-camera-card">
           <div className="scanner-top-anchor-badge">
             <span
@@ -326,29 +457,53 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
               <>
                 <video
                   ref={videoRef}
-                  className="camera-video"
+                  className={`camera-video ${actualMirrored ? 'camera-video-mirrored' : ''}`}
                   autoPlay
                   playsInline
                   muted
                 />
                 <canvas ref={canvasRef} className="sr-only-canvas" />
 
-                {/* 3x3 Reticle Overlay */}
-                <div className="camera-reticle" aria-hidden="true">
-                  {livePreviewColors.map((col, idx) => (
-                    <div
-                      key={idx}
-                      className={`reticle-cell ${idx === 4 ? 'reticle-cell-center' : ''}`}
-                    >
-                      <span
-                        className="reticle-sample-dot"
-                        style={{
-                          backgroundColor: COLOR_INFO[col].hex,
-                          borderColor: COLOR_INFO[col].darkHex,
+                {/* 3x3 Pixel-Exact Reticle Overlay with Dark Outside Mask & Hollow Center Rings */}
+                <div
+                  className={`camera-reticle camera-reticle-${gridSize}`}
+                  aria-hidden="true"
+                >
+                  {livePreviewColors.map((col, idx) => {
+                    const info = col ? COLOR_INFO[col] : null
+                    return (
+                      <div
+                        key={idx}
+                        ref={(el) => {
+                          cellRefs.current[idx] = el
                         }}
-                      />
-                    </div>
-                  ))}
+                        className={`reticle-cell ${idx === 4 ? 'reticle-cell-center' : ''}`}
+                      >
+                        <span
+                          className="reticle-chip"
+                          style={
+                            info
+                              ? {
+                                  backgroundColor: info.hex,
+                                  color: info.textColor,
+                                  borderColor: info.darkHex,
+                                }
+                              : undefined
+                          }
+                        >
+                          {info ? info.code : '?'}
+                        </span>
+                        <span
+                          className="reticle-target-ring"
+                          style={
+                            info
+                              ? { borderColor: info.hex }
+                              : undefined
+                          }
+                        />
+                      </div>
+                    )
+                  })}
                 </div>
 
                 {cameraState === 'starting' && (
@@ -361,6 +516,52 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
             )}
           </div>
 
+          {/* Grid Size Matcher + Rear/Front Camera Switcher */}
+          <div className="scanner-tools-row">
+            <div className="grid-size-group" role="group" aria-label="Grid box size">
+              <span className="grid-size-label">Box Size:</span>
+              {(['small', 'medium', 'large'] as const).map((sz) => (
+                <button
+                  key={sz}
+                  type="button"
+                  className={`grid-size-btn ${gridSize === sz ? 'grid-size-btn-active' : ''}`}
+                  onClick={() => handleSelectGridSize(sz)}
+                  aria-pressed={gridSize === sz}
+                >
+                  {GRID_SIZE_LABEL[sz]}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              id="btn-flip-camera"
+              className="grid-size-btn grid-flip-btn"
+              onClick={handleFlipCamera}
+              title="Switch between rear and front camera"
+            >
+              <SwitchCamera size={15} />
+              <span>{facingPref === 'environment' ? 'Rear Cam' : 'Front Cam'}</span>
+            </button>
+          </div>
+
+          {/* Live Center-Check Feedback Banner */}
+          {cameraState === 'ready' && (
+            <div
+              className={`scanner-live-status scanner-status-${centerStatus.kind}`}
+              role="status"
+            >
+              {centerStatus.kind === 'ready' ? (
+                <CheckCircle2 size={17} />
+              ) : centerStatus.kind === 'warn' ? (
+                <AlertTriangle size={17} />
+              ) : (
+                <Camera size={17} />
+              )}
+              <span>{centerStatus.text}</span>
+            </div>
+          )}
+
           <div className="scanner-capture-bar">
             <button
               type="button"
@@ -372,14 +573,14 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
               <Camera size={24} />
               <span>
                 {capturedFaces[currentSpec.face]
-                  ? `Re-Scan ${COLOR_INFO[currentSpec.centerColor].name} Side`
-                  : `Capture ${COLOR_INFO[currentSpec.centerColor].name} Side (${capturedCount}/6)`}
+                  ? `Re-Scan ${expectedCenterInfo.name} Side`
+                  : `Capture ${expectedCenterInfo.name} Side (${capturedCount}/6)`}
               </span>
             </button>
           </div>
         </section>
 
-        {/* Right/Bottom: Orientation & Tilt Guide */}
+        {/* Right/Bottom: Orientation Guide + Live Detected 3x3 Preview */}
         <section className="pane-coach card-surface">
           <div className="scanner-guide-body">
             <span className="step-counter-pill">
@@ -390,53 +591,63 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
               <span
                 className="inline-color-badge"
                 style={{
-                  backgroundColor: COLOR_INFO[currentSpec.centerColor].hex,
-                  color: COLOR_INFO[currentSpec.centerColor].textColor,
-                  borderColor: COLOR_INFO[currentSpec.centerColor].darkHex,
+                  backgroundColor: expectedCenterInfo.hex,
+                  color: expectedCenterInfo.textColor,
+                  borderColor: expectedCenterInfo.darkHex,
                 }}
               >
-                {COLOR_INFO[currentSpec.centerColor].name}
+                {expectedCenterInfo.name}
               </span>{' '}
               Center!
             </h1>
 
             <p className="scanner-prompt-text">{currentSpec.tiltPrompt}</p>
 
-            {/* Clear 2D Orientation Reference Diagram */}
+            {/* Side-by-Side: How to Hold vs. Live Detected 9 Colors */}
             <div className="orientation-card">
               <div className="orientation-top-label">
                 ▲ TOP EDGE: <strong>{currentSpec.topEdgeHint}</strong>
               </div>
-              <div className="orientation-mini-grid">
-                {Array.from({ length: 9 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className={`orientation-mini-cell ${idx === 4 ? 'orientation-mini-center' : ''}`}
-                    style={
-                      idx === 4
-                        ? {
-                            backgroundColor: COLOR_INFO[currentSpec.centerColor].hex,
-                            borderColor: COLOR_INFO[currentSpec.centerColor].darkHex,
+              <div className="scanner-preview-compare">
+                <div className="scanner-mini-col">
+                  <span className="scanner-mini-heading">Live Camera Sees</span>
+                  <div className="orientation-mini-grid" aria-label="Live detected 3 by 3 colors">
+                    {physicalPreviewColors.map((col, idx) => {
+                      const c = idx === 4 ? (col ?? currentSpec.centerColor) : col
+                      const info = c ? COLOR_INFO[c] : null
+                      return (
+                        <div
+                          key={idx}
+                          className={`orientation-mini-cell ${idx === 4 ? 'orientation-mini-center' : ''}`}
+                          style={
+                            info
+                              ? {
+                                  backgroundColor: info.hex,
+                                  color: info.textColor,
+                                  borderColor: info.darkHex,
+                                }
+                              : undefined
                           }
-                        : undefined
-                    }
-                  >
-                    {idx === 4 ? currentSpec.centerColor : ''}
+                        >
+                          {info ? info.code : '?'}
+                        </div>
+                      )
+                    })}
                   </div>
-                ))}
+                </div>
               </div>
               <p className="orientation-caption">
-                Line up all 9 stickers inside the 3×3 grid, hold steady for a moment, and tap{' '}
-                <strong>Capture</strong>!
+                Put each sticker right inside a hollow circle (tap <strong>Small / Medium / Large</strong> if the
+                grid doesn&apos;t match your cube size!), then tap <strong>Capture</strong>!
               </p>
             </div>
 
             <div className="kid-tip-box">
               <Camera size={20} color="#0284C7" />
               <span>
-                <strong>Smart Color Vision:</strong> After all 6 sides are scanned, Cube Buddy uses your
-                cube&apos;s own 6 center tiles to tell Red vs. Orange and White vs. Yellow apart in any room
-                lighting — and you can fix any sticker in 1 tap!
+                <strong>Smart Color Vision:</strong> Keep the cube inside the bright window — dark areas outside
+                are ignored! After all 6 sides are scanned, Cube Buddy calibrates all 54 stickers using your
+                cube&apos;s own 6 centers, and you can fix any sticker in 1 tap.
               </span>
             </div>
           </div>
