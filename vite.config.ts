@@ -72,10 +72,21 @@ self.addEventListener('fetch', (event) => {
 
   if (req.mode === 'navigate') {
     event.respondWith(
-      caches.match(new URL('./index.html', self.registration.scope).toString()).then((cached) => {
-        if (cached) return cached;
-        return fetch(req).catch(() => caches.match(new URL('./', self.registration.scope).toString()));
-      })
+      fetch(req)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) =>
+              cache.put(new URL('./index.html', self.registration.scope).toString(), clone)
+            );
+          }
+          return response;
+        })
+        .catch(() =>
+          caches
+            .match(new URL('./index.html', self.registration.scope).toString())
+            .then((cached) => cached || caches.match(new URL('./', self.registration.scope).toString()))
+        )
     );
     return;
   }
