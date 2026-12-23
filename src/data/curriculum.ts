@@ -8,11 +8,12 @@ import {
   applyMove,
   applyMoves,
   createSolvedCube,
+  findCubieCoordsByColors,
   invertMoves,
   MOVE_INFO,
   parseMoveSequence,
 } from '../cube/cubeModel'
-import { COLOR_INFO, type BeginnerStageId, type CubeState, type Move } from '../cube/types'
+import { COLOR_INFO, type BeginnerStageId, type Color, type CubeState, type Move } from '../cube/types'
 
 export const EASIEST_SOLVE_SITE_URL = 'https://easiestsolve.com/'
 export const EASIEST_SOLVE_FULL_VIDEO_URL = 'https://www.youtube.com/watch?v=3RfYX7o9RbE'
@@ -130,11 +131,39 @@ function buildFullDaisyWalkthrough(): {
   const moveNotes: string[] = []
   const moveHighlights: string[][] = []
 
+  const uEdgePairs: readonly [number, number][] = [
+    [1, 46], // UB
+    [3, 37], // UL
+    [5, 10], // UR
+    [7, 19], // UF
+  ]
+
+  let cur = startCube
   stage1Steps.forEach((st, idx) => {
+    // Identify which White Car becomes a new Daisy petal at the end of this step
+    let carColors: [Color, Color] | null = null
+    for (const [uIdx, sIdx] of uEdgePairs) {
+      if (st.afterState[uIdx] === 'W' && st.beforeState[uIdx] !== 'W') {
+        carColors = ['W', st.afterState[sIdx]]
+        break
+      }
+    }
+    // Fallback if a U-turn shifted petals: pick any White petal present on U in afterState
+    if (!carColors) {
+      for (const [uIdx, sIdx] of uEdgePairs) {
+        if (st.afterState[uIdx] === 'W') {
+          carColors = ['W', st.afterState[sIdx]]
+          break
+        }
+      }
+    }
+
     for (const mv of st.moves) {
       demoMoves.push(mv)
       moveNotes.push(`Car #${idx + 1}: ${st.title} — ${MOVE_INFO[mv].kidCue}!`)
-      moveHighlights.push(st.highlightCubies ?? ['0,1,0'])
+      const tracked = carColors ? findCubieCoordsByColors(cur, carColors) : []
+      moveHighlights.push(tracked.length > 0 ? tracked : ['0,1,0'])
+      cur = applyMove(cur, mv)
     }
   })
 
@@ -161,31 +190,33 @@ function buildFullWhitePlusWalkthrough(): {
 
   for (const st of stage2Steps) {
     petalNum++
+    const targetColor = st.afterState[22]
     for (const mv of st.moves) {
       demoMoves.push(mv)
       const after = applyMove(cur, mv)
       const frontColorName = COLOR_INFO[after[22]].name
+      const activePetal = findCubieCoordsByColors(cur, ['W', targetColor])
 
       if (mv === 'y' || mv === "y'" || mv === 'y2') {
         moveNotes.push(
           `Petal ${petalNum} of 4: Turn the whole cube so the ${frontColorName} center faces you.`,
         )
-        moveHighlights.push(['0,0,1', '0,1,0'])
+        moveHighlights.push([...activePetal, '0,0,1', '0,1,0'])
       } else if (mv === 'U' || mv === "U'" || mv === 'U2') {
         const curFrontName = COLOR_INFO[cur[22]].name
         moveNotes.push(
           `Petal ${petalNum} of 4: Spin Top until the White-${curFrontName} petal tip matches the ${curFrontName} center!`,
         )
-        moveHighlights.push(['0,1,1', '0,0,1'])
+        moveHighlights.push([...activePetal, '0,0,1'])
       } else if (mv === 'F2') {
         const curFrontName = COLOR_INFO[cur[22]].name
         moveNotes.push(
           `Petal ${petalNum} of 4: ${curFrontName} matches ${curFrontName}! Flip Front TWICE (180°) to send it down to the White Plus!`,
         )
-        moveHighlights.push(['0,1,1', '0,-1,1'])
+        moveHighlights.push([...activePetal, '0,0,1'])
       } else {
         moveNotes.push(`Petal ${petalNum} of 4: ${MOVE_INFO[mv].kidCue}`)
-        moveHighlights.push(['0,1,1'])
+        moveHighlights.push(activePetal.length > 0 ? activePetal : ['0,1,0'])
       }
 
       cur = after
@@ -239,9 +270,16 @@ function buildYellowFishCaseByCornerCount(targetYellowCorners: 0 | 2): {
   moveNotes: string[]
 } {
   for (let seed = 6100; seed < 6400; seed++) {
-    const cube = generatePracticeCubeForStage(6, seed)
+    let cube = generatePracticeCubeForStage(6, seed)
     const yCount = [cube[0], cube[2], cube[6], cube[8]].filter((c) => c === 'Y').length
     if (yCount === targetYellowCorners) {
+      // Pre-align U so the 3D cube matches the MiniCaseDiagram right away:
+      // 0 corners -> Yellow sticker facing LEFT on front-left (L[2]=38);
+      // 2 corners -> Yellow sticker facing FRONT on front-left (F[0]=18).
+      const targetIdx = targetYellowCorners === 0 ? 38 : 18
+      for (let u = 0; u < 4 && cube[targetIdx] !== 'Y'; u++) {
+        cube = applyMove(cube, 'U')
+      }
       const plan = solveBeginnerMethod(cube)
       const stage6Steps = plan.steps.filter((st) => st.stage === 6)
       const demoMoves: Move[] = []
@@ -479,7 +517,8 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
             '3 of 4: Dog comes back to smell the farmer (Bottom LEFT) — they pair up!',
             '4 of 4: Farmer takes the dog HOME to the White top (Front Counter-Clockwise)!',
           ],
-          highlightCubies: ['1,-1,1', '1,1,1'],
+          moveHighlights: [['1,-1,1'], ['1,-1,-1'], ['1,-1,-1'], ['1,-1,1']],
+          highlightCubies: ['1,-1,1'],
         }
       })(),
       (() => {
@@ -501,66 +540,90 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
             '3 of 4: Dog comes back to smell the farmer (Bottom RIGHT) — paired up!',
             '4 of 4: Farmer takes the dog HOME to the White top (Front Clockwise)!',
           ],
-          highlightCubies: ['-1,-1,1', '-1,1,1'],
+          moveHighlights: [['-1,-1,1'], ['-1,-1,-1'], ['-1,-1,-1'], ['-1,-1,1']],
+          highlightCubies: ['-1,-1,1'],
         }
       })(),
       (() => {
-        // Real White-on-Top state with 1 Lost Dog lying face-down on the very bottom (D[2] === 'W')!
+        // Real White-on-Top state with 3 solved top corners and 1 Lost Dog face-down at DFR (D[2] === 'W')!
         const { setupState, demoMoves } = undoFromBase(
           REAL_WHITE_LAYER_TOP_BASE,
-          "R' D2 R y' D F D' F'",
+          "R' D2 R D D F D' F'",
         )
+        const farmerName = COLOR_INFO[setupState[22]].name
         return {
           id: 'dog-bottom',
           title: 'Lost Dog Hiding on the Very Bottom!',
           subtitle: 'Line up under empty top corner → Right DOWN → Bottom TWICE → Right UP!',
           diagram: 'dog-bottom' as const,
           explanation:
-            'Tap "Peek Bottom" — this Lost Dog has its White sticker facing straight DOWN on the bottom! Spin Layer 3 so it sits right underneath an empty top-right corner, push Right DOWN, spin Bottom TWICE (180°), lift Right UP, then walk the dog home!',
+            'Tap "Peek Bottom" — this Lost Dog has its White sticker facing straight DOWN on the bottom right under the empty top-right corner! Push Right DOWN, spin Bottom TWICE (180°), lift Right UP to fix your White Plus, match its tail to the farmer, and walk the dog home!',
           kidPhrase: 'Under an empty corner → Right DOWN · Bottom TWICE · Right UP → now rescue the dog!',
           algorithmLabel: 'Bottom Dog Pop + Rescue',
           setupState,
           demoMoves,
           moveNotes: [
-            '1: Push Right Side DOWN so the empty top corner drops to Layer 3.',
+            '1: Push Right Side DOWN so the empty top corner drops down to grab the bottom dog.',
             '2: Spin Bottom TWICE (180°) to swing the Lost Dog onto the side of Layer 3!',
             '3: Lift Right Side back UP so your White Plus stays safe!',
-            '4: Turn cube RIGHT to face the dog\'s matching farmer!',
+            `4: Spin Bottom RIGHT to match the dog's ${farmerName} tail under the ${farmerName} farmer!`,
             '5: Hide dog RIGHT (Bottom RIGHT)!',
-            '6: Farmer comes DOWN (Front CW)!',
+            '6: Front farmer comes DOWN (Front CW)!',
             '7: Dog comes back to smell the farmer (Bottom LEFT)!',
-            '8: Farmer takes the dog HOME (Front CCW) — White side complete!',
+            '8: Farmer takes the dog HOME (Front CCW) — all 4 Lost Dogs home!',
           ],
-          highlightCubies: ['1,-1,1', '1,1,1'],
+          moveHighlights: [
+            ['1,-1,1'],
+            ['1,-1,-1'],
+            ['-1,-1,1'],
+            ['-1,-1,1'],
+            ['1,-1,1'],
+            ['1,-1,-1'],
+            ['1,-1,-1'],
+            ['1,-1,1'],
+          ],
+          highlightCubies: ['1,-1,1'],
         }
       })(),
       (() => {
-        // Real White-on-Top state with 1 Lost Dog stuck twisted on Layer 1 (UFR)!
+        // Real White-on-Top state with 3 solved top corners and 1 colored White Lost Dog STUCK & TWISTED right at UFR (1,1,1)!
         const { setupState, demoMoves } = undoFromBase(
           REAL_WHITE_LAYER_TOP_BASE,
-          "R' D' R D F D' F'",
+          "R' D' R D D F D' F'",
         )
+        const farmerName = COLOR_INFO[setupState[22]].name
         return {
           id: 'dog-stuck',
           title: 'Lost Dog Stuck on the Top Row (Twisted!)',
           subtitle: 'Pop it down to Layer 3, then walk it right back home!',
           diagram: 'dog-stuck' as const,
           explanation:
-            'Sometimes a Lost Dog is already up on the top row, but twisted sideways or in the wrong corner! Hold it at front-right, push Right DOWN, spin Bottom LEFT to slide it away, lift Right back UP — now it\'s cleanly on Layer 3 ready to walk home!',
+            'Look at the front-right top corner — that White Lost Dog is already up on the top row, just twisted sideways (White pointing right instead of up)! Push Right DOWN, spin Bottom LEFT to slide it away, lift Right back UP — now it\'s safely on Layer 3 ready to walk home!',
           kidPhrase: 'Stuck on top? Right DOWN · Bottom LEFT · Right UP pops it safely to Layer 3!',
           algorithmLabel: 'Top Dog Pop + Rescue',
           setupState,
           demoMoves,
           moveNotes: [
-            '1: Push Right Side DOWN to drop the twisted dog to Layer 3.',
-            '2: Spin Bottom LEFT to slide the dog out of the right column.',
+            '1: Push Right Side DOWN to drop the twisted Lost Dog down to Layer 3.',
+            '2: Spin Bottom LEFT to slide the Lost Dog out of the right column.',
             '3: Lift Right Side back UP to protect your White Plus!',
-            '4: Now the dog\'s tail matches its farmer — hide dog RIGHT (Bottom RIGHT)!',
-            '5: Farmer comes DOWN (Front CW)!',
-            '6: Dog comes back to smell the farmer (Bottom LEFT)!',
-            '7: Farmer takes the dog HOME (Front CCW)!',
+            `4: Spin Bottom RIGHT to match the dog's ${farmerName} tail under the ${farmerName} farmer!`,
+            '5: Hide dog RIGHT (Bottom RIGHT)!',
+            '6: Front farmer comes DOWN (Front CW)!',
+            '7: Dog comes back to smell the farmer (Bottom LEFT)!',
+            '8: Farmer takes the dog HOME (Front CCW) — White top complete!',
           ],
-          highlightCubies: ['1,1,1', '1,-1,1'],
+          moveHighlights: [
+            ['1,1,1'],
+            ['1,-1,1'],
+            ['-1,-1,1'],
+            ['-1,-1,1'],
+            ['1,-1,1'],
+            ['1,-1,-1'],
+            ['1,-1,-1'],
+            ['1,-1,1'],
+          ],
+          highlightCubies: ['1,1,1'],
         }
       })(),
     ],

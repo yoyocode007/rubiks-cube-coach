@@ -10,7 +10,7 @@ import {
   isYellowCrossSolved,
   isYellowTopSolved,
 } from '../../cube/beginnerSolver'
-import { applyMoves, isSolved, parseMoveSequence } from '../../cube/cubeModel'
+import { applyMoves, FACELET_GEOMETRY, isSolved, parseMoveSequence } from '../../cube/cubeModel'
 import { getVisibleFaceletsForStage } from '../../cube/stageMask'
 import { FACE_CENTER_INDEX } from '../../cube/types'
 import { validateCubeState } from '../../cube/validator'
@@ -96,17 +96,39 @@ describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progressi
       expect(isMiddleLayerSolved(after), `${c.id} must NOT already have middle layer solved`).toBe(false)
     }
 
-    // Verify exact Lost Dog orientations
+    // Verify exact Lost Dog orientations & Focus Mode visibility (must NEVER be a gray non-White corner!)
+    const isTopCornerSolved = (s: readonly string[], [u, f, side]: [number, number, number], fCtr: number, sCtr: number) =>
+      s[u] === 'W' && s[f] === s[fCtr] && s[side] === s[sCtr]
+
     const dogRight = stage3.cases.find((c) => c.id === 'dog-right')!
     expect(dogRight.setupState[26]).toBe(dogRight.setupState[22]) // tail matches Front farmer
     expect(dogRight.setupState[15]).toBe('W') // White nose points RIGHT
+    expect(isTopCornerSolved(dogRight.setupState, [6, 18, 38], 22, 40)).toBe(true) // UFL solved
+    expect(isTopCornerSolved(dogRight.setupState, [2, 45, 11], 49, 13)).toBe(true) // UBR solved
+    expect(isTopCornerSolved(dogRight.setupState, [0, 47, 36], 49, 40)).toBe(true) // UBL solved
 
     const dogLeft = stage3.cases.find((c) => c.id === 'dog-left')!
     expect(dogLeft.setupState[24]).toBe(dogLeft.setupState[22]) // tail matches Front farmer
     expect(dogLeft.setupState[44]).toBe('W') // White nose points LEFT
+    expect(isTopCornerSolved(dogLeft.setupState, [8, 20, 9], 22, 13)).toBe(true) // UFR solved
 
     const dogBottom = stage3.cases.find((c) => c.id === 'dog-bottom')!
-    expect(dogBottom.setupState[29]).toBe('W') // White facing straight DOWN on bottom!
+    expect(dogBottom.setupState[29]).toBe('W') // White facing straight DOWN on bottom at DFR!
+    expect(isTopCornerSolved(dogBottom.setupState, [6, 18, 38], 22, 40)).toBe(true) // all 3 other top corners solved!
+    expect(isTopCornerSolved(dogBottom.setupState, [2, 45, 11], 49, 13)).toBe(true)
+    expect(isTopCornerSolved(dogBottom.setupState, [0, 47, 36], 49, 40)).toBe(true)
+
+    const dogStuck = stage3.cases.find((c) => c.id === 'dog-stuck')!
+    // UFR (8, 9, 20) MUST actually hold the twisted White Lost Dog (NOT a gray Yellow corner!)
+    expect([dogStuck.setupState[8], dogStuck.setupState[9], dogStuck.setupState[20]]).toContain('W')
+    expect(dogStuck.setupState[8]).not.toBe('W') // Twisted sideways, not solved on top!
+    const stuckMask = getVisibleFaceletsForStage(dogStuck.setupState, 3)
+    expect(stuckMask[8]).toBe(true)
+    expect(stuckMask[9]).toBe(true)
+    expect(stuckMask[20]).toBe(true)
+    expect(isTopCornerSolved(dogStuck.setupState, [6, 18, 38], 22, 40)).toBe(true)
+    expect(isTopCornerSolved(dogStuck.setupState, [2, 45, 11], 49, 13)).toBe(true)
+    expect(isTopCornerSolved(dogStuck.setupState, [0, 47, 36], 49, 40)).toBe(true)
   })
 
   it('Stage 4 (ABC\'s): holds Yellow in FRONT & White in BACK, forms big T on top, and solves middle edge cleanly', () => {
@@ -178,7 +200,7 @@ describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progressi
     expect(isYellowCrossSolved(applyMoves(dot.setupState, dot.demoMoves))).toBe(true)
   })
 
-  it('Stage 6 (The Yellow Fish): matches 1-corner Fish (nose U[6]), 0-corner, and 2-corner cases and solves solid Yellow Top only', () => {
+  it('Stage 6 (The Yellow Fish): matches 1-corner Fish (nose U[6]), 0-corner (L[2]=Y), and 2-corner (F[0]=Y) cases and solves solid Yellow Top only', () => {
     const stage6 = CURRICULUM_STAGES[5]
     const fish1 = stage6.cases.find((c) => c.id === 'fish-1x')!
     const fish0 = stage6.cases.find((c) => c.id === 'fish-zero')!
@@ -189,7 +211,9 @@ describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progressi
     expect(countTopYCorners(fish1.setupState)).toBe(1)
     expect(fish1.setupState[6]).toBe('Y') // Fish nose pointing Bottom-Left!
     expect(countTopYCorners(fish0.setupState)).toBe(0)
+    expect(fish0.setupState[38]).toBe('Y') // Pre-aligned Yellow sticker facing LEFT on front-left!
     expect(countTopYCorners(fish2.setupState)).toBe(2)
+    expect(fish2.setupState[18]).toBe('Y') // Pre-aligned Yellow sticker facing FRONT on front-left!
 
     for (const c of stage6.cases) {
       expect(isYellowCrossSolved(c.setupState)).toBe(true)
@@ -247,5 +271,38 @@ describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progressi
     expect(countVisible(getVisibleFaceletsForStage(base, 6))).toBe(42)
     expect(countVisible(getVisibleFaceletsForStage(base, 7))).toBe(54)
     expect(countVisible(getVisibleFaceletsForStage(base, 8))).toBe(54)
+  })
+
+  it('every case primary highlighted piece (and every Step 3 moving piece) is genuinely visible under Focus Mode (never a gray future-step piece!)', () => {
+    for (const stage of CURRICULUM_STAGES) {
+      for (const c of stage.cases) {
+        const mask0 = getVisibleFaceletsForStage(c.setupState, stage.id)
+        const primaryCoord = c.highlightCubies[0]
+        const primaryIndices = FACELET_GEOMETRY.filter(
+          (g) => `${g.pos.x},${g.pos.y},${g.pos.z}` === primaryCoord,
+        ).map((g) => g.index)
+        expect(
+          primaryIndices.some((idx) => mask0[idx]),
+          `Stage ${stage.id} case ${c.id}: primary highlight ${primaryCoord} is completely gray in Focus Mode!`,
+        ).toBe(true)
+
+        if (c.moveHighlights) {
+          expect(c.moveHighlights.length, `${c.id} moveHighlights length mismatch`).toBe(c.demoMoves.length)
+          let cur = c.setupState
+          for (let i = 0; i < c.demoMoves.length; i++) {
+            const mask = getVisibleFaceletsForStage(cur, stage.id)
+            const firstCoord = c.moveHighlights[i][0]
+            const idxs = FACELET_GEOMETRY.filter(
+              (g) => `${g.pos.x},${g.pos.y},${g.pos.z}` === firstCoord,
+            ).map((g) => g.index)
+            expect(
+              idxs.some((idx) => mask[idx]),
+              `Stage ${stage.id} case ${c.id} move ${i + 1}: moveHighlight ${firstCoord} is completely gray!`,
+            ).toBe(true)
+            cur = applyMoves(cur, [c.demoMoves[i]])
+          }
+        }
+      }
+    }
   })
 })
