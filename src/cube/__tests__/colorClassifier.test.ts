@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import {
   classifyCubeFromRgbSamples,
   classifyLivePreviewCell,
+  classifyPreviewSticker,
   classifyStickerRelative,
   deltaE2000,
   medianRgbFrames,
   rgbToLab,
   sampleRobustCellRgb,
+  type PartialColorCalibration,
   type RGB,
 } from '../colorClassifier'
 import { createRng, createScrambledCube } from '../cubeModel'
@@ -20,6 +22,32 @@ const BASE_STICKER_RGB: Record<Color, RGB> = {
   R: { r: 196, g: 34, b: 38 },
   O: { r: 244, g: 118, b: 26 },
 }
+
+/**
+ * Exact measured sticker RGBs from a real fluorescent stickerless speedcube (IMG_8472.jpg):
+ * Neon highlighter Yellow, neon Green, and deep zero-green crimson Red.
+ */
+const SPEED_CUBE_RGB: Record<Color, RGB> = {
+  W: { r: 232, g: 235, b: 238 },
+  Y: { r: 195, g: 237, b: 14 },
+  G: { r: 85, g: 224, b: 35 },
+  B: { r: 22, g: 84, b: 205 },
+  R: { r: 176, g: 2, b: 22 },
+  O: { r: 242, g: 88, b: 20 },
+}
+
+const IMG_8472_RED_FACE_RGB: readonly RGB[] = [
+  { r: 197, g: 233, b: 21 }, // TL Yellow
+  { r: 192, g: 241, b: 8 }, // TM Yellow
+  { r: 85, g: 224, b: 35 }, // TR Green
+  { r: 178, g: 1, b: 22 }, // ML Red
+  { r: 189, g: 0, b: 22 }, // MC Red (center)
+  { r: 167, g: 4, b: 28 }, // MR Red
+  { r: 172, g: 0, b: 19 }, // BL Red
+  { r: 172, g: 0, b: 20 }, // BM Red
+  { r: 154, g: 0, b: 24 }, // BR Red
+]
+const IMG_8472_EXPECTED: readonly Color[] = ['Y', 'Y', 'G', 'R', 'R', 'R', 'R', 'R', 'R']
 
 function applyLighting(
   rgb: RGB,
@@ -77,6 +105,94 @@ describe('CIELAB relative color classifier', () => {
     })
     const unevenResult = classifyCubeFromRgbSamples(unevenSamples, DEFAULT_FACE_COLORS)
     expect(unevenResult.stickers).toEqual([...state])
+  })
+
+  it('accurately classifies all 9 stickers from real fluorescent speedcube IMG_8472.jpg (Red vs Orange & Yellow vs Green)', () => {
+    // 1. Before any faces are scanned
+    const freshPred = IMG_8472_RED_FACE_RGB.map((rgb) => classifyLivePreviewCell(rgb).color)
+    expect(freshPred).toEqual(IMG_8472_EXPECTED)
+
+    // 2. Mid-scan on Face 4 (Red) after scanning Green, neon Orange, and Blue
+    const midScanCal: PartialColorCalibration = {
+      G: [SPEED_CUBE_RGB.G],
+      O: [SPEED_CUBE_RGB.O],
+      B: [SPEED_CUBE_RGB.B],
+    }
+    const midScanPred = IMG_8472_RED_FACE_RGB.map(
+      (rgb) => classifyLivePreviewCell(rgb, midScanCal).color,
+    )
+    expect(midScanPred).toEqual(IMG_8472_EXPECTED)
+
+    // 3. Even if Orange was red-shifted under warm indoor bulbs!
+    const redShiftedOrangeCal: PartialColorCalibration = {
+      G: [SPEED_CUBE_RGB.G],
+      O: [{ r: 225, g: 62, b: 18 }],
+      B: [SPEED_CUBE_RGB.B],
+    }
+    const warmPred = IMG_8472_RED_FACE_RGB.map(
+      (rgb) => classifyLivePreviewCell(rgb, redShiftedOrangeCal).color,
+    )
+    expect(warmPred).toEqual(IMG_8472_EXPECTED)
+  })
+
+  it('classifies all 54 stickers of a fluorescent stickerless speedcube cleanly across lighting shifts', () => {
+    const rng = createRng(2026)
+    const { state } = createScrambledCube(24, rng)
+    const faceTilt = [1.04, 0.92, 0.98, 0.72, 0.88, 0.84]
+
+    const samples54: RGB[] = state.map((color, idx) => {
+      const mul = faceTilt[Math.floor(idx / 9)]
+      const j: [number, number, number] = [
+        (rng() - 0.5) * 12,
+        (rng() - 0.5) * 12,
+        (rng() - 0.5) * 12,
+      ]
+      return applyLighting(SPEED_CUBE_RGB[color], mul * 1.02, mul * 0.98, mul * 0.88, j)
+    })
+
+    const res = classifyCubeFromRgbSamples(samples54, DEFAULT_FACE_COLORS)
+    expect(res.stickers).toEqual([...state])
+  })
+
+  it('strictly locks manualOverrides and uses them as extra calibration prototypes across the cube', () => {
+    const rng = createRng(314)
+    const { state } = createScrambledCube(20, rng)
+
+    // Simulate a very tricky greenish-yellow sticker shade that would normally look closer to Green
+    const trickyYellow: RGB = { r: 148, g: 228, b: 28 }
+    const samples54: RGB[] = state.map((c) => ({ ...SPEED_CUBE_RGB[c] }))
+
+    // Apply the tricky shade to two non-center Yellow stickers
+    const yellowIndices = state
+      .map((c, idx) => (c === 'Y' && idx % 9 !== 4 ? idx : -1))
+      .filter((idx) => idx >= 0)
+    expect(yellowIndices.length).toBeGreaterThanOrEqual(2)
+
+    const [firstIdx, secondIdx] = yellowIndices
+    samples54[firstIdx] = trickyYellow
+    samples54[secondIdx] = { r: 152, g: 230, b: 26 }
+
+    // User manually overrides ONLY the first tricky sticker to Yellow
+    const res = classifyCubeFromRgbSamples(samples54, DEFAULT_FACE_COLORS, {
+      manualOverrides: { [firstIdx]: 'Y' },
+    })
+
+    // 1. Overridden sticker stays strictly locked as 'Y' with full confidence
+    expect(res.stickers[firstIdx]).toBe('Y')
+    expect(res.details[firstIdx].confidence).toBe(1)
+    expect(res.lowConfidenceIndices).not.toContain(firstIdx)
+
+    // 2. Learning from that override also classifies the second tricky sticker accurately as 'Y'!
+    expect(res.stickers[secondIdx]).toBe('Y')
+    expect(res.stickers).toEqual([...state])
+
+    // 3. Live preview learning: adding that single override RGB to PartialColorCalibration fixes live preview too!
+    const learnedCal: PartialColorCalibration = {
+      G: [SPEED_CUBE_RGB.G],
+      Y: [trickyYellow],
+    }
+    expect(classifyPreviewSticker({ r: 152, g: 230, b: 26 }, learnedCal)).toBe('Y')
+    expect(classifyPreviewSticker(SPEED_CUBE_RGB.G, learnedCal)).toBe('G')
   })
 
   it('clearly separates Red vs Orange and White vs Yellow under warm lighting', () => {

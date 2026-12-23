@@ -39,6 +39,15 @@ export interface CubeClassificationResult {
   lowConfidenceIndices: number[]
 }
 
+export interface ClassifyCubeOptions {
+  /**
+   * Optional user-confirmed color overrides (index 0..53 -> Color).
+   * Overridden stickers are strictly preserved AND their measured RGBs act as
+   * extra calibration prototypes for their true color across the rest of the cube!
+   */
+  manualOverrides?: Readonly<Partial<Record<number, Color>>>
+}
+
 /**
  * Convert sRGB (0..255) to CIE L*a*b* (D65 illuminant).
  */
@@ -73,10 +82,12 @@ export function rgbToLab(rgb: RGB): Lab {
 
 /**
  * Full CIEDE2000 perceptual color difference formula.
- * Supports optional lightness weight `kL` (default 1; pass `2` for CIEDE2000(2:1:1),
- * which dramatically improves robustness when faces tilt into uneven indoor shadows).
+ * Supports optional parametric weights `(kL, kC, kH)` (defaults `1, 1, 1`).
+ * Using `kL = 1.65, kC = 0.9, kH = 0.7` emphasizes hue & chroma separation (critical for
+ * neon speedcube Yellow vs. Green, crimson Red vs. Orange, and White vs. Yellow) while
+ * remaining resilient to face-tilt brightness shifts!
  */
-export function deltaE2000(lab1: Lab, lab2: Lab, kL = 1): number {
+export function deltaE2000(lab1: Lab, lab2: Lab, kL = 1, kC = 1, kH = 1): number {
   const deg2rad = (d: number) => (d * Math.PI) / 180
   const rad2deg = (r: number) => (r * 180) / Math.PI
 
@@ -144,11 +155,20 @@ export function deltaE2000(lab1: Lab, lab2: Lab, kL = 1): number {
   const RT = -Math.sin(deg2rad(2 * dTheta)) * RC
 
   const termL = dLp / (kL * SL)
-  const termC = dCp / SC
-  const termH = dHp / SH
+  const termC = dCp / (kC * SC)
+  const termH = dHp / (kH * SH)
 
   return Math.sqrt(termL * termL + termC * termC + termH * termH + RT * termC * termH)
 }
+
+/**
+ * Hue- and chroma-emphasized, shadow-resilient CIEDE2000 weights proven against
+ * classic matte Rubik's cubes, bright fluorescent stickerless speedcubes, and
+ * heavy per-face tilt lighting shifts (bright U vs. shaded D).
+ */
+const CUBE_KL = 1.65
+const CUBE_KC = 0.9
+const CUBE_KH = 0.7
 
 /**
  * Normalize a Lab sample relative to the scanned White center tile so warm
@@ -163,45 +183,42 @@ function adaptLabToWhitePoint(lab: Lab, whiteCenterLab: Lab): Lab {
   }
 }
 
-/**
- * Compute lighting-resilient perceptual distances from one RGB sticker sample
- * to all 6 center prototypes using CIEDE2000(2:1:1).
- */
-function computeDistancesToPrototypes(
+function buildAdaptedMultiPrototypes(
+  prototypeLists: Record<Color, readonly RGB[]>,
+  whiteRefRgb: RGB,
+): {
+  whiteRawLab: Lab
+  adaptedProtos: Record<Color, Lab[]>
+} {
+  const whiteRawLab = rgbToLab(whiteRefRgb)
+  const adaptedProtos = {} as Record<Color, Lab[]>
+  for (const color of ALL_COLORS) {
+    adaptedProtos[color] = prototypeLists[color].map((rgb) =>
+      adaptLabToWhitePoint(rgbToLab(rgb), whiteRawLab),
+    )
+  }
+  return { whiteRawLab, adaptedProtos }
+}
+
+function computeDistancesToMultiPrototypes(
   sampleRgb: RGB,
-  adaptedProtos: Record<Color, Lab>,
+  adaptedProtos: Record<Color, readonly Lab[]>,
   whiteRawLab: Lab,
 ): Record<Color, number> {
   const sampleLab = adaptLabToWhitePoint(rgbToLab(sampleRgb), whiteRawLab)
   const dists = {} as Record<Color, number>
   for (const color of ALL_COLORS) {
-    dists[color] = deltaE2000(sampleLab, adaptedProtos[color], 2.0)
+    let best = Infinity
+    for (const protoLab of adaptedProtos[color]) {
+      const d = deltaE2000(sampleLab, protoLab, CUBE_KL, CUBE_KC, CUBE_KH)
+      if (d < best) best = d
+    }
+    dists[color] = best
   }
   return dists
 }
 
-function buildAdaptedPrototypes(centerPrototypes: Record<Color, RGB>): {
-  whiteRawLab: Lab
-  adaptedProtos: Record<Color, Lab>
-} {
-  const whiteRawLab = rgbToLab(centerPrototypes.W)
-  const adaptedProtos = {} as Record<Color, Lab>
-  for (const color of ALL_COLORS) {
-    adaptedProtos[color] = adaptLabToWhitePoint(rgbToLab(centerPrototypes[color]), whiteRawLab)
-  }
-  return { whiteRawLab, adaptedProtos }
-}
-
-/**
- * Classify a single RGB sticker relative to the 6 scanned center RGB prototypes.
- */
-export function classifyStickerRelative(
-  sampleRgb: RGB,
-  centerPrototypes: Record<Color, RGB>,
-): StickerClassification {
-  const { whiteRawLab, adaptedProtos } = buildAdaptedPrototypes(centerPrototypes)
-  const dists = computeDistancesToPrototypes(sampleRgb, adaptedProtos, whiteRawLab)
-
+function scoreDistances(dists: Record<Color, number>): StickerClassification {
   let bestColor: Color = 'W'
   let bestDist = Infinity
   let secondDist = Infinity
@@ -225,19 +242,37 @@ export function classifyStickerRelative(
     confidence,
     deltaE: bestDist,
     secondDeltaE: secondDist,
-    lowConfidence: confidence < 0.22 || bestDist > 26,
+    lowConfidence: confidence < 0.2 || bestDist > 28,
   }
 }
 
 /**
+ * Classify a single RGB sticker relative to the 6 scanned center RGB prototypes.
+ */
+export function classifyStickerRelative(
+  sampleRgb: RGB,
+  centerPrototypes: Record<Color, RGB>,
+): StickerClassification {
+  const lists = {} as Record<Color, RGB[]>
+  for (const color of ALL_COLORS) {
+    lists[color] = [centerPrototypes[color]]
+  }
+  const { whiteRawLab, adaptedProtos } = buildAdaptedMultiPrototypes(lists, centerPrototypes.W)
+  const dists = computeDistancesToMultiPrototypes(sampleRgb, adaptedProtos, whiteRawLab)
+  return scoreDistances(dists)
+}
+
+/**
  * Exact minimum-cost balanced assignment (Successive Shortest Augmenting Path)
- * assigning 48 non-center stickers across 6 colors with exact capacity 8 each.
+ * assigning `nStickers` free stickers across 6 colors with per-color remaining quotas.
  * Runs in < 0.3ms and resolves borderline indoor lighting ties (e.g. shadowed Red vs Orange).
  */
-function solveBalanced48Assignment(costMatrix: readonly (readonly number[])[]): number[] {
-  const nStickers = costMatrix.length // 48
-  const nColors = ALL_COLORS.length // 6
-  const capacityPerColor = Math.floor(nStickers / nColors) // 8
+function solveBalancedAssignment(
+  costMatrix: readonly (readonly number[])[],
+  colorCapacities: readonly number[],
+): number[] {
+  const nStickers = costMatrix.length
+  const nColors = ALL_COLORS.length
   const SRC = 0
   const STICKER_BASE = 1
   const COLOR_BASE = 1 + nStickers
@@ -262,11 +297,15 @@ function solveBalanced48Assignment(costMatrix: readonly (readonly number[])[]): 
   for (let s = 0; s < nStickers; s++) {
     addEdge(SRC, STICKER_BASE + s, 1, 0)
     for (let c = 0; c < nColors; c++) {
-      addEdge(STICKER_BASE + s, COLOR_BASE + c, 1, costMatrix[s][c])
+      if (colorCapacities[c] > 0) {
+        addEdge(STICKER_BASE + s, COLOR_BASE + c, 1, costMatrix[s][c])
+      }
     }
   }
   for (let c = 0; c < nColors; c++) {
-    addEdge(COLOR_BASE + c, SINK, capacityPerColor, 0)
+    if (colorCapacities[c] > 0) {
+      addEdge(COLOR_BASE + c, SINK, colorCapacities[c], 0)
+    }
   }
 
   const dist = new Float64Array(N)
@@ -331,40 +370,58 @@ function solveBalanced48Assignment(costMatrix: readonly (readonly number[])[]): 
 }
 
 /**
- * Classify all 54 scanned RGB samples using the 6 face center tiles as
- * live lighting-calibrated anchors, with safe global 9-per-color balancing
- * when borderline lighting ambiguity creates a small count imbalance.
+ * Classify all 54 scanned RGB samples using the 6 face center tiles (plus any
+ * user manual color overrides!) as live lighting-calibrated anchors, with safe
+ * global 9-per-color balancing on genuine borderline ties.
  */
 export function classifyCubeFromRgbSamples(
   samples54: readonly RGB[],
   faceCenterColors: Record<Face, Color>,
+  options?: ClassifyCubeOptions,
 ): CubeClassificationResult {
   if (samples54.length !== 54) {
     throw new Error(`Expected 54 RGB samples, got ${samples54.length}`)
   }
 
-  const centerPrototypes = {} as Record<Color, RGB>
+  const manualOverrides = options?.manualOverrides ?? {}
+  const centerIndexSet = new Set<number>(ALL_FACES.map((f) => FACE_CENTER_INDEX[f]))
+
+  // Build per-color prototype lists seeded by each scanned center PLUS any manual overrides!
+  const protoLists: Record<Color, RGB[]> = { W: [], Y: [], G: [], B: [], R: [], O: [] }
+  let whiteCenterRgb: RGB = { r: 235, g: 238, b: 242 }
+
   for (const face of ALL_FACES) {
     const color = faceCenterColors[face]
-    centerPrototypes[color] = samples54[FACE_CENTER_INDEX[face]]
+    const rgb = samples54[FACE_CENTER_INDEX[face]]
+    protoLists[color].push(rgb)
+    if (color === 'W') whiteCenterRgb = rgb
   }
 
-  const { whiteRawLab, adaptedProtos } = buildAdaptedPrototypes(centerPrototypes)
+  for (let i = 0; i < 54; i++) {
+    if (centerIndexSet.has(i)) continue
+    const ov = manualOverrides[i]
+    if (ov) {
+      protoLists[ov].push(samples54[i])
+    }
+  }
+
+  const { whiteRawLab, adaptedProtos } = buildAdaptedMultiPrototypes(protoLists, whiteCenterRgb)
 
   const stickers: Color[] = new Array(54)
   const details: StickerClassification[] = new Array(54)
   const lowConfidenceIndices: number[] = []
-  const centerIndexSet = new Set<number>(ALL_FACES.map((f) => FACE_CENTER_INDEX[f]))
 
-  const nonCenterIndices: number[] = []
+  const freeIndices: number[] = []
   const costMatrix: number[][] = []
-  const rawCounts: Record<Color, number> = { W: 0, Y: 0, G: 0, B: 0, R: 0, O: 0 }
+  const lockedCounts: Record<Color, number> = { W: 0, Y: 0, G: 0, B: 0, R: 0, O: 0 }
+  const rawFreeCounts: Record<Color, number> = { W: 0, Y: 0, G: 0, B: 0, R: 0, O: 0 }
 
   for (let i = 0; i < 54; i++) {
     if (centerIndexSet.has(i)) {
       const face = ALL_FACES.find((f) => FACE_CENTER_INDEX[f] === i)!
       const knownColor = faceCenterColors[face]
       stickers[i] = knownColor
+      lockedCounts[knownColor]++
       details[i] = {
         color: knownColor,
         confidence: 1,
@@ -375,50 +432,46 @@ export function classifyCubeFromRgbSamples(
       continue
     }
 
-    const dists = computeDistancesToPrototypes(samples54[i], adaptedProtos, whiteRawLab)
+    const overrideColor = manualOverrides[i]
+    if (overrideColor) {
+      stickers[i] = overrideColor
+      lockedCounts[overrideColor]++
+      details[i] = {
+        color: overrideColor,
+        confidence: 1,
+        deltaE: 0,
+        secondDeltaE: 100,
+        lowConfidence: false,
+      }
+      continue
+    }
+
+    const dists = computeDistancesToMultiPrototypes(samples54[i], adaptedProtos, whiteRawLab)
     const row = ALL_COLORS.map((c) => dists[c])
-    nonCenterIndices.push(i)
+    freeIndices.push(i)
     costMatrix.push(row)
 
-    let bestColor: Color = 'W'
-    let bestDist = Infinity
-    let secondDist = Infinity
-    for (const c of ALL_COLORS) {
-      const d = dists[c]
-      if (d < bestDist) {
-        secondDist = bestDist
-        bestDist = d
-        bestColor = c
-      } else if (d < secondDist) {
-        secondDist = d
-      }
-    }
-
-    const margin = Math.max(0, secondDist - bestDist)
-    const confidence = secondDist > 0 ? Math.min(1, margin / (secondDist + 2)) : 1
-
-    stickers[i] = bestColor
-    rawCounts[bestColor]++
-    details[i] = {
-      color: bestColor,
-      confidence,
-      deltaE: bestDist,
-      secondDeltaE: secondDist,
-      lowConfidence: confidence < 0.22 || bestDist > 26,
-    }
+    const scored = scoreDistances(dists)
+    stickers[i] = scored.color
+    rawFreeCounts[scored.color]++
+    details[i] = scored
   }
 
-  // If raw counts are slightly imbalanced due to lighting (e.g. 9 Orange / 7 Red),
-  // solve exact min-cost 8-per-color assignment — ONLY accepting plausible reassignments!
-  const needsBalance = ALL_COLORS.some((c) => rawCounts[c] !== 8)
-  if (needsBalance && nonCenterIndices.length === 48) {
-    const balancedColorIdxs = solveBalanced48Assignment(costMatrix)
+  // Remaining quota for each color across the non-locked stickers (9 total per color)
+  const remainingCapacities = ALL_COLORS.map((c) => 9 - lockedCounts[c])
+  const capacitiesValid =
+    remainingCapacities.every((cap) => cap >= 0) &&
+    remainingCapacities.reduce((a, b) => a + b, 0) === freeIndices.length
+  const needsBalance = ALL_COLORS.some((c, ci) => rawFreeCounts[c] !== remainingCapacities[ci])
+
+  if (capacitiesValid && needsBalance && freeIndices.length > 0) {
+    const balancedColorIdxs = solveBalancedAssignment(costMatrix, remainingCapacities)
     let changedCount = 0
     let maxPenalty = 0
     let maxNewCost = 0
 
-    for (let k = 0; k < 48; k++) {
-      const idx = nonCenterIndices[k]
+    for (let k = 0; k < freeIndices.length; k++) {
+      const idx = freeIndices[k]
       const assignedColor = ALL_COLORS[balancedColorIdxs[k]]
       if (assignedColor !== stickers[idx]) {
         changedCount++
@@ -429,11 +482,10 @@ export function classifyCubeFromRgbSamples(
       }
     }
 
-    // Apply balanced assignment only when adjustments are genuine lighting ties
-    // (never silently fake a broken scan where someone pointed at the wrong side or wall!)
-    if (changedCount > 0 && changedCount <= 8 && maxPenalty <= 20 && maxNewCost <= 34) {
-      for (let k = 0; k < 48; k++) {
-        const idx = nonCenterIndices[k]
+    // Apply balanced assignment only when adjustments are plausible lighting ties
+    if (changedCount > 0 && changedCount <= 10 && maxPenalty <= 22 && maxNewCost <= 36) {
+      for (let k = 0; k < freeIndices.length; k++) {
+        const idx = freeIndices[k]
         const assignedColor = ALL_COLORS[balancedColorIdxs[k]]
         if (assignedColor !== stickers[idx]) {
           stickers[idx] = assignedColor
@@ -442,7 +494,7 @@ export function classifyCubeFromRgbSamples(
             ...details[idx],
             color: assignedColor,
             deltaE: newCost,
-            lowConfidence: true, // Always flag auto-balanced ties for 1-tap Review confirmation!
+            lowConfidence: true,
           }
         }
       }
@@ -463,28 +515,69 @@ export function classifyCubeFromRgbSamples(
 }
 
 /**
- * Reference Lab prototypes for quick live camera preview BEFORE all 6 centers
- * have been captured. Once all 6 centers are captured, always prefer
- * `classifyCubeFromRgbSamples` for lighting-resilient classification!
+ * Dual-family reference prototypes (Classic Matte Rubik's + Modern Fluorescent Stickerless Speedcube)
+ * used for live camera preview BEFORE a given color's real samples have been scanned/calibrated!
+ * Prevents neon speedcube Yellow from collapsing into scanned neon Green or deep crimson Red
+ * from collapsing into scanned fluorescent Orange mid-scan.
  */
-const DEFAULT_PREVIEW_PROTOTYPES: Record<Color, RGB> = {
-  W: { r: 235, g: 238, b: 242 },
-  Y: { r: 242, g: 212, b: 36 },
-  G: { r: 24, g: 168, b: 78 },
-  B: { r: 30, g: 92, b: 214 },
-  R: { r: 205, g: 36, b: 42 },
-  O: { r: 242, g: 122, b: 28 },
+const DEFAULT_PREVIEW_PROTOTYPES_MULTI: Record<Color, readonly RGB[]> = {
+  W: [
+    { r: 235, g: 238, b: 242 },
+    { r: 210, g: 212, b: 216 },
+  ],
+  Y: [
+    { r: 242, g: 212, b: 36 }, // Classic gold Yellow
+    { r: 200, g: 238, b: 18 }, // Fluorescent stickerless speedcube neon Yellow
+  ],
+  G: [
+    { r: 24, g: 168, b: 78 }, // Classic Green
+    { r: 78, g: 222, b: 38 }, // Fluorescent stickerless speedcube neon Green
+  ],
+  B: [
+    { r: 30, g: 92, b: 214 },
+    { r: 16, g: 74, b: 188 },
+  ],
+  R: [
+    { r: 198, g: 28, b: 34 }, // Classic Red
+    { r: 175, g: 4, b: 22 }, // Deep crimson speedcube Red
+  ],
+  O: [
+    { r: 244, g: 118, b: 26 }, // Classic Orange
+    { r: 248, g: 92, b: 18 }, // Bright fluorescent speedcube Orange
+  ],
+}
+
+export type PartialColorCalibration = Partial<Record<Color, RGB | readonly RGB[]>>
+
+function mergeCalibrationPrototypes(
+  partialSamples?: PartialColorCalibration,
+): { lists: Record<Color, readonly RGB[]>; whiteRef: RGB } {
+  const lists = {} as Record<Color, readonly RGB[]>
+  for (const c of ALL_COLORS) {
+    const entry = partialSamples?.[c]
+    if (!entry) {
+      lists[c] = DEFAULT_PREVIEW_PROTOTYPES_MULTI[c]
+    } else if (Array.isArray(entry)) {
+      lists[c] = entry.length > 0 ? entry : DEFAULT_PREVIEW_PROTOTYPES_MULTI[c]
+    } else {
+      lists[c] = [entry as RGB]
+    }
+  }
+  const whiteEntry = partialSamples?.W
+  const whiteRef: RGB = Array.isArray(whiteEntry)
+    ? (whiteEntry[0] ?? DEFAULT_PREVIEW_PROTOTYPES_MULTI.W[0])
+    : ((whiteEntry as RGB | undefined) ?? DEFAULT_PREVIEW_PROTOTYPES_MULTI.W[0])
+  return { lists, whiteRef }
 }
 
 export function classifyPreviewSticker(
   sampleRgb: RGB,
-  partialCenters?: Partial<Record<Color, RGB>>,
+  partialCenters?: PartialColorCalibration,
 ): Color {
-  const merged: Record<Color, RGB> = {
-    ...DEFAULT_PREVIEW_PROTOTYPES,
-    ...partialCenters,
-  }
-  return classifyStickerRelative(sampleRgb, merged).color
+  const { lists, whiteRef } = mergeCalibrationPrototypes(partialCenters)
+  const { whiteRawLab, adaptedProtos } = buildAdaptedMultiPrototypes(lists, whiteRef)
+  const dists = computeDistancesToMultiPrototypes(sampleRgb, adaptedProtos, whiteRawLab)
+  return scoreDistances(dists).color
 }
 
 /**
@@ -493,29 +586,23 @@ export function classifyPreviewSticker(
  */
 export function classifyLivePreviewCell(
   sampleRgb: RGB,
-  partialCenters?: Partial<Record<Color, RGB>>,
+  partialCenters?: PartialColorCalibration,
 ): LivePreviewClassification {
   const rawLab = rgbToLab(sampleRgb)
   const rawChroma = Math.hypot(rawLab.a, rawLab.b)
 
-  // Very dark patch (black cube frame / dark room / occluded lens) -> never guess a color
-  if (rawLab.L < 14) {
+  // Very dark patch or dull low-chroma gray/shadow background -> never guess a cube color
+  if (rawLab.L < 14 || (rawLab.L < 48 && rawChroma < 16)) {
     return { color: null, confidence: 0, deltaE: 99 }
   }
 
-  const merged: Record<Color, RGB> = {
-    ...DEFAULT_PREVIEW_PROTOTYPES,
-    ...partialCenters,
-  }
-  const res = classifyStickerRelative(sampleRgb, merged)
-
-  // Dull dark-to-mid gray / wood / shadow background that isn't White and isn't vivid enough
-  if (res.color === 'W' && rawLab.L < 46 && rawChroma < 16) {
-    return { color: null, confidence: 0, deltaE: res.deltaE }
-  }
+  const { lists, whiteRef } = mergeCalibrationPrototypes(partialCenters)
+  const { whiteRawLab, adaptedProtos } = buildAdaptedMultiPrototypes(lists, whiteRef)
+  const dists = computeDistancesToMultiPrototypes(sampleRgb, adaptedProtos, whiteRawLab)
+  const res = scoreDistances(dists)
 
   // Far from all 6 cube colors (typical of beige walls, skin tones, wooden tables)
-  if (res.deltaE > 36) {
+  if (res.deltaE > 40) {
     return { color: null, confidence: 0, deltaE: res.deltaE }
   }
 
@@ -567,7 +654,6 @@ export function sampleRobustCellRgb(
 
   if (pixels.length === 0) return { r: 128, g: 128, b: 128 }
 
-  // Find 75th-percentile luminance & saturation to detect dark border edges and specular glare
   const sortedLums = pixels.map((p) => p.lum).sort((a, b) => a - b)
   const sortedSats = pixels.map((p) => p.sat).sort((a, b) => a - b)
   const p75Lum = sortedLums[Math.min(sortedLums.length - 1, Math.floor(sortedLums.length * 0.75))]
