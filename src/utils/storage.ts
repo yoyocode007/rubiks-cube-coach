@@ -35,10 +35,10 @@ export function loadProgress(): UserProgress {
     const parsed = JSON.parse(raw) as Partial<UserProgress>
     return {
       completedStages: Array.isArray(parsed.completedStages)
-        ? parsed.completedStages.filter((n): n is BeginnerStageId => typeof n === 'number' && n >= 1 && n <= 7)
+        ? parsed.completedStages.filter((n): n is BeginnerStageId => typeof n === 'number' && n >= 1 && n <= 8)
         : [],
       practicedStages: Array.isArray(parsed.practicedStages)
-        ? parsed.practicedStages.filter((n): n is BeginnerStageId => typeof n === 'number' && n >= 1 && n <= 7)
+        ? parsed.practicedStages.filter((n): n is BeginnerStageId => typeof n === 'number' && n >= 1 && n <= 8)
         : [],
       triggerRightReps: typeof parsed.triggerRightReps === 'number' ? parsed.triggerRightReps : 0,
       triggerLeftReps: typeof parsed.triggerLeftReps === 'number' ? parsed.triggerLeftReps : 0,

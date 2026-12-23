@@ -679,7 +679,7 @@ h1, h2, h3, p {
 
 .roadmap-steps {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -714,7 +714,7 @@ h1, h2, h3, p {
 }
 
 .roadmap-pill-name {
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 800;
   color: var(--ink);
   line-height: 1.15;
@@ -723,6 +723,54 @@ h1, h2, h3, p {
 .roadmap-pill-stars {
   display: flex;
   gap: 3px;
+}
+
+.roadmap-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.credit-links-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.credit-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 2px solid #FECACA;
+  background: #FEF2F2;
+  color: #B91C1C;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.credit-link-pill:hover {
+  border-color: #EF4444;
+}
+
+.credit-link-muted {
+  border-color: var(--border-strong);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+}
+
+.credit-link-muted:hover {
+  border-color: var(--sky);
+  color: var(--sky-dark);
 }
 
 .bonus-badge-strip {
@@ -735,7 +783,7 @@ h1, h2, h3, p {
 }
 
 /* ============================================================================
-   7-Step Tutorial, Trigger Drill & Live Helper Shared Split-Pane
+   8-Step EasiestSolve Tutorial, Pattern Drill & Live Helper Shared Split-Pane
    ============================================================================ */
 
 .tutorial-wrapper,
@@ -749,24 +797,25 @@ h1, h2, h3, p {
 }
 
 .stage-stepper {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
   padding: 2px 2px 4px;
 }
 
 .stage-pill {
+  flex: 1 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   min-height: 48px;
   padding: 0 7px;
   border-radius: 14px;
   border: 2px solid var(--border);
   background: var(--surface);
   color: var(--ink-2);
-  font-size: 0.8rem;
+  font-size: 0.77rem;
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
@@ -779,15 +828,16 @@ h1, h2, h3, p {
 }
 
 .stage-pill-num {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
   border-radius: 999px;
   background: #E2E8F0;
   color: var(--ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 900;
 }
 
@@ -806,6 +856,118 @@ h1, h2, h3, p {
 .stage-pill-done:not(.stage-pill-active) {
   border-color: #86EFAC;
   background: #F0FDF4;
+}
+
+/* Official EasiestSolve YouTube Link Card (Offline-Safe External Link) */
+.video-link-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 2px solid #FCA5A5;
+  background: linear-gradient(135deg, #FEF2F2 0%, #FFF7ED 100%);
+  color: #991B1B;
+  text-decoration: none;
+  box-shadow: 0 3px 0 #FECACA;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.video-link-card:hover {
+  border-color: #EF4444;
+}
+
+.video-link-card:active {
+  transform: translateY(2px);
+}
+
+.video-link-offline {
+  border-color: var(--border-strong);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  box-shadow: 0 3px 0 #E2E8F0;
+}
+
+.video-link-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #EF4444;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.video-link-offline .video-link-icon {
+  background: #94A3B8;
+}
+
+.video-link-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.video-link-body strong {
+  font-size: 0.94rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.video-link-body span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  opacity: 0.85;
+  line-height: 1.25;
+}
+
+.video-link-arrow {
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+
+/* Pattern & Chant Drill Selector + Adaptive Beat Grid */
+.pattern-picker-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pattern-pill {
+  min-height: 48px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.84rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.14s ease;
+}
+
+.pattern-pill-active {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green-dark);
+  box-shadow: 0 3px 0 #86EFAC;
+}
+
+.chant-beats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 6px;
+}
+
+.chant-beats-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .split-pane {
@@ -2076,21 +2238,24 @@ h1, h2, h3, p {
     grid-template-columns: repeat(3, 1fr);
   }
 
-  .stage-stepper {
+  .stage-stepper,
+  .pattern-picker-bar {
     display: flex;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
 
-  .stage-stepper::-webkit-scrollbar {
+  .stage-stepper::-webkit-scrollbar,
+  .pattern-picker-bar::-webkit-scrollbar {
     display: none;
   }
 
-  .stage-pill {
+  .stage-pill,
+  .pattern-pill {
     flex-shrink: 0;
     padding: 0 12px;
-    font-size: 0.86rem;
+    font-size: 0.84rem;
   }
 }
 
@@ -2099,7 +2264,12 @@ h1, h2, h3, p {
     display: none;
   }
 
-  .trigger-beats-grid {
+  .roadmap-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trigger-beats-grid,
+  .chant-beats-4 {
     grid-template-columns: repeat(2, 1fr);
   }
 

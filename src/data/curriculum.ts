@@ -1,4 +1,6 @@
 import {
+  findMovesToWhiteOnTop,
+  findMovesToYellowInFront,
   generatePracticeCubeForStage,
   solveBeginnerMethod,
 } from '../cube/beginnerSolver'
@@ -12,6 +14,9 @@ import {
 } from '../cube/cubeModel'
 import { COLOR_INFO, type BeginnerStageId, type CubeState, type Move } from '../cube/types'
 
+export const EASIEST_SOLVE_SITE_URL = 'https://easiestsolve.com/'
+export const EASIEST_SOLVE_FULL_VIDEO_URL = 'https://www.youtube.com/watch?v=3RfYX7o9RbE'
+
 export type MiniDiagramKind =
   | 'daisy-full'
   | 'daisy-middle'
@@ -20,21 +25,23 @@ export type MiniDiagramKind =
   | 'cross-full'
   | 'cross-match'
   | 'cross-ready'
-  | 'corner-right'
-  | 'corner-left'
-  | 'corner-top'
-  | 'corner-stuck'
-  | 'middle-right'
-  | 'middle-left'
-  | 'middle-stuck'
+  | 'dog-right'
+  | 'dog-left'
+  | 'dog-bottom'
+  | 'dog-stuck'
+  | 'abc-left'
+  | 'abc-right'
+  | 'abc-stuck'
   | 'yellow-dot'
-  | 'yellow-l'
   | 'yellow-bar'
-  | 'edges-adjacent'
-  | 'edges-opposite'
-  | 'corners-none'
-  | 'corners-one'
-  | 'corners-twist'
+  | 'yellow-boomerang'
+  | 'fish-ready'
+  | 'fish-zero'
+  | 'fish-two'
+  | 'thumbs-one'
+  | 'thumbs-none'
+  | 'finish-one'
+  | 'finish-none'
 
 export interface TutorialCaseCard {
   id: string
@@ -62,54 +69,41 @@ export interface StageLesson {
   goalSummary: string
   holdCue: string
   magicPhrase: string
+  /** Official EasiestSolve YouTube lesson video for this exact step */
+  videoUrl: string
+  videoLabel: string
   showPeekBottom?: boolean
   cases: TutorialCaseCard[]
 }
 
 // ============================================================================
-// Genuine, Stage-Accurate Base Cubes (NEVER prematurely solved!)
+// Genuine, Stage-Accurate Base Cubes (Steps 1-7 NEVER prematurely solve cube!)
 // ============================================================================
 
-/**
- * Real Daisy cube: 4 White petals around Yellow center on U, 0 White Cross edges on D,
- * and ALL corners, middle edges & yellow pieces genuinely scrambled.
- */
+/** Step 1 & 2 base: Real 4-petal Daisy on TOP (U=Y), 0 White Plus edges done, corners/middle/yellow scrambled */
 const REAL_DAISY_BASE: CubeState = generatePracticeCubeForStage(2, 4201)
 
-/**
- * Real Stage-4 cube: White bottom layer (Cross + 4 White corners) 100% solved,
- * Middle Layer Edges & Yellow Top genuinely scrambled.
- */
-const REAL_WHITE_LAYER_BASE: CubeState = generatePracticeCubeForStage(4, 3001)
+/** Step 3 base: Real White Layer solved ON TOP (U=W, D=Y), middle & bottom yellow layers scrambled */
+const REAL_WHITE_LAYER_TOP_BASE: CubeState = (() => {
+  const s4 = generatePracticeCubeForStage(4, 3001)
+  return applyMoves(s4, findMovesToWhiteOnTop(s4))
+})()
 
-/**
- * Real Stage-5 cube: Bottom 2 Layers (White layer + Middle edges) 100% solved,
- * Yellow Top genuinely scrambled.
- */
-const REAL_F2L_BASE: CubeState = generatePracticeCubeForStage(5, 4001)
+/** Step 4 base: Real F2L solved (White layer + all 4 middle edges), oriented with White on TOP (U=W)
+ *  so undoing ABC's + Fix Your Whites produces an exact Yellow-in-FRONT (F=Y, B=W) T-setup! */
+const REAL_F2L_WHITE_TOP_BASE: CubeState = (() => {
+  const s5 = generatePracticeCubeForStage(5, 4001)
+  return applyMoves(s5, findMovesToWhiteOnTop(s5))
+})()
 
-/**
- * Real Stage-6 cube: Bottom 2 Layers + Yellow Cross 100% solved,
- * Yellow Edges & Yellow Corners genuinely unsolved.
- */
-const REAL_YELLOW_CROSS_BASE: CubeState = generatePracticeCubeForStage(6, 5001)
+/** Step 5 base: F2L + Yellow Plus solved (U=Y), Yellow corners & edges genuinely scrambled */
+const REAL_YELLOW_PLUS_BASE: CubeState = generatePracticeCubeForStage(6, 5001)
 
-/**
- * Real Stage-7 cube: Bottom 2 Layers + Yellow Cross + all 4 Yellow Edges 100% solved,
- * Yellow Corners genuinely unsolved.
- */
-const REAL_YELLOW_EDGES_BASE: CubeState = generatePracticeCubeForStage(7, 6001)
+/** Step 6 base: F2L + Entire Yellow TOP face solid Yellow (U=Y), top corners & edges NOT solved */
+const REAL_YELLOW_TOP_BASE: CubeState = generatePracticeCubeForStage(7, 6001)
 
-/**
- * Stage 7b base: All 4 Yellow corners in their right spots, 2 corners twisted (NOT yet solved).
- */
-const STAGE_7B_FINALE_MOVES: Move[] = parseMoveSequence(
-  "z2 R U R' U' R U R' U' D R U R' U' R U R' U' R U R' U' R U R' U' D'",
-)
-const REAL_TWISTED_CORNERS_BASE: CubeState = applyMoves(
-  applyMove(createSolvedCube(), 'z2'),
-  invertMoves(STAGE_7B_FINALE_MOVES),
-)
+/** Step 7 base: F2L + solid Yellow TOP + all 4 corner pairs matching (headlights), top edges STILL unsolved! */
+const REAL_HEADLIGHTS_BASE: CubeState = generatePracticeCubeForStage(8, 7001)
 
 function undoFromBase(
   base: CubeState,
@@ -121,10 +115,36 @@ function undoFromBase(
 }
 
 /**
- * Build a full multi-step Stage 2 (Daisy -> White Cross) walkthrough from REAL_DAISY_BASE
- * with rich per-move kid notes and dynamic active-petal highlights!
+ * Build a real Step 1 Full Daisy walkthrough from a freshly scrambled cube.
  */
-function buildFullWhiteCrossWalkthrough(): {
+function buildFullDaisyWalkthrough(): {
+  setupState: CubeState
+  demoMoves: Move[]
+  moveNotes: string[]
+  moveHighlights: string[][]
+} {
+  const startCube = generatePracticeCubeForStage(1, 1042)
+  const plan = solveBeginnerMethod(startCube)
+  const stage1Steps = plan.steps.filter((st) => st.stage === 1)
+  const demoMoves: Move[] = []
+  const moveNotes: string[] = []
+  const moveHighlights: string[][] = []
+
+  stage1Steps.forEach((st, idx) => {
+    for (const mv of st.moves) {
+      demoMoves.push(mv)
+      moveNotes.push(`Car #${idx + 1}: ${st.title} — ${MOVE_INFO[mv].kidCue}!`)
+      moveHighlights.push(st.highlightCubies ?? ['0,1,0'])
+    }
+  })
+
+  return { setupState: startCube, demoMoves, moveNotes, moveHighlights }
+}
+
+/**
+ * Build a full Step 2 (Daisy -> White Plus) walkthrough from REAL_DAISY_BASE.
+ */
+function buildFullWhitePlusWalkthrough(): {
   setupState: CubeState
   demoMoves: Move[]
   moveNotes: string[]
@@ -154,13 +174,13 @@ function buildFullWhiteCrossWalkthrough(): {
       } else if (mv === 'U' || mv === "U'" || mv === 'U2') {
         const curFrontName = COLOR_INFO[cur[22]].name
         moveNotes.push(
-          `Petal ${petalNum} of 4: Spin the Top layer until the White-${curFrontName} petal lines up right above the ${curFrontName} center!`,
+          `Petal ${petalNum} of 4: Spin Top until the White-${curFrontName} petal tip matches the ${curFrontName} center!`,
         )
         moveHighlights.push(['0,1,1', '0,0,1'])
       } else if (mv === 'F2') {
         const curFrontName = COLOR_INFO[cur[22]].name
         moveNotes.push(
-          `Petal ${petalNum} of 4: ${curFrontName} matches ${curFrontName}! Turn Front TWICE (180°) to drop that White petal down to the White Cross!`,
+          `Petal ${petalNum} of 4: ${curFrontName} matches ${curFrontName}! Flip Front TWICE (180°) to send it down to the White Plus!`,
         )
         moveHighlights.push(['0,1,1', '0,-1,1'])
       } else {
@@ -180,37 +200,6 @@ function buildFullWhiteCrossWalkthrough(): {
   }
 }
 
-/**
- * Build a real Stage 1 Full Daisy walkthrough from a real scrambled cube.
- */
-function buildFullDaisyWalkthrough(): {
-  setupState: CubeState
-  demoMoves: Move[]
-  moveNotes: string[]
-  moveHighlights: string[][]
-} {
-  const startCube = generatePracticeCubeForStage(1, 1042)
-  const plan = solveBeginnerMethod(startCube)
-  const stage1Steps = plan.steps.filter((st) => st.stage === 1)
-  const demoMoves: Move[] = []
-  const moveNotes: string[] = []
-  const moveHighlights: string[][] = []
-
-  stage1Steps.forEach((st, idx) => {
-    for (const mv of st.moves) {
-      demoMoves.push(mv)
-      moveNotes.push(`Petal step ${idx + 1}: ${st.title} — ${MOVE_INFO[mv].kidCue}!`)
-      moveHighlights.push(st.highlightCubies ?? ['0,1,0'])
-    }
-  })
-
-  return { setupState: startCube, demoMoves, moveNotes, moveHighlights }
-}
-
-/**
- * Build a clean 4-petal Daisy where the front petal ALREADY matches the front center
- * (so just 1x F2 drops it straight into the White Cross).
- */
 function buildAlreadyMatchedDaisy(): { setupState: CubeState; demoMoves: Move[] } {
   const frontCenter = REAL_DAISY_BASE[22]
   for (const rot of [[], ['U'], ["U'"], ['U2']] as Move[][]) {
@@ -222,9 +211,6 @@ function buildAlreadyMatchedDaisy(): { setupState: CubeState; demoMoves: Move[] 
   return { setupState: REAL_DAISY_BASE, demoMoves: ['F2'] }
 }
 
-/**
- * Build a 4-petal Daisy where the matching front petal is 1 U-turn away (U or U' then F2).
- */
 function buildOnePetalMatchAndFlip(): {
   setupState: CubeState
   demoMoves: Move[]
@@ -232,79 +218,138 @@ function buildOnePetalMatchAndFlip(): {
 } {
   const { setupState: matched } = buildAlreadyMatchedDaisy()
   const frontName = COLOR_INFO[matched[22]].name
-  // Turn U once so the matching petal sits on the Left (UL) -> U' brings it back to UF, then F2 drops it!
   const setupState = applyMove(matched, 'U')
   return {
     setupState,
     demoMoves: ["U'", 'F2'],
     moveNotes: [
-      `Spin the Top layer RIGHT so the White-${frontName} petal lines up above the ${frontName} center!`,
-      `Now ${frontName} matches ${frontName} — turn Front TWICE (180°) to drop the White petal down to the bottom White Cross!`,
+      `Spin Top RIGHT so the White-${frontName} petal tip matches the ${frontName} center right below it!`,
+      `Now ${frontName} matches ${frontName} — flip Front TWICE (180°) to lock it into the White Plus!`,
     ],
   }
 }
 
+/**
+ * Helper to build a Step 6 Yellow Fish setup with a specific number of Yellow top corners (0 or 2)
+ * using our exact solver so it starts cleanly at Step 6 and finishes with solid Yellow Top!
+ */
+function buildYellowFishCaseByCornerCount(targetYellowCorners: 0 | 2): {
+  setupState: CubeState
+  demoMoves: Move[]
+  moveNotes: string[]
+} {
+  for (let seed = 6100; seed < 6400; seed++) {
+    const cube = generatePracticeCubeForStage(6, seed)
+    const yCount = [cube[0], cube[2], cube[6], cube[8]].filter((c) => c === 'Y').length
+    if (yCount === targetYellowCorners) {
+      const plan = solveBeginnerMethod(cube)
+      const stage6Steps = plan.steps.filter((st) => st.stage === 6)
+      const demoMoves: Move[] = []
+      const moveNotes: string[] = []
+      stage6Steps.forEach((st, sIdx) => {
+        st.moves.forEach((mv) => {
+          demoMoves.push(mv)
+          moveNotes.push(`Round ${sIdx + 1} (${st.title}): ${MOVE_INFO[mv].kidCue}`)
+        })
+      })
+      return { setupState: cube, demoMoves, moveNotes }
+    }
+  }
+  // Guaranteed deterministic fallback
+  const fallback = undoFromBase(REAL_YELLOW_TOP_BASE, "R U R' U R U2 R'")
+  return { ...fallback, moveNotes: fallback.demoMoves.map((m) => MOVE_INFO[m].kidCue) }
+}
+
+/**
+ * Helper to build a Step 8 Finish Him! setup with 0 solved sides (H-perm or Z-perm),
+ * resolved completely via our exact Ub-Perm solver!
+ */
+function buildZeroSolvedSidesFinishHim(): {
+  setupState: CubeState
+  demoMoves: Move[]
+  moveNotes: string[]
+} {
+  const hPerm = parseMoveSequence('R2 U2 R U2 R2 U2 R2 U2 R U2 R2')
+  const setupState = applyMoves(createSolvedCube(), hPerm)
+  const plan = solveBeginnerMethod(setupState)
+  const stage8Steps = plan.steps.filter((st) => st.stage === 8)
+  const demoMoves: Move[] = []
+  const moveNotes: string[] = []
+  stage8Steps.forEach((st, sIdx) => {
+    st.moves.forEach((mv) => {
+      demoMoves.push(mv)
+      moveNotes.push(`Round ${sIdx + 1} (${st.title}): ${MOVE_INFO[mv].kidCue}`)
+    })
+  })
+  return { setupState, demoMoves, moveNotes }
+}
+
 export const CURRICULUM_STAGES: readonly StageLesson[] = [
+  // ==========================================================================
+  // STEP 1: THE DAISY (Park the 4 White Cars around the Yellow House!)
+  // ==========================================================================
   {
     id: 1,
     title: 'Step 1: The Daisy',
-    shortTitle: 'The Daisy',
+    shortTitle: 'Daisy',
     accentHex: '#EAB308',
-    goalTitle: 'Put 4 White petals around the Yellow center!',
+    goalTitle: 'Park all 4 White Cars around the Yellow House!',
     goalSummary:
-      'Hold the Yellow center on TOP. Find the 4 edge pieces with White stickers and move them up around the Yellow center so the top looks like a bright Daisy flower. Ignore all corners for now!',
-    holdCue: 'Yellow center on TOP · White center on BOTTOM',
-    magicPhrase: 'Always check that an open spot is on top before lifting a petal so you don\'t bump off one you already placed!',
+      'Hold the Yellow center ("Yellow House") on TOP! The 4 White edge pieces are your "White Cars" (ignore White corners — they are just trouble!). Drive all 4 White Cars up around the Yellow House so the top looks like a bright Daisy flower!',
+    holdCue: 'Yellow House on TOP · Park 4 White Cars around it!',
+    magicPhrase: 'No car crashes! Always spin the Top layer to open an empty parking spot before driving a White Car up!',
+    videoUrl: 'https://youtu.be/gXHHhhiSvM4',
+    videoLabel: 'Watch Step 1 Video: The Daisy',
     showPeekBottom: true,
     cases: [
       (() => {
         const { setupState, demoMoves } = undoFromBase(REAL_DAISY_BASE, 'R')
         return {
-          id: 'daisy-mid',
-          title: 'White edge in the Middle layer',
-          subtitle: '1 quick lift straight up to the Daisy!',
+          id: 'daisy-road',
+          title: 'White Car on the Road (Middle Layer)',
+          subtitle: '1 quick drive straight up to the Yellow House!',
           diagram: 'daisy-middle' as const,
           explanation:
-            'Spot a White edge sticker sitting on the right side of the Front face. Check that the top-right spot is empty, then lift the Right side UP!',
-          kidPhrase: 'Elevator up! Right Side UP puts the 4th White petal right onto the Daisy.',
+            'Spot a White Car driving on the side road (middle layer). Check that the parking spot above it on top is open so cars don\'t crash, then drive the Right side UP!',
+          kidPhrase: 'Car on the road? Open spot on top → Drive Right Side UP!',
           setupState,
           demoMoves,
-          moveNotes: ['Lift the Right side UP — watch the White petal ride straight onto the Yellow top!'],
+          moveNotes: ['Drive Right Side UP — watch the White Car park right beside the Yellow House!'],
           highlightCubies: ['1,0,1', '1,1,0'],
         }
       })(),
       (() => {
         const { setupState, demoMoves } = undoFromBase(REAL_DAISY_BASE, 'F2')
         return {
-          id: 'daisy-bot',
-          title: 'White edge hiding on the Bottom',
-          subtitle: 'Double-spin (180°) straight up to the Daisy!',
+          id: 'daisy-teleport',
+          title: 'Teleporting White Car (Hiding on Bottom)',
+          subtitle: 'Double-flip (180°) teleports it straight to the top!',
           diagram: 'daisy-bottom' as const,
           explanation:
-            'Found a White edge pointing down on the bottom? Tap "Peek Bottom" to spot it, line up an open spot at the front of the Yellow top, then turn the Front face TWICE (180°)!',
-          kidPhrase: 'Double spin (180°) launches a bottom White petal straight to the top!',
+            'Found a White Car hiding on the bottom? Tap "Peek Bottom" to spot it! Line up an empty parking spot directly above it on the Yellow top, then flip Front TWICE (180°) to teleport it straight up!',
+          kidPhrase: 'Bottom White Car? Line up an open spot → Flip Front TWICE (180°)!',
           setupState,
           demoMoves,
-          moveNotes: ['Turn Front TWICE (180°) to swing that bottom White edge right onto the Daisy!'],
+          moveNotes: ['Flip Front TWICE (180°) to teleport that bottom White Car straight into the Daisy!'],
           highlightCubies: ['0,-1,1', '0,1,1'],
         }
       })(),
       (() => {
         const { setupState, demoMoves } = undoFromBase(REAL_DAISY_BASE, 'F U R')
         return {
-          id: 'daisy-flip',
-          title: 'White edge on Top, but flipped sideways',
-          subtitle: 'Move to middle → make room → lift UP!',
+          id: 'daisy-median',
+          title: 'White Car Stuck in the Median (Sideways)',
+          subtitle: 'Spin onto the road → open a spot → drive UP!',
           diagram: 'daisy-flipped' as const,
           explanation:
-            'If a White edge is already on the top layer with White facing YOU instead of UP: turn the Front face once to drop it into the middle layer, turn Top to put an empty slot on the right, then lift Right UP!',
-          kidPhrase: 'Front once → Make room on top → Right UP!',
+            'When a White Car is stuck in the median (top or bottom middle, facing YOU sideways): turn Front once to put it onto the road, spin Top to open a parking spot (no crashes!), then drive Right Side UP!',
+          kidPhrase: 'Stuck in the median? Front once onto the road → open a spot → drive UP!',
           setupState,
           demoMoves,
           moveNotes: [
-            'Turn Front clockwise once so the flipped White sticker moves into the middle layer.',
-            'Turn Top LEFT to slide an empty spot over to the right side so we don\'t bump any petals!',
-            'Now lift Right Side UP — the White petal clicks cleanly onto the Daisy!',
+            'Turn Front clockwise once so the White Car moves out of the median onto the road!',
+            'Spin Top LEFT to slide an empty parking spot over to the right (no car crashes!).',
+            'Drive Right Side UP — your 4th White Car parks neatly in the Daisy!',
           ],
           highlightCubies: ['0,1,1', '1,0,1', '1,1,0'],
         }
@@ -313,12 +358,12 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
         const full = buildFullDaisyWalkthrough()
         return {
           id: 'daisy-full',
-          title: 'Watch Full Daisy (Build All 4 Petals!)',
+          title: 'Watch Full Daisy (Park All 4 White Cars!)',
           subtitle: 'Step-by-step from a scrambled cube to a full 4-petal Daisy',
           diagram: 'daisy-full' as const,
           explanation:
-            'Watch how all 4 White petals get lifted up around the Yellow center from a freshly scrambled cube! Notice that corners don\'t matter at all in Step 1.',
-          kidPhrase: '4 White petals around the Yellow center = Daisy complete! Ready for Step 2!',
+            'Watch all 4 White Cars get parked around the Yellow House from a freshly scrambled cube! Notice how we completely ignore corners during Step 1.',
+          kidPhrase: '4 White Cars parked around the Yellow House = Daisy complete! Ready for Step 2!',
           setupState: full.setupState,
           demoMoves: full.demoMoves,
           moveNotes: full.moveNotes,
@@ -328,28 +373,34 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
       })(),
     ],
   },
+
+  // ==========================================================================
+  // STEP 2: THE WHITE PLUS (Match Petal Tips & Flip 180°!)
+  // ==========================================================================
   {
     id: 2,
-    title: 'Step 2: White Cross',
-    shortTitle: 'White Cross',
+    title: 'Step 2: The White Plus',
+    shortTitle: 'White Plus',
     accentHex: '#0EA5E9',
-    goalTitle: 'Start from your Daisy — match each petal\'s side color and flip it down!',
+    goalTitle: 'Start from your Daisy — match each petal tip and flip 180°!',
     goalSummary:
-      'Keep Yellow on TOP! Start with your 4-petal Daisy from Step 1. For each White petal, spin ONLY the Top layer until its side color matches the center sticker below it, then turn that Front face TWICE (180°) to send the petal down to the White bottom!',
-    holdCue: 'Start with 4-Petal Daisy on TOP → White Cross builds on BOTTOM!',
-    magicPhrase: 'Match the side color to its center FIRST, then flip Front TWICE (180°)! Do all 4 petals!',
+      'Keep your 4-petal Daisy on TOP! For each White petal, look at its side color ("petal tip") and spin ONLY the Top layer until it matches the center sticker right underneath it. Then flip that Front face TWICE (180°) to send it down to build your White Plus!',
+    holdCue: 'Start with 4-Petal Daisy on TOP → White Plus builds on BOTTOM!',
+    magicPhrase: 'Match the petal tip to its center FIRST, then flip Front TWICE (180°)! Repeat for all 4 petals!',
+    videoUrl: 'https://youtu.be/_xALVcV311Q',
+    videoLabel: 'Watch Step 2 Video: The White Plus',
     showPeekBottom: true,
     cases: [
       (() => {
-        const full = buildFullWhiteCrossWalkthrough()
+        const full = buildFullWhitePlusWalkthrough()
         return {
-          id: 'cross-full-4',
-          title: 'Full White Cross: All 4 Petals (From Daisy!)',
+          id: 'plus-full-4',
+          title: 'Full White Plus: All 4 Petals (From Daisy!)',
           subtitle: 'Starts from your 4-petal Daisy and flips all 4 petals down',
           diagram: 'cross-full' as const,
           explanation:
-            'Look at the 4-petal Daisy on top! Step through all 4 petals one by one: match each petal\'s side color to its center, flip Front TWICE (180°), then turn the cube to the next side. Tap "Peek Bottom" when done to see your finished White Cross!',
-          kidPhrase: 'Match side color → Flip Front TWICE (180°) → Turn to next side! Repeat for all 4 petals!',
+            'Start right from your 4-petal Daisy! Match each petal tip to its matching center, flip Front TWICE (180°), and turn to the next side. Tap "Peek Bottom" when done to admire your White Plus with 2 matching colors on every side!',
+          kidPhrase: 'Match petal tip → Flip Front TWICE (180°) → Next side! All 4 petals make the White Plus!',
           setupState: full.setupState,
           demoMoves: full.demoMoves,
           moveNotes: full.moveNotes,
@@ -360,13 +411,13 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
       (() => {
         const one = buildOnePetalMatchAndFlip()
         return {
-          id: 'cross-match-flip',
-          title: 'Just 1 Petal: Spin Top to Match, Then Flip Down',
+          id: 'plus-one-petal',
+          title: 'Just 1 Petal: Spin Top to Match Tip, Then Flip 180°',
           subtitle: 'Quick 2-move replay for a single Daisy petal',
           diagram: 'cross-match' as const,
           explanation:
-            'Starting from your 4-petal Daisy, spin the Top layer until the petal\'s side color matches the Front center sticker. Then turn the Front face TWICE (180°) to drop it onto the White bottom!',
-          kidPhrase: 'Top turn to match colors → Front TWICE to lock it into the White Cross!',
+            'Spin ONLY the Top layer until the White petal\'s side tip matches the Front center sticker. Then flip Front TWICE (180°) straight down to the White bottom!',
+          kidPhrase: 'Spin Top to match colors → Flip Front TWICE (180°)!',
           setupState: one.setupState,
           demoMoves: one.demoMoves,
           moveNotes: one.moveNotes,
@@ -377,317 +428,363 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
         const ready = buildAlreadyMatchedDaisy()
         const frontName = COLOR_INFO[ready.setupState[22]].name
         return {
-          id: 'cross-already-matched',
-          title: 'Lucky Petal! Side Color Already Matches',
+          id: 'plus-already-matched',
+          title: 'Lucky Petal! Tip Already Matches Center',
           subtitle: 'Skip the Top turn and flip Front TWICE right away',
           diagram: 'cross-ready' as const,
-          explanation: `Look! The ${frontName} sticker under this White petal ALREADY matches the ${frontName} center right below it. You don't even need to turn Top — just turn Front TWICE (180°)!`,
-          kidPhrase: 'Colors already match? Just flip Front TWICE (180°)!',
+          explanation: `Look! The ${frontName} petal tip ALREADY matches the ${frontName} center right underneath it. Skip the Top spin and flip Front TWICE (180°) right down to the White Plus!`,
+          kidPhrase: 'Petal tip already matches? Just flip Front TWICE (180°)!',
           setupState: ready.setupState,
           demoMoves: ready.demoMoves,
-          moveNotes: [`${frontName} already matches ${frontName} — turn Front TWICE (180°) down to the White Cross!`],
+          moveNotes: [`${frontName} already matches ${frontName} — flip Front TWICE (180°) to lock it in!`],
           highlightCubies: ['0,1,1', '0,-1,1'],
         }
       })(),
     ],
   },
+
+  // ==========================================================================
+  // STEP 3: FIND THE LOST DOGS (White Plus on TOP! D F D' F' / D' F' D F)
+  // ==========================================================================
   {
     id: 3,
-    title: 'Step 3: White Corners',
-    shortTitle: 'White Corners',
+    title: 'Step 3: Find the Lost Dogs',
+    shortTitle: 'Lost Dogs',
     accentHex: '#22C55E',
-    goalTitle: 'Finish the whole White bottom layer using the Triggers!',
+    goalTitle: 'Hold White Plus on TOP — bring all 4 Lost Dogs (White corners) home!',
     goalSummary:
-      'Your White Cross is safely on the bottom! Find a corner in the Top layer with a White sticker. Spin Top until it sits directly above its two matching side centers, then use the Right Trigger (or Left Trigger) until it clicks neatly into the bottom!',
-    holdCue: 'Yellow on TOP · White Cross on BOTTOM',
-    magicPhrase: 'Right Trigger: Right UP, Top LEFT, Right DOWN, Top RIGHT!',
+      'Flip your cube over so the White Plus is on TOP like a farmhouse on a hill! Look along the bottom row (Layer 3) for a White corner ("Lost Dog"). Match its side color ("dog\'s tail") under its matching center ("farmer"), see which way the dog points (Right or Left), and walk the dog home!',
+    holdCue: 'White Plus on TOP! · Look on Layer 3 (Bottom) for Lost Dogs',
+    magicPhrase: 'Hide the dog away → Farmer comes down → Dog smells farmer → Farmer takes dog HOME!',
+    videoUrl: 'https://youtu.be/NebUODsY7CQ',
+    videoLabel: 'Watch Step 3 Video: Find the Lost Dogs',
     showPeekBottom: true,
     cases: [
       (() => {
-        const { setupState, demoMoves } = undoFromBase(REAL_WHITE_LAYER_BASE, "R U R' U'")
+        const { setupState, demoMoves } = undoFromBase(REAL_WHITE_LAYER_TOP_BASE, "D F D' F'")
+        const farmerName = COLOR_INFO[setupState[22]].name
         return {
-          id: 'corner-right',
-          title: 'White sticker faces RIGHT',
-          subtitle: 'Just 1× Right Trigger drops it straight in!',
-          diagram: 'corner-right' as const,
-          explanation:
-            'This White corner is lined up on the front-right above its two matching side centers, and its White sticker faces RIGHT. Do ONE Right Trigger and watch it snap cleanly into the bottom White layer!',
-          kidPhrase: 'White on Right? 1 Right Trigger: Up, Left, Down, Right!',
-          algorithmLabel: 'Right Trigger',
+          id: 'dog-right',
+          title: 'Lost Dog Pointing RIGHT (Hide Right!)',
+          subtitle: 'Tail matches farmer, White points RIGHT → 4 easy moves!',
+          diagram: 'dog-right' as const,
+          explanation: `The Lost Dog's ${farmerName} tail matches the ${farmerName} farmer right above it, and its White nose points RIGHT! Hide the dog right (Bottom RIGHT), bring the Front farmer down (Front CW), bring the dog back to smell the farmer (Bottom LEFT), and take the dog home (Front CCW)!`,
+          kidPhrase: 'Pointing RIGHT? Hide Right (D) · Farmer Down (F) · Dog Back (D\') · Go Home (F\')!',
+          algorithmLabel: 'Lost Dog Right',
           setupState,
           demoMoves,
           moveNotes: [
-            '1 of 4: Right Side UP — opens the bottom corner slot.',
-            '2 of 4: Top to the LEFT — slides the White corner into the right column.',
-            '3 of 4: Right Side DOWN — drops the White corner neatly into the bottom!',
-            '4 of 4: Top to the RIGHT — finishes the 4-move Right Trigger!',
-          ],
-          highlightCubies: ['1,1,1', '1,-1,1'],
-        }
-      })(),
-      (() => {
-        const { setupState, demoMoves } = undoFromBase(REAL_WHITE_LAYER_BASE, "L' U' L U")
-        return {
-          id: 'corner-left',
-          title: 'White sticker faces LEFT',
-          subtitle: 'Just 1× Left Trigger drops it straight in!',
-          diagram: 'corner-left' as const,
-          explanation:
-            'This White corner sits on the front-left above its matching side centers, and its White sticker faces LEFT. Do ONE Left Trigger!',
-          kidPhrase: 'White on Left? 1 Left Trigger: Left Up, Top Right, Left Down, Top Left!',
-          algorithmLabel: 'Left Trigger',
-          setupState,
-          demoMoves,
-          moveNotes: [
-            '1 of 4: Left Side UP — opens the front-left slot.',
-            '2 of 4: Top to the RIGHT — brings the White corner in.',
-            '3 of 4: Left Side DOWN — clicks the White corner onto the bottom!',
-            '4 of 4: Top to the LEFT — finishes the 4-move Left Trigger!',
-          ],
-          highlightCubies: ['-1,1,1', '-1,-1,1'],
-        }
-      })(),
-      (() => {
-        const { setupState, demoMoves } = undoFromBase(
-          REAL_WHITE_LAYER_BASE,
-          "R U R' U' R U R' U' R U R' U'",
-        )
-        return {
-          id: 'corner-top',
-          title: 'White sticker points UP on top',
-          subtitle: 'Do the Right Trigger 3 times in a row!',
-          diagram: 'corner-top' as const,
-          explanation:
-            'White is pointing straight up at the ceiling! Keep that corner at front-right above its home slot and do the Right Trigger 3 times in a row — it flips the White sticker right onto the bottom!',
-          kidPhrase: 'White pointing UP? Count 1... 2... 3 Right Triggers!',
-          algorithmLabel: 'Right Trigger × 3',
-          setupState,
-          demoMoves,
-          moveNotes: [
-            'Trigger #1: Right UP',
-            'Trigger #1: Top LEFT',
-            'Trigger #1: Right DOWN',
-            'Trigger #1: Top RIGHT (1 done, 2 to go!)',
-            'Trigger #2: Right UP',
-            'Trigger #2: Top LEFT',
-            'Trigger #2: Right DOWN',
-            'Trigger #2: Top RIGHT (now White faces Right — 1 more!)',
-            'Trigger #3: Right UP',
-            'Trigger #3: Top LEFT',
-            'Trigger #3: Right DOWN — corner clicks in!',
-            'Trigger #3: Top RIGHT — White layer complete!',
-          ],
-          highlightCubies: ['1,1,1', '1,-1,1'],
-        }
-      })(),
-      (() => {
-        const { setupState, demoMoves } = undoFromBase(
-          REAL_WHITE_LAYER_BASE,
-          "R U R' U' R U R' U'",
-        )
-        return {
-          id: 'corner-stuck',
-          title: 'White corner stuck or twisted in the Bottom',
-          subtitle: 'Pop it up with Right Trigger, then drop it back in!',
-          diagram: 'corner-stuck' as const,
-          explanation:
-            'Sometimes a White corner is already on the bottom but twisted the wrong way or in the wrong corner. Hold it at front-right and do Right Trigger to pop it up to the top layer, then Right Trigger again to seat it cleanly!',
-          kidPhrase: 'Stuck in the bottom? Right Trigger pops it right out!',
-          algorithmLabel: 'Right Trigger × 2',
-          setupState,
-          demoMoves,
-          moveNotes: [
-            'Pop it out (#1): Right UP',
-            'Pop it out (#1): Top LEFT',
-            'Pop it out (#1): Right DOWN',
-            'Pop it out (#1): Top RIGHT — now it\'s up on top facing Right!',
-            'Drop it home (#2): Right UP',
-            'Drop it home (#2): Top LEFT',
-            'Drop it home (#2): Right DOWN — locked into the bottom!',
-            'Drop it home (#2): Top RIGHT — all done!',
+            '1 of 4: Hide the dog to the RIGHT (Bottom RIGHT) so the farmer doesn\'t scare it!',
+            '2 of 4: Front farmer comes DOWN (Front Clockwise) to meet the dog.',
+            '3 of 4: Dog comes back to smell the farmer (Bottom LEFT) — they pair up!',
+            '4 of 4: Farmer takes the dog HOME to the White top (Front Counter-Clockwise)!',
           ],
           highlightCubies: ['1,-1,1', '1,1,1'],
         }
       })(),
+      (() => {
+        const { setupState, demoMoves } = undoFromBase(REAL_WHITE_LAYER_TOP_BASE, "D' F' D F")
+        const farmerName = COLOR_INFO[setupState[22]].name
+        return {
+          id: 'dog-left',
+          title: 'Lost Dog Pointing LEFT (Hide Left!)',
+          subtitle: 'Tail matches farmer, White points LEFT → mirror 4 moves!',
+          diagram: 'dog-left' as const,
+          explanation: `The Lost Dog's ${farmerName} tail matches the ${farmerName} farmer right above it, and its White nose points LEFT! Hide the dog left (Bottom LEFT), bring the Front farmer down (Front CCW), bring the dog back (Bottom RIGHT), and take the dog home (Front CW)!`,
+          kidPhrase: 'Pointing LEFT? Hide Left (D\') · Farmer Down (F\') · Dog Back (D) · Go Home (F)!',
+          algorithmLabel: 'Lost Dog Left',
+          setupState,
+          demoMoves,
+          moveNotes: [
+            '1 of 4: Hide the dog to the LEFT (Bottom LEFT)!',
+            '2 of 4: Front farmer comes DOWN (Front Counter-Clockwise)!',
+            '3 of 4: Dog comes back to smell the farmer (Bottom RIGHT) — paired up!',
+            '4 of 4: Farmer takes the dog HOME to the White top (Front Clockwise)!',
+          ],
+          highlightCubies: ['-1,-1,1', '-1,1,1'],
+        }
+      })(),
+      (() => {
+        // Real White-on-Top state with 1 Lost Dog lying face-down on the very bottom (D[2] === 'W')!
+        const { setupState, demoMoves } = undoFromBase(
+          REAL_WHITE_LAYER_TOP_BASE,
+          "R' D2 R y' D F D' F'",
+        )
+        return {
+          id: 'dog-bottom',
+          title: 'Lost Dog Hiding on the Very Bottom!',
+          subtitle: 'Line up under empty top corner → Right DOWN → Bottom TWICE → Right UP!',
+          diagram: 'dog-bottom' as const,
+          explanation:
+            'Tap "Peek Bottom" — this Lost Dog has its White sticker facing straight DOWN on the bottom! Spin Layer 3 so it sits right underneath an empty top-right corner, push Right DOWN, spin Bottom TWICE (180°), lift Right UP, then walk the dog home!',
+          kidPhrase: 'Under an empty corner → Right DOWN · Bottom TWICE · Right UP → now rescue the dog!',
+          algorithmLabel: 'Bottom Dog Pop + Rescue',
+          setupState,
+          demoMoves,
+          moveNotes: [
+            '1: Push Right Side DOWN so the empty top corner drops to Layer 3.',
+            '2: Spin Bottom TWICE (180°) to swing the Lost Dog onto the side of Layer 3!',
+            '3: Lift Right Side back UP so your White Plus stays safe!',
+            '4: Turn cube RIGHT to face the dog\'s matching farmer!',
+            '5: Hide dog RIGHT (Bottom RIGHT)!',
+            '6: Farmer comes DOWN (Front CW)!',
+            '7: Dog comes back to smell the farmer (Bottom LEFT)!',
+            '8: Farmer takes the dog HOME (Front CCW) — White side complete!',
+          ],
+          highlightCubies: ['1,-1,1', '1,1,1'],
+        }
+      })(),
+      (() => {
+        // Real White-on-Top state with 1 Lost Dog stuck twisted on Layer 1 (UFR)!
+        const { setupState, demoMoves } = undoFromBase(
+          REAL_WHITE_LAYER_TOP_BASE,
+          "R' D' R D F D' F'",
+        )
+        return {
+          id: 'dog-stuck',
+          title: 'Lost Dog Stuck on the Top Row (Twisted!)',
+          subtitle: 'Pop it down to Layer 3, then walk it right back home!',
+          diagram: 'dog-stuck' as const,
+          explanation:
+            'Sometimes a Lost Dog is already up on the top row, but twisted sideways or in the wrong corner! Hold it at front-right, push Right DOWN, spin Bottom LEFT to slide it away, lift Right back UP — now it\'s cleanly on Layer 3 ready to walk home!',
+          kidPhrase: 'Stuck on top? Right DOWN · Bottom LEFT · Right UP pops it safely to Layer 3!',
+          algorithmLabel: 'Top Dog Pop + Rescue',
+          setupState,
+          demoMoves,
+          moveNotes: [
+            '1: Push Right Side DOWN to drop the twisted dog to Layer 3.',
+            '2: Spin Bottom LEFT to slide the dog out of the right column.',
+            '3: Lift Right Side back UP to protect your White Plus!',
+            '4: Now the dog\'s tail matches its farmer — hide dog RIGHT (Bottom RIGHT)!',
+            '5: Farmer comes DOWN (Front CW)!',
+            '6: Dog comes back to smell the farmer (Bottom LEFT)!',
+            '7: Farmer takes the dog HOME (Front CCW)!',
+          ],
+          highlightCubies: ['1,1,1', '1,-1,1'],
+        }
+      })(),
     ],
   },
+
+  // ==========================================================================
+  // STEP 4: ABC's (Yellow in FRONT, White in BACK — Delicious Sandwich!)
+  // ==========================================================================
   {
     id: 4,
-    title: 'Step 4: Middle Layer Edges',
-    shortTitle: 'Middle Edges',
+    title: "Step 4: ABC's",
+    shortTitle: "ABC's",
     accentHex: '#F97316',
-    goalTitle: 'Fill in the 4 side edges of the middle layer!',
+    goalTitle: 'Solve the Middle Layer with A-B-C-D (Delicious Sandwich!)-E-F!',
     goalSummary:
-      'Your entire White bottom layer is finished! Find a Top-layer edge with NO Yellow on it. Match its front sticker to its center to make a big upside-down T. Look at its top color to see whether it needs to slide RIGHT or LEFT!',
-    holdCue: 'Yellow on TOP · Solved White layer on BOTTOM',
-    magicPhrase: 'Push Top AWAY → Trigger on that side → Turn cube → Opposite Trigger!',
+      'Hold YELLOW facing YOU in Front and your solved WHITE side in BACK! Find a front edge with NO Yellow, spin Front until its top color makes a big "T" on top, and check its front tip color to see if your Keyword is LEFT or RIGHT. Then run A-B-C-D-E-F!',
+    holdCue: 'Yellow in FRONT · Solved White in BACK · Make a big T on TOP!',
+    magicPhrase: 'A: Away · B: Bottom · C: Column · D: Delicious Sandwich · E: Everything Up · F: Fix Your Whites!',
+    videoUrl: 'https://youtu.be/Qva9eJcSrcE',
+    videoLabel: "Watch Step 4 Video: ABC's",
     cases: [
       (() => {
         const { setupState, demoMoves } = undoFromBase(
-          REAL_F2L_BASE,
-          "U R U R' U' y L' U' L U",
+          REAL_F2L_WHITE_TOP_BASE,
+          "F D' L E' L' U z' y2 D M D' M'",
         )
+        const topName = COLOR_INFO[setupState[4]].name
+        const leftName = COLOR_INFO[setupState[40]].name
         return {
-          id: 'mid-right',
-          title: 'Edge needs to go RIGHT',
-          subtitle: 'Top LEFT → Right Trigger → Turn cube → Left Trigger',
-          diagram: 'middle-right' as const,
-          explanation:
-            'This non-Yellow edge matches the Front center, and its top color matches the RIGHT center! Push Top AWAY (Left), do Right Trigger, turn the cube LEFT so the right face comes to front, then do Left Trigger!',
-          kidPhrase: 'Going RIGHT? Away Left, Right Trigger, turn cube LEFT, Left Trigger!',
-          algorithmLabel: 'Middle Edge Right',
+          id: 'abc-left',
+          title: 'Keyword = LEFT (Big T → Goes Left!)',
+          subtitle: 'A-Away · B-Bottom · C-Column · D-Delicious Sandwich · E-Up · F-Fix Whites!',
+          diagram: 'abc-left' as const,
+          explanation: `The ${topName} sticker on top makes a big "${topName} T", and the front tip is ${leftName} (matching the LEFT center!) — so our Keyword is LEFT! Watch A-B-C-D-E move the middle row like a Delicious Sandwich, then F reunites the lonely White!`,
+          kidPhrase: 'Keyword LEFT! Away · Bottom Left · Left Down · Sandwich Left · Left Up · Fix Whites!',
+          algorithmLabel: "ABC's LEFT + Fix Whites",
           setupState,
           demoMoves,
           moveNotes: [
-            'Step 1: Push Top AWAY from the right (Top LEFT)!',
-            'Right Trigger (1/4): Right Side UP',
-            'Right Trigger (2/4): Top LEFT',
-            'Right Trigger (3/4): Right Side DOWN',
-            'Right Trigger (4/4): Top RIGHT',
-            'Turn the whole cube LEFT so the White corner faces front-left!',
-            'Left Trigger (1/4): Left Side UP',
-            'Left Trigger (2/4): Top RIGHT',
-            'Left Trigger (3/4): Left Side DOWN — edge + corner click in together!',
-            'Left Trigger (4/4): Top LEFT — middle edge solved!',
+            'A (Away): Turn Front Clockwise so the top edge moves AWAY from Left!',
+            'B (Bottom): Spin the Bottom row to the LEFT (our keyword!).',
+            'C (Column): Pull the LEFT Column DOWN toward you.',
+            'D (Delicious Sandwich!): Slide the MIDDLE horizontal row LEFT like a sandwich!',
+            'E (Everything back up!): Push the LEFT Column back UP!',
+            'F (Fix Your Whites 1/7): Spin Top LEFT so the 3 Whites join the 5 Whites on the Right (making 8!).',
+            'F (Fix Your Whites 2/7): Roll the 8 Whites up onto the TOP face!',
+            'F (Fix Your Whites 3/7): Turn cube around so the 1 missing White spot sits in front!',
+            'F (Fix Your Whites 4/7): Hide the lonely White below to the RIGHT (Bottom RIGHT)!',
+            'F (Fix Your Whites 5/7): Pull the MIDDLE vertical column DOWN!',
+            'F (Fix Your Whites 6/7): Bring the lonely White back to center (Bottom LEFT)!',
+            'F (Fix Your Whites 7/7): Push the MIDDLE vertical column UP — all 9 Whites reunited & middle edge SOLVED!',
           ],
-          highlightCubies: ['0,1,1', '1,0,1'],
+          highlightCubies: ['0,1,1', '-1,1,0'],
         }
       })(),
       (() => {
         const { setupState, demoMoves } = undoFromBase(
-          REAL_F2L_BASE,
-          "U' L' U' L U y' R U R' U'",
+          REAL_F2L_WHITE_TOP_BASE,
+          "F' D R' E R U' z y2 D' M D M'",
         )
+        const topName = COLOR_INFO[setupState[4]].name
+        const rightName = COLOR_INFO[setupState[13]].name
         return {
-          id: 'mid-left',
-          title: 'Edge needs to go LEFT',
-          subtitle: 'Top RIGHT → Left Trigger → Turn cube → Right Trigger',
-          diagram: 'middle-left' as const,
-          explanation:
-            'This non-Yellow edge matches the Front center, and its top color matches the LEFT center! Push Top AWAY (Right), do Left Trigger, turn the cube RIGHT so the left face comes to front, then do Right Trigger!',
-          kidPhrase: 'Going LEFT? Away Right, Left Trigger, turn cube RIGHT, Right Trigger!',
-          algorithmLabel: 'Middle Edge Left',
+          id: 'abc-right',
+          title: 'Keyword = RIGHT (Big T → Goes Right!)',
+          subtitle: 'Exact mirror of LEFT with the Delicious Sandwich going RIGHT!',
+          diagram: 'abc-right' as const,
+          explanation: `The ${topName} sticker on top makes a big "${topName} T", and the front tip is ${rightName} (matching the RIGHT center!) — so our Keyword is RIGHT! Run the exact mirror of A-B-C-D-E, then F reunites your Whites!`,
+          kidPhrase: 'Keyword RIGHT! Away · Bottom Right · Right Down · Sandwich Right · Right Up · Fix Whites!',
+          algorithmLabel: "ABC's RIGHT + Fix Whites",
           setupState,
           demoMoves,
           moveNotes: [
-            'Step 1: Push Top AWAY from the left (Top RIGHT)!',
-            'Left Trigger (1/4): Left Side UP',
-            'Left Trigger (2/4): Top RIGHT',
-            'Left Trigger (3/4): Left Side DOWN',
-            'Left Trigger (4/4): Top LEFT',
-            'Turn the whole cube RIGHT so the White corner faces front-right!',
-            'Right Trigger (1/4): Right Side UP',
-            'Right Trigger (2/4): Top LEFT',
-            'Right Trigger (3/4): Right Side DOWN — edge + corner click in together!',
-            'Right Trigger (4/4): Top RIGHT — middle edge solved!',
+            'A (Away): Turn Front Counter-Clockwise so the top edge moves AWAY from Right!',
+            'B (Bottom): Spin the Bottom row to the RIGHT (our keyword!).',
+            'C (Column): Pull the RIGHT Column DOWN toward you.',
+            'D (Delicious Sandwich!): Slide the MIDDLE horizontal row RIGHT like a sandwich!',
+            'E (Everything back up!): Push the RIGHT Column back UP!',
+            'F (Fix Your Whites 1/7): Spin Top RIGHT so the 3 Whites join the 5 Whites on the Left (making 8!).',
+            'F (Fix Your Whites 2/7): Roll the 8 Whites up onto the TOP face!',
+            'F (Fix Your Whites 3/7): Turn cube around so the 1 missing White spot sits in front!',
+            'F (Fix Your Whites 4/7): Hide the lonely White below to the LEFT (Bottom LEFT)!',
+            'F (Fix Your Whites 5/7): Pull the MIDDLE vertical column DOWN!',
+            'F (Fix Your Whites 6/7): Bring the lonely White back to center (Bottom RIGHT)!',
+            'F (Fix Your Whites 7/7): Push the MIDDLE vertical column UP — all 9 Whites reunited & middle edge SOLVED!',
           ],
-          highlightCubies: ['0,1,1', '-1,0,1'],
+          highlightCubies: ['0,1,1', '1,1,0'],
         }
       })(),
       (() => {
-        // Real F2L cube with FR edge popped & re-inserted cleanly from flipped position
-        const { setupState, demoMoves } = undoFromBase(
-          REAL_F2L_BASE,
-          "U R U R' U' y L' U' L U U y' U R U R' U' y L' U' L U",
-        )
+        // Real Stage 4 cube where ALL 4 Yellow-front edges have Yellow and two middle edges (FR <-> BR) are swapped!
+        // (R2 U2)^3 on a Yellow-on-Top F2L cube preserves the entire White layer and swaps FR <-> BR while keeping all 4 Yellow edges on U!
+        const leftPopMoves = parseMoveSequence("F D' L E' L' U z' y2 D M D' M' x")
+        const yTopF2L = generatePracticeCubeForStage(5, 4001)
+        const swappedMiddle = applyMoves(yTopF2L, parseMoveSequence('R2 U2 R2 U2 R2 U2'))
+        const frontSwapped = applyMoves(swappedMiddle, findMovesToYellowInFront(swappedMiddle))
+        // Roll cube around z so one of the two swapped middle edges sits right at UL (top-left slot)!
+        let stuckDemoSetup = frontSwapped
+        for (const zRot of [[], ['z'], ["z'"], ['z2']] as Move[][]) {
+          const cand = applyMoves(frontSwapped, zRot)
+          if (!(cand[3] === cand[4] && cand[37] === cand[40])) {
+            stuckDemoSetup = cand
+            break
+          }
+        }
         return {
-          id: 'mid-stuck',
-          title: 'Edge is stuck or flipped in the Middle',
-          subtitle: 'Pop it up to the Top, then slide it right back in!',
-          diagram: 'middle-stuck' as const,
+          id: 'abc-stuck',
+          title: 'Stuck Middle Edge (All Front Edges Have Yellow!)',
+          subtitle: 'Run ABC\'s once on the stuck slot to pop it out!',
+          diagram: 'abc-stuck' as const,
           explanation:
-            'If a middle edge is in the wrong slot or flipped backward (no non-Yellow edges left on top), hold it on the front-right and run the Right Edge move once to pop it out onto the top layer — then slide it back in the right way!',
-          kidPhrase: 'Stuck in the middle? Use the exact same move to pop it out first!',
-          algorithmLabel: 'Pop & Re-Insert',
-          setupState,
-          demoMoves,
-          highlightCubies: ['1,0,1'],
+            'If all 4 edges around the Yellow center contain Yellow, a middle edge is stuck in the wrong slot or flipped backwards! Put that stuck slot on the top-left and run ABC\'s LEFT once — it pops the stuck piece right out onto the Yellow front so you can put it back in cleanly!',
+          kidPhrase: 'No non-Yellow edges in front? Run ABC\'s once to pop the stuck piece free!',
+          algorithmLabel: "Pop Out with ABC's",
+          setupState: stuckDemoSetup,
+          demoMoves: leftPopMoves,
+          moveNotes: [
+            'A (Away): Front Clockwise.',
+            'B (Bottom): Bottom LEFT.',
+            'C (Column): Left Column DOWN.',
+            'D (Delicious Sandwich!): Middle horizontal row LEFT!',
+            'E (Everything back up!): Left Column UP.',
+            'F (Fix Whites 1/7): Top LEFT (3 + 5 = 8 Whites!).',
+            'F (Fix Whites 2/7): Roll 8 Whites to TOP.',
+            'F (Fix Whites 3/7): Turn cube around so missing spot is in front.',
+            'F (Fix Whites 4/7): Hide lonely White (Bottom RIGHT).',
+            'F (Fix Whites 5/7): Middle column DOWN.',
+            'F (Fix Whites 6/7): Lonely White back (Bottom LEFT).',
+            'F (Fix Whites 7/7): Middle column UP — 9 Whites safe!',
+            'Tilt Yellow back to FRONT — the stuck edge popped right out onto the front!',
+          ],
+          highlightCubies: ['-1,1,0', '0,1,1'],
         }
       })(),
     ],
   },
+
+  // ==========================================================================
+  // STEP 5: THE FURRY YELLOW PLUS (F U R U' R' F' — FUR-URF!)
+  // ==========================================================================
   {
     id: 5,
-    title: 'Step 5: Yellow Cross',
-    shortTitle: 'Yellow Cross',
+    title: 'Step 5: Furry Yellow Plus',
+    shortTitle: 'Yellow Plus',
     accentHex: '#F59E0B',
-    goalTitle: 'Make a Yellow Cross (+) on top!',
+    goalTitle: 'Make a Yellow Plus (+) on top with the "FUR-URF" chant!',
     goalSummary:
-      'Your bottom 2 layers are completely solved! Look ONLY at the 4 edge stickers around the Yellow center (ignore all Yellow corners!). You will always see a Dot, an L-Shape, or a Bar. Use ONE magic move: Front Clockwise + Right Trigger + Front Counter-Clockwise!',
-    holdCue: 'Yellow on TOP · Ignore Yellow corners for now!',
-    magicPhrase: 'Dot → L-Shape (9 o\'clock) → Horizontal Bar (—) → Yellow Cross (+)!',
+      'Your bottom 2 layers are completely solved! Hold YELLOW on TOP and look ONLY at the 4 Yellow edge stickers around the center (ignore corners!). Use ONE super catchy 6-move chant: "F-U-R clockwise, U-R-F counter-clockwise!"',
+    holdCue: 'Yellow on TOP · Ignore corners! · Dot → Bar → Boomerang → Plus!',
+    magicPhrase: 'Chant: "F - U - R clockwise, U - R - F counter-clockwise!" (F U R U\' R\' F\')',
+    videoUrl: 'https://youtu.be/p-t2uHKmnjQ',
+    videoLabel: 'Watch Step 5 Video: Furry Yellow Plus',
     cases: [
       (() => {
-        const { setupState, demoMoves } = undoFromBase(REAL_YELLOW_CROSS_BASE, "F R U R' U' F'")
+        const { setupState, demoMoves } = undoFromBase(REAL_YELLOW_PLUS_BASE, "F U R U' R' F'")
         return {
-          id: 'yc-bar',
-          title: 'Yellow Bar (Horizontal Line —)',
-          subtitle: 'Hold it flat left-to-right → 1 magic move = Cross!',
+          id: 'yp-boomerang',
+          title: 'Yellow Boomerang (9 o\'clock)',
+          subtitle: 'Point Boomerang Back & Left → 1× FUR-URF = Yellow Plus!',
+          diagram: 'yellow-boomerang' as const,
+          explanation:
+            'Spin Top so the two Yellow edges sit at BACK and LEFT (like 9 o\'clock on a clock — a little Yellow Boomerang!). Do "F-U-R clockwise, U-R-F counter-clockwise!" ONCE to finish your Furry Yellow Plus!',
+          kidPhrase: 'Boomerang at 9 o\'clock → F-U-R clockwise, U-R-F counter-clockwise = Yellow Plus!',
+          algorithmLabel: 'FUR-URF (1×)',
+          setupState,
+          demoMoves,
+          moveNotes: [
+            '1 of 6 (F): Front Clockwise',
+            '2 of 6 (U): Top Clockwise (Top LEFT)',
+            '3 of 6 (R): Right Clockwise (Right UP) — that\'s F-U-R clockwise!',
+            '4 of 6 (U\'): Top Counter-Clockwise (Top RIGHT)',
+            '5 of 6 (R\'): Right Counter-Clockwise (Right DOWN)',
+            '6 of 6 (F\'): Front Counter-Clockwise — Furry Yellow Plus COMPLETE!',
+          ],
+          highlightCubies: ['0,1,-1', '-1,1,0', '1,1,0', '0,1,1'],
+        }
+      })(),
+      (() => {
+        const { setupState, demoMoves } = undoFromBase(
+          REAL_YELLOW_PLUS_BASE,
+          "F U R U' R' F' F U R U' R' F'",
+        )
+        return {
+          id: 'yp-bar',
+          title: 'Horizontal Yellow Bar (—)',
+          subtitle: 'Hold Bar flat left-to-right → 2× FUR-URF = Yellow Plus!',
           diagram: 'yellow-bar' as const,
           explanation:
-            'Hold the Yellow Bar flat left-to-right across the middle (like a minus sign —, NEVER up and down!). Do Front Clockwise, Right Trigger, Front Counter-Clockwise!',
-          kidPhrase: 'Flat bar across? Front CW + Right Trigger + Front CCW = Yellow Cross!',
-          algorithmLabel: "F + Right Trigger + F'",
+            'Hold the Yellow Bar flat left-to-right across the middle (NEVER up and down!). Do FUR-URF once — it magically becomes a 9 o\'clock Boomerang already in position! Do FUR-URF one more time for the Yellow Plus!',
+          kidPhrase: 'Flat Bar (—) → FUR-URF → Boomerang (already at 9 o\'clock!) → FUR-URF → Yellow Plus!',
+          algorithmLabel: 'FUR-URF (2×)',
           setupState,
           demoMoves,
           moveNotes: [
-            'Turn Front face Clockwise (F).',
-            'Right Trigger (1/4): Right Side UP',
-            'Right Trigger (2/4): Top LEFT',
-            'Right Trigger (3/4): Right Side DOWN',
-            'Right Trigger (4/4): Top RIGHT',
-            'Turn Front face Counter-Clockwise (F\') — Yellow Cross DONE!',
+            'Round 1 (Bar → Boomerang): F — Front Clockwise',
+            'Round 1: U — Top LEFT',
+            'Round 1: R — Right UP',
+            'Round 1: U\' — Top RIGHT',
+            'Round 1: R\' — Right DOWN',
+            'Round 1: F\' — Front CCW (look! Now you have the 9 o\'clock Boomerang!)',
+            'Round 2 (Boomerang → Plus): F — Front Clockwise',
+            'Round 2: U — Top LEFT',
+            'Round 2: R — Right UP',
+            'Round 2: U\' — Top RIGHT',
+            'Round 2: R\' — Right DOWN',
+            'Round 2: F\' — Front CCW — Furry Yellow Plus COMPLETE!',
           ],
           highlightCubies: ['0,1,-1', '-1,1,0', '1,1,0', '0,1,1'],
         }
       })(),
       (() => {
         const { setupState, demoMoves } = undoFromBase(
-          REAL_YELLOW_CROSS_BASE,
-          "F R U R' U' F' F R U R' U' F'",
+          REAL_YELLOW_PLUS_BASE,
+          "F U R U' R' F' U F U R U' R' F' F U R U' R' F'",
         )
         return {
-          id: 'yc-lshape',
-          title: 'Yellow L-Shape (9 o\'clock)',
-          subtitle: 'Point the L to Back & Left → 2 magic moves = Cross!',
-          diagram: 'yellow-l' as const,
-          explanation:
-            'Turn the Top layer so the two Yellow edges sit in the BACK and LEFT (like 9 o\'clock on a clock!). Do the magic move once to make a Horizontal Bar, then once more to finish the Yellow Cross!',
-          kidPhrase: '9 o\'clock L-Shape → Magic Move → Horizontal Bar → Magic Move → Yellow Cross!',
-          algorithmLabel: "(F + Right Trigger + F') × 2",
-          setupState,
-          demoMoves,
-          moveNotes: [
-            'Round 1 (L-Shape → Bar): Front Clockwise',
-            'Round 1: Right Side UP',
-            'Round 1: Top LEFT',
-            'Round 1: Right Side DOWN',
-            'Round 1: Top RIGHT',
-            'Round 1: Front Counter-Clockwise — look, now you have the Horizontal Bar!',
-            'Round 2 (Bar → Cross): Front Clockwise',
-            'Round 2: Right Side UP',
-            'Round 2: Top LEFT',
-            'Round 2: Right Side DOWN',
-            'Round 2: Top RIGHT',
-            'Round 2: Front Counter-Clockwise — Yellow Cross COMPLETE!',
-          ],
-          highlightCubies: ['0,1,-1', '-1,1,0', '1,1,0', '0,1,1'],
-        }
-      })(),
-      (() => {
-        const { setupState, demoMoves } = undoFromBase(
-          REAL_YELLOW_CROSS_BASE,
-          "F R U R' U' F' U2 F R U R' U' F' F R U R' U' F'",
-        )
-        return {
-          id: 'yc-dot',
-          title: 'Yellow Dot (center only)',
-          subtitle: 'Magic move → Turn L to 9 o\'clock → Bar → Cross!',
+          id: 'yp-dot',
+          title: 'Yellow Dot (Center Only)',
+          subtitle: 'FUR-URF → Bar → Boomerang → Yellow Plus!',
           diagram: 'yellow-dot' as const,
           explanation:
-            'Only the Yellow center dot is facing up? Do the magic move from any side — it immediately creates an L-Shape! Spin Top so the L-Shape sits at 9 o\'clock (Back & Left), then do the magic move twice more!',
-          kidPhrase: 'Dot → Magic Move → L-Shape (9 o\'clock) → Bar → Cross!',
-          algorithmLabel: "F + Right Trigger + F'",
+            'Only the Yellow center dot is facing up? Run FUR-URF once from any side to grow a Yellow Bar, turn Top so the Bar lies flat left-to-right (—), then run FUR-URF twice more to finish the Yellow Plus!',
+          kidPhrase: 'Dot → FUR-URF → Flat Bar → Boomerang → Yellow Plus!',
+          algorithmLabel: 'FUR-URF (Dot → Plus)',
           setupState,
           demoMoves,
           highlightCubies: ['0,1,-1', '-1,1,0', '1,1,0', '0,1,1'],
@@ -695,152 +792,243 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
       })(),
     ],
   },
+
+  // ==========================================================================
+  // STEP 6: THE YELLOW FISH (Sune: R U R' U R U2 R' -> Solid Yellow Top!)
+  // ==========================================================================
   {
     id: 6,
-    title: 'Step 6: Yellow Edges',
-    shortTitle: 'Yellow Edges',
-    accentHex: '#3B82F6',
-    goalTitle: 'Match all 4 Yellow Cross side colors to their centers!',
+    title: 'Step 6: The Yellow Fish',
+    shortTitle: 'Yellow Fish',
+    accentHex: '#14B8A6',
+    goalTitle: 'Feed the Yellow Fish until the ENTIRE Yellow top is solid Yellow!',
     goalSummary:
-      'You have the Yellow Cross! Spin the Top layer until at least TWO Yellow Cross edges match their side centers. Either two neighbors match (put them in BACK and RIGHT!), or two opposite sides match.',
-    holdCue: 'Put the 2 matching sides in the BACK and on the RIGHT!',
-    magicPhrase: 'Sune Rhythm: Up, Left, Down, Left, Up, Left-Left, Down — then Top Left!',
+      'Keep YELLOW on TOP! Look for the "Yellow Fish" shape (the Yellow Plus plus ONE Yellow corner). Point the Fish\'s mouth to the BOTTOM-LEFT ("feed the fish!"), then alternate Right & Top with the chant: "Clock, Clock, Counter — Clock, Clock, FLIP, Counter!"',
+    holdCue: 'Yellow on TOP · Point Fish Nose to BOTTOM-LEFT!',
+    magicPhrase: 'Alternate Right, Top, Right, Top... Chant: "Clock, Clock, Counter — Clock, Clock, FLIP, Counter!"',
+    videoUrl: 'https://youtu.be/-68cyV1f5nQ',
+    videoLabel: 'Watch Step 6 Video: The Yellow Fish',
     cases: [
       (() => {
-        const { setupState, demoMoves } = undoFromBase(
-          REAL_YELLOW_EDGES_BASE,
-          "R U R' U R U2 R' U",
-        )
+        const { setupState, demoMoves } = undoFromBase(REAL_YELLOW_TOP_BASE, "R U R' U R U2 R'")
         return {
-          id: 'ye-adj',
-          title: '2 Neighboring edges match',
-          subtitle: 'Put matching sides in BACK & RIGHT → Sune + Top Left!',
-          diagram: 'edges-adjacent' as const,
+          id: 'fish-1x',
+          title: 'The Yellow Fish! (Point Nose Bottom-Left)',
+          subtitle: 'Feed the fish → 1× Fish Move solves the whole Yellow top!',
+          diagram: 'fish-ready' as const,
           explanation:
-            'Back and Right edges already match their side centers, while Front and Left are swapped! Keep the 2 matching edges in BACK and RIGHT, then do Sune + one last Top Left turn!',
-          kidPhrase: 'Good neighbors in BACK & RIGHT! Sune + Top Left aligns all 4 Yellow edges!',
-          algorithmLabel: 'Sune + U',
+            'Look at the Yellow Fish swimming on top! Spin the Top layer so the fish\'s nose points to the BOTTOM-LEFT corner ("feed the fish!"), then alternate Right, Top, Right, Top, Right, Top, Right: Clock, Clock, Counter, Clock, Clock, FLIP, Counter!',
+          kidPhrase: 'Fish mouth at Bottom-Left! Clock, Clock, Counter — Clock, Clock, FLIP, Counter!',
+          algorithmLabel: 'Yellow Fish (Sune)',
           setupState,
           demoMoves,
           moveNotes: [
-            'Sune 1: Right Side UP',
-            'Sune 2: Top LEFT',
-            'Sune 3: Right Side DOWN',
-            'Sune 4: Top LEFT again!',
-            'Sune 5: Right Side UP',
-            'Sune 6: Top TWICE (Left-Left!)',
-            'Sune 7: Right Side DOWN',
-            'Finish: Top LEFT — all 4 Yellow Cross edges now match their centers!',
+            '1. Right CLOCK (Right UP)',
+            '2. Top CLOCK (Top LEFT)',
+            '3. Right COUNTER (Right DOWN)',
+            '4. Top CLOCK (Top LEFT again!)',
+            '5. Right CLOCK (Right UP)',
+            '6. Top FLIP! (Top TWICE — 180°)',
+            '7. Right COUNTER (Right DOWN) — ENTIRE Yellow top is solid Yellow!',
           ],
-          highlightCubies: ['0,1,1', '-1,1,0', '0,1,-1', '1,1,0'],
+          highlightCubies: ['-1,1,1', '1,1,1', '1,1,-1', '-1,1,-1'],
         }
       })(),
       (() => {
-        const { setupState, demoMoves } = undoFromBase(
-          REAL_YELLOW_EDGES_BASE,
-          "R U R' U R U2 R' y' R U R' U R U2 R' U",
-        )
+        const zeroCase = buildYellowFishCaseByCornerCount(0)
         return {
-          id: 'ye-opp',
-          title: '2 Opposite edges match (across from each other)',
-          subtitle: 'Do Sune once to get 2 neighbors, then finish!',
-          diagram: 'edges-opposite' as const,
+          id: 'fish-zero',
+          title: '0 Yellow Corners on Top (Go Fishing!)',
+          subtitle: 'Put a Yellow sticker facing LEFT on front-left → Fish Move!',
+          diagram: 'fish-zero' as const,
           explanation:
-            'When the two matching edges are across from each other (Front & Back match), do Sune ONCE from here — then turn the cube so the 2 new matching neighbors sit in Back & Right, and do Sune + Top Left!',
-          kidPhrase: 'Opposite matches? Sune once turns it into the Neighbor case!',
-          algorithmLabel: 'Sune → Sune + U',
-          setupState,
-          demoMoves,
-          highlightCubies: ['0,1,1', '-1,1,0', '0,1,-1', '1,1,0'],
+            'Only the Yellow Plus is on top (0 Yellow corners)? No problem! Spin Top until a Yellow corner sticker sits on the FRONT-LEFT facing LEFT, then run the Yellow Fish move — you\'ll catch a Yellow Fish!',
+          kidPhrase: '0 corners on top? Put a Yellow sticker facing LEFT at front-left, then go fishing!',
+          algorithmLabel: '0 Corners → Yellow Fish',
+          setupState: zeroCase.setupState,
+          demoMoves: zeroCase.demoMoves,
+          moveNotes: zeroCase.moveNotes,
+          highlightCubies: ['-1,1,1', '1,1,1', '1,1,-1', '-1,1,-1'],
+        }
+      })(),
+      (() => {
+        const twoCase = buildYellowFishCaseByCornerCount(2)
+        return {
+          id: 'fish-two',
+          title: '2 Yellow Corners on Top (Catch the Fish!)',
+          subtitle: 'Put a Yellow sticker facing YOU on front-left → Fish Move!',
+          diagram: 'fish-two' as const,
+          explanation:
+            'See 2 Yellow corners on top (looks like headlights or a bowtie)? Spin Top until a Yellow corner sticker faces YOU at the FRONT-LEFT corner, then run the Yellow Fish move to turn it into a Fish!',
+          kidPhrase: '2 corners on top? Yellow sticker facing YOU at front-left → Fish Move!',
+          algorithmLabel: '2 Corners → Yellow Fish',
+          setupState: twoCase.setupState,
+          demoMoves: twoCase.demoMoves,
+          moveNotes: twoCase.moveNotes,
+          highlightCubies: ['-1,1,1', '1,1,1', '1,1,-1', '-1,1,-1'],
         }
       })(),
     ],
   },
+
+  // ==========================================================================
+  // STEP 7: THUMBS UP FOR FINAL CORNERS (Aa-Perm: R' F R' B2 R F' R' B2 R2)
+  // ==========================================================================
   {
     id: 7,
-    title: 'Step 7: Yellow Corners',
-    shortTitle: 'Yellow Corners',
-    accentHex: '#EF4444',
-    goalTitle: 'Put the last 4 corners in their spots, then flip & twist them home!',
+    title: 'Step 7: Thumbs Up Corners',
+    shortTitle: 'Thumbs Up',
+    accentHex: '#3B82F6',
+    goalTitle: 'Match all 4 top corner pairs ("headlights") around the sides!',
     goalSummary:
-      'Almost there! Part A: Check which top corners have the right 3 colors for their corner spot (even if twisted!). Hold 1 good corner at Front-Right and do the Corner Switcher until all 4 match. Part B (Grand Finale): Flip the cube UPSIDE-DOWN and twist each corner home with the Right Trigger!',
-    holdCue: 'Part A: Yellow on TOP → Part B: Flip UPSIDE-DOWN (White on TOP)!',
-    magicPhrase: 'Flip upside-down, do Right Trigger till Yellow faces down, turn ONLY the Bottom layer!',
-    showPeekBottom: true,
+      'Your whole Yellow top is solid Yellow! Check the 4 sides for a matching top-left & top-right corner pair. Line those two corners up with their matching side color, put that side in the BACK, put your LEFT THUMB on top-left of Yellow, and do the Thumbs Up chant!',
+    holdCue: 'Yellow on TOP · Matching Corners in BACK · Left Thumb on Top-Left!',
+    magicPhrase: 'R, F, R, B, R, F, R, B, R → "Counter, Clock, Counter, Flip, Clock — Counter, Counter, Flip, Flip!"',
+    videoUrl: 'https://youtu.be/cmZH9tEBImY',
+    videoLabel: 'Watch Step 7 Video: Thumbs Up Corners',
     cases: [
       (() => {
         const { setupState, demoMoves } = undoFromBase(
-          REAL_TWISTED_CORNERS_BASE,
-          "U R U' L' U R' U' L",
+          REAL_HEADLIGHTS_BASE,
+          "R' F R' B2 R F' R' B2 R2",
         )
         return {
-          id: 'yc-one-good',
-          title: 'Part A: 1 Corner is in the right spot',
-          subtitle: 'Hold good corner Front-Right → Corner Switcher!',
-          diagram: 'corners-one' as const,
+          id: 'thumbs-one',
+          title: '1 Side Has Matching Top Corners (Put in BACK!)',
+          subtitle: 'Left Thumb on top-left → 1× Thumbs Up matches ALL 4 sides!',
+          diagram: 'thumbs-one' as const,
           explanation:
-            'Hold the 1 matching corner at FRONT-RIGHT so it stays locked in place! Do the Corner Switcher (Niklas) to cycle the other 3 corners into their matching spots. (Don\'t worry if they\'re still twisted — Part B twists them home!)',
-          kidPhrase: 'Front-Right stays SAFE while the other 3 corners trade spots!',
-          algorithmLabel: 'Corner Switcher (Niklas)',
+            'One side already has matching top-left & top-right corners ("headlights")! Turn that matching side to the BACK, rest your Left Thumb on the top-left of Yellow, and run the 9-move Thumbs Up pattern around your thumb!',
+          kidPhrase: 'Matching corners in BACK! Counter, Clock, Counter, Flip, Clock — Counter, Counter, Flip, Flip!',
+          algorithmLabel: 'Thumbs Up (Aa-Perm)',
           setupState,
           demoMoves,
           moveNotes: [
-            '1 of 8: Top LEFT',
-            '2 of 8: Right Side UP',
-            '3 of 8: Top RIGHT',
-            '4 of 8: Left Side UP',
-            '5 of 8: Top LEFT',
-            '6 of 8: Right Side DOWN',
-            '7 of 8: Top RIGHT',
-            '8 of 8: Left Side DOWN — all 4 corners are now in their right spots! Ready for Part B!',
+            '1 of 9 (R\'): Right COUNTER (Right DOWN)',
+            '2 of 9 (F): Front CLOCK (Front CW)',
+            '3 of 9 (R\'): Right COUNTER (Right DOWN)',
+            '4 of 9 (B2): Back FLIP (Back TWICE 180°)',
+            '5 of 9 (R): Right CLOCK (Right UP)',
+            '6 of 9 (F\'): Front COUNTER (Front CCW)',
+            '7 of 9 (R\'): Right COUNTER (Right DOWN)',
+            '8 of 9 (B2): Back FLIP (Back TWICE 180°)',
+            '9 of 9 (R2): Right FLIP (Right TWICE 180°) — ALL 4 corner pairs now match!',
           ],
-          highlightCubies: ['1,1,1', '-1,1,1', '-1,1,-1', '1,1,-1'],
+          highlightCubies: ['1,1,1', '-1,1,1', '1,1,-1', '-1,1,-1'],
         }
       })(),
       (() => {
-        const demoMoves = STAGE_7B_FINALE_MOVES
-        const setupState = REAL_TWISTED_CORNERS_BASE
+        // Real Stage 7 cube with 0 matching corner pairs (diagonal swap -> 2x Thumbs Up)!
+        const diagSetup = applyMoves(
+          REAL_HEADLIGHTS_BASE,
+          parseMoveSequence("F R U' R' U' R U R' F' R U R' U' R' F R F'"),
+        )
+        const plan = solveBeginnerMethod(diagSetup)
+        const stage7Steps = plan.steps.filter((st) => st.stage === 7)
+        const demoMoves = stage7Steps.flatMap((st) => st.moves)
+        const moveNotes = stage7Steps.flatMap((st, idx) =>
+          st.moves.map((mv) => `Round ${idx + 1} (${st.title}): ${MOVE_INFO[mv].kidCue}`),
+        )
         return {
-          id: 'yc-twist-finale',
-          title: 'Part B: Grand Finale — Twist Yellow Corners Home!',
-          subtitle: 'Flip upside-down + Right Trigger + turn ONLY Bottom → SOLVED!',
-          diagram: 'corners-twist' as const,
+          id: 'thumbs-none',
+          title: '0 Sides Have Matching Corners Yet',
+          subtitle: 'Run Thumbs Up ONCE → creates a matching pair → put in BACK!',
+          diagram: 'thumbs-none' as const,
           explanation:
-            'All 4 corners are in their right spots, just twisted! Flip the cube UPSIDE-DOWN (White on top, Yellow on bottom). Do Right Trigger until Yellow faces DOWN on the front-right corner, then turn ONLY the Bottom layer to slide the next corner in. Watch the whole cube magically solve!',
-          kidPhrase: 'DON\'T panic when the top looks scrambled — keep going and it snaps 100% SOLVED on the last corner!',
-          algorithmLabel: 'Flip + Right Trigger Finale',
+            'Checked all 4 sides and NONE have matching top corners? No worries! Run the Thumbs Up move ONCE from anywhere — it instantly creates 1 matching corner pair! Put that new pair in the BACK and run Thumbs Up one last time!',
+          kidPhrase: 'No matching pairs? Thumbs Up once → Put new pair in BACK → Thumbs Up again!',
+          algorithmLabel: 'Thumbs Up × 2',
+          setupState: diagSetup,
+          demoMoves,
+          moveNotes,
+          highlightCubies: ['1,1,1', '-1,1,1', '1,1,-1', '-1,1,-1'],
+        }
+      })(),
+    ],
+  },
+
+  // ==========================================================================
+  // STEP 8: FINAL MOVE "FINISH HIM!" (Ub-Perm: R2 U R U R' U' R' U' R' U R')
+  // ==========================================================================
+  {
+    id: 8,
+    title: 'Step 8: Finish Him!',
+    shortTitle: 'Finish Him!',
+    accentHex: '#EF4444',
+    goalTitle: 'Put the solved side in BACK and run the Final Move to WIN! 🏆',
+    goalSummary:
+      'GRAND FINALE! Snap your matching corners over their matching centers. Put the ONE completely solved side in the BACK (away from you), then alternate Right, Top, Right, Top... with the "Finish Him!" chant — 1 or 2 times and YOUR ENTIRE RUBIK\'S CUBE IS SOLVED!!',
+    holdCue: 'Yellow on TOP · Completely Solved Side in BACK!',
+    magicPhrase: 'Alternate Right, Top... "FLIP · Clock 1-2-3 · Counter 1-2-3-4-5 · Clock · Counter!"',
+    videoUrl: 'https://youtu.be/dqPZ3xzAa-0',
+    videoLabel: 'Watch Step 8 Video: Finish Him!',
+    cases: [
+      (() => {
+        const { setupState, demoMoves } = undoFromBase(
+          createSolvedCube(),
+          "R2 U R U R' U' R' U' R' U R'",
+        )
+        return {
+          id: 'finish-1x',
+          title: '1 Solved Side in BACK (1× Finish Him! = WIN 🏆)',
+          subtitle: 'Alternate Right & Top with the 1-2-3 / 1-2-3-4-5 chant!',
+          diagram: 'finish-one' as const,
+          explanation:
+            'The Blue side is completely solved in the BACK, and just 3 top edges need to trade places! Start with Right FLIP (180°), then 3 Clocks (Top, Right, Top), 5 Counters (Right, Top, Right, Top, Right), 1 Clock (Top), 1 Counter (Right) — BOOM, SOLVED!!',
+          kidPhrase: 'FLIP · Clock 1-2-3 · Counter 1-2-3-4-5 · Clock · Counter — YOU SOLVED IT!!',
+          algorithmLabel: 'Finish Him! (Ub-Perm)',
           setupState,
           demoMoves,
           moveNotes: [
-            'Grand Finale Step 1: Flip the WHOLE cube upside-down so WHITE is on TOP and YELLOW is on BOTTOM!',
-            'Corner 1 — Trigger #1: Right UP',
-            'Corner 1 — Trigger #1: Top LEFT',
-            'Corner 1 — Trigger #1: Right DOWN',
-            'Corner 1 — Trigger #1: Top RIGHT (always finish move 4!)',
-            'Corner 1 — Trigger #2: Right UP',
-            'Corner 1 — Trigger #2: Top LEFT',
-            'Corner 1 — Trigger #2: Right DOWN — Yellow points down!',
-            'Corner 1 — Trigger #2: Top RIGHT (don\'t forget move 4!)',
-            'IMPORTANT: Turn ONLY the Bottom layer (D) to slide the next twisted Yellow corner to front-right!',
-            'Corner 2 — Trigger #1: Right UP',
-            'Corner 2 — Trigger #1: Top LEFT',
-            'Corner 2 — Trigger #1: Right DOWN',
-            'Corner 2 — Trigger #1: Top RIGHT',
-            'Corner 2 — Trigger #2: Right UP',
-            'Corner 2 — Trigger #2: Top LEFT',
-            'Corner 2 — Trigger #2: Right DOWN',
-            'Corner 2 — Trigger #2: Top RIGHT',
-            'Corner 2 — Trigger #3: Right UP',
-            'Corner 2 — Trigger #3: Top LEFT',
-            'Corner 2 — Trigger #3: Right DOWN',
-            'Corner 2 — Trigger #3: Top RIGHT',
-            'Corner 2 — Trigger #4: Right UP',
-            'Corner 2 — Trigger #4: Top LEFT',
-            'Corner 2 — Trigger #4: Right DOWN — look, the top magically fixed itself!',
-            'Corner 2 — Trigger #4: Top RIGHT',
-            'Final Victory Turn: Align the Bottom layer — YOU SOLVED THE RUBIK\'S CUBE!! 🎉',
+            'FLIP (R2): Right TWICE (180°)!',
+            'Clock 1 (U): Top LEFT',
+            'Clock 2 (R): Right UP',
+            'Clock 3 (U): Top LEFT',
+            'Counter 1 (R\'): Right DOWN',
+            'Counter 2 (U\'): Top RIGHT',
+            'Counter 3 (R\'): Right DOWN',
+            'Counter 4 (U\'): Top RIGHT',
+            'Counter 5 (R\'): Right DOWN',
+            'Clock (U): Top LEFT',
+            'Counter (R\'): Right DOWN — CUBE 100% SOLVED!! 🏆🎉',
           ],
-          highlightCubies: ['1,-1,1', '-1,-1,1', '-1,-1,-1', '1,-1,-1'],
+          highlightCubies: ['0,1,1', '1,1,0', '-1,1,0'],
+        }
+      })(),
+      (() => {
+        const { setupState, demoMoves } = undoFromBase(
+          createSolvedCube(),
+          "R2 U R U R' U' R' U' R' U R' R2 U R U R' U' R' U' R' U R'",
+        )
+        return {
+          id: 'finish-2x',
+          title: '1 Solved Side in BACK (Needs 2× Finish Him!)',
+          subtitle: 'Didn\'t solve on #1? Keep solved side in BACK and do it once more!',
+          diagram: 'finish-one' as const,
+          explanation:
+            'Half the time the 3 edges want to spin the other direction — so running "Finish Him!" once moves them 1 step closer, and keeping the solved side in BACK and running "Finish Him!" a SECOND time solves the whole cube!',
+          kidPhrase: 'Not solved after 1 try? Keep the solved side in BACK and run Finish Him! a 2nd time!',
+          algorithmLabel: 'Finish Him! × 2',
+          setupState,
+          demoMoves,
+          highlightCubies: ['0,1,1', '1,1,0', '-1,1,0'],
+        }
+      })(),
+      (() => {
+        const zeroSolved = buildZeroSolvedSidesFinishHim()
+        return {
+          id: 'finish-none',
+          title: '0 Solved Sides Yet (All 4 Edges Mixed!)',
+          subtitle: 'Run Finish Him! once → creates 1 solved side → put in BACK → WIN!',
+          diagram: 'finish-none' as const,
+          explanation:
+            'All 4 sides have a mismatched middle edge on top? Just run "Finish Him!" ONCE from any side! That is guaranteed to create 1 completely solved side — put that solved side in the BACK and run Finish Him! to win!',
+          kidPhrase: 'No solved side yet? Finish Him! once → Solved side to BACK → Finish Him! to WIN!',
+          algorithmLabel: 'Create Solved Side → Finish Him!',
+          setupState: zeroSolved.setupState,
+          demoMoves: zeroSolved.demoMoves,
+          moveNotes: zeroSolved.moveNotes,
+          highlightCubies: ['0,1,1', '1,1,0', '0,1,-1', '-1,1,0'],
         }
       })(),
     ],
@@ -849,6 +1037,8 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
 
 export function getStageLesson(stageId: BeginnerStageId): StageLesson {
   const found = CURRICULUM_STAGES.find((s) => s.id === stageId)
-  if (!found) throw new Error(`Unknown stage id: ${stageId}`)
+  if (!found) {
+    throw new Error(`Unknown stage ID: ${stageId}`)
+  }
   return found
 }

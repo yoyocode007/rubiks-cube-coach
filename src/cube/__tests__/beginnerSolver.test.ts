@@ -13,7 +13,7 @@ import {
   parseMoveSequence,
   statesEqual,
 } from '../cubeModel'
-import type { BeginnerStageId, CubeState, Move } from '../types'
+import { FACE_CENTER_INDEX, type BeginnerStageId, type CubeState, type Move } from '../types'
 
 function assertPlanSolvesCleanly(initial: CubeState): void {
   const plan = solveBeginnerMethod(initial)
@@ -32,7 +32,7 @@ function assertPlanSolvesCleanly(initial: CubeState): void {
   expect(statesEqual(cur, plan.finalState)).toBe(true)
 }
 
-describe('Deterministic 7-Step Beginner Method Solver', () => {
+describe('Deterministic 8-Step EasiestSolve Beginner Solver', () => {
   it('achieves 100% solve success across 1,500 random legal scrambles without looping', () => {
     const rng = createRng(20261223)
     const TOTAL = 1500
@@ -62,17 +62,17 @@ describe('Deterministic 7-Step Beginner Method Solver', () => {
     }
 
     const avgMoves = totalMovesSum / TOTAL
-    // Sanity bounds: beginner's method averages ~95-145 moves, never loops
-    expect(avgMoves).toBeGreaterThan(30)
-    expect(avgMoves).toBeLessThan(220)
-    expect(maxMoves).toBeLessThan(320)
+    // EasiestSolve method with explicit Step 4 ABCs + Fix Your Whites averages ~120-210 moves, never loops
+    expect(avgMoves).toBeGreaterThan(40)
+    expect(avgMoves).toBeLessThan(260)
+    expect(maxMoves).toBeLessThan(380)
   }, 30000)
 
-  it('handles already solved cube cleanly', () => {
+  it('handles already solved cube cleanly (stage 9 = Solved)', () => {
     const solved = createSolvedCube()
     const plan = solveBeginnerMethod(solved)
     expect(plan.alreadySolved).toBe(true)
-    expect(plan.detectedStage).toBe(8)
+    expect(plan.detectedStage).toBe(9)
     expect(plan.steps).toHaveLength(0)
     expect(plan.totalMoves).toBe(0)
   })
@@ -96,7 +96,7 @@ describe('Deterministic 7-Step Beginner Method Solver', () => {
       assertPlanSolvesCleanly(applyMoves(solved, [m]))
     }
 
-    // Starting with non-standard center orientation (e.g., White on top, Green on top, Red on top)
+    // Starting with non-standard center orientation (White on top, Green on top, Red on top, etc.)
     const { state: scrambled } = createScrambledCube(24, createRng(555))
     const rotations: Move[][] = [['x'], ["x'"], ['z'], ["z'"], ['z2'], ['x', 'y'], ['z', 'y2']]
     for (const rot of rotations) {
@@ -107,24 +107,36 @@ describe('Deterministic 7-Step Beginner Method Solver', () => {
     }
   })
 
-  it('detects every stage 1..7 accurately and generates valid stage-targeted practice cubes', () => {
-    const stages: BeginnerStageId[] = [1, 2, 3, 4, 5, 6, 7]
+  it('detects every EasiestSolve stage 1..8 accurately and orients practice cubes for each step', () => {
+    const stages: BeginnerStageId[] = [1, 2, 3, 4, 5, 6, 7, 8]
     for (const stage of stages) {
       const practiceCube = generatePracticeCubeForStage(stage, 1000 + stage * 13)
       const detected = detectBeginnerStage(practiceCube)
       expect(detected.stage).toBe(stage)
 
+      // Check authentic EasiestSolve holding orientation for each practice stage:
+      if (stage === 3) {
+        // Step 3 Lost Dogs: White Plus on TOP!
+        expect(practiceCube[FACE_CENTER_INDEX.U]).toBe('W')
+      } else if (stage === 4) {
+        // Step 4 ABC's: Yellow in FRONT, White in BACK!
+        expect(practiceCube[FACE_CENTER_INDEX.F]).toBe('Y')
+        expect(practiceCube[FACE_CENTER_INDEX.B]).toBe('W')
+      } else {
+        // Steps 1, 2, 5, 6, 7, 8: Yellow on TOP!
+        expect(practiceCube[FACE_CENTER_INDEX.U]).toBe('Y')
+      }
+
       const plan = solveBeginnerMethod(practiceCube)
       expect(plan.detectedStage).toBe(stage)
-      // Should start coaching at the detected stage (never regress to earlier solved stages!)
+      // Must start coaching directly at the detected stage (no unnecessary regressions or orientation resets!)
       expect(plan.steps[0].stage).toBe(stage)
       assertPlanSolvesCleanly(practiceCube)
     }
   })
 
-  it('detects mid-Stage-2 cube (2 cross edges done, 2 petals on Daisy) without undoing completed cross edges', () => {
+  it('detects mid-Stage-2 cube (2 White Plus edges done, 2 Daisy petals left) without undoing completed edges', () => {
     const solved = createSolvedCube()
-    // Flip 2 white edges back up to Daisy via F2 and R2, then rotate U
     const halfCross = applyMoves(solved, parseMoveSequence('F2 R2 U'))
     const detected = detectBeginnerStage(halfCross)
     expect(detected.stage).toBe(2)

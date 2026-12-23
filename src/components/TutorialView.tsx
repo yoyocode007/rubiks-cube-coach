@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Award,
   CheckCircle2,
+  ExternalLink,
   Eye,
   Focus,
   Lightbulb,
@@ -9,6 +10,8 @@ import {
   Sparkles,
   Star,
   Target,
+  WifiOff,
+  PlayCircle,
 } from 'lucide-react'
 import { generatePracticeCubeForStage, solveBeginnerMethod } from '../cube/beginnerSolver'
 import { applyMoves } from '../cube/cubeModel'
@@ -47,6 +50,9 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   const [selectedCaseIdx, setSelectedCaseIdx] = useState(0)
   // Stage focus mask ON by default for steps 1-6 so future-step pieces are muted gray
   const [focusColors, setFocusColors] = useState(true)
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine,
+  )
 
   // Practice mode state
   const [practiceSeed, setPracticeSeed] = useState<number>(() => Date.now() % 100000)
@@ -59,6 +65,17 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   const [activeMove, setActiveMove] = useState<Move | null>(null)
   const [animationNonce, setAnimationNonce] = useState(0)
   const [isAutoPlaying, setIsAutoPlaying] = useState(false)
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true)
+    const onOffline = () => setIsOnline(false)
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+    }
+  }, [])
 
   const practiceData = useMemo(() => {
     const startCube = generatePracticeCubeForStage(stageId, practiceSeed)
@@ -245,8 +262,8 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
 
   return (
     <div className="tutorial-wrapper">
-      {/* 7-Step Horizontal Stage Selector */}
-      <nav className="stage-stepper" aria-label="7 Beginner Steps">
+      {/* 8-Step Horizontal Stage Selector */}
+      <nav className="stage-stepper" aria-label="8 EasiestSolve Steps">
         {CURRICULUM_STAGES.map((st) => {
           const isCurrent = st.id === stageId
           const done = progress.completedStages.includes(st.id)
@@ -263,7 +280,7 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
               <span className="stage-pill-label">{st.shortTitle}</span>
               {(done || practiced) && (
                 <Star
-                  size={14}
+                  size={13}
                   fill="#FACC15"
                   color="#CA8A04"
                   className="stage-pill-star"
@@ -285,7 +302,7 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
             </span>
 
             <div className="pane-cube-badges">
-              {tab === 'learn' && stageId < 7 && (
+              {tab === 'learn' && stageId <= 6 && (
                 <button
                   type="button"
                   id="btn-toggle-focus-mask"
@@ -360,7 +377,7 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
           )}
         </section>
 
-        {/* Right/Bottom: Lesson Guide, Case Cards, or Practice Challenge */}
+        {/* Right/Bottom: Lesson Guide, Video Link, Case Cards, or Practice Challenge */}
         <section className="pane-coach card-surface">
           <div className="coach-top-bar">
             <div>
@@ -392,6 +409,28 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
           {tab === 'learn' ? (
             <div className="coach-scroll-body">
               <p className="lesson-summary">{lesson.goalSummary}</p>
+
+              {/* Official EasiestSolve YouTube Video Link (100% Offline-Safe External Link, Zero Embeds!) */}
+              <a
+                href={lesson.videoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`video-link-card ${!isOnline ? 'video-link-offline' : ''}`}
+                id={`link-video-step-${lesson.id}`}
+              >
+                <span className="video-link-icon">
+                  {isOnline ? <PlayCircle size={22} /> : <WifiOff size={20} />}
+                </span>
+                <span className="video-link-body">
+                  <strong>{lesson.videoLabel}</strong>
+                  <span>
+                    {isOnline
+                      ? 'Opens the official EasiestSolve YouTube video in Safari / YouTube'
+                      : 'Connect to Wi-Fi to watch on YouTube — all 3D steps work 100% offline!'}
+                  </span>
+                </span>
+                <ExternalLink size={18} className="video-link-arrow" />
+              </a>
 
               <div className="kid-tip-box">
                 <Lightbulb size={20} className="icon-amber" />
@@ -450,6 +489,15 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
                   <Award size={20} />
                   <span>Practice This Step</span>
                 </button>
+                {stageId < 8 && (
+                  <button
+                    type="button"
+                    className="btn btn-sky btn-icon-label"
+                    onClick={() => onSelectStage((stageId + 1) as BeginnerStageId)}
+                  >
+                    <span>Next Step ({stageId + 1}) →</span>
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -518,9 +566,9 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
                   <div>
                     <strong>Awesome job! Practice Star Unlocked! ★</strong>
                     <p>
-                      {stageId < 7
+                      {stageId < 8
                         ? `Ready to level up to Step ${stageId + 1}: ${CURRICULUM_STAGES[stageId].shortTitle}?`
-                        : 'You practiced the final step — you are a Rubik\'s Cube Champion!'}
+                        : 'You practiced Step 8 "Finish Him!" — you are a Rubik\'s Cube Champion!'}
                     </p>
                   </div>
                 </div>
@@ -537,7 +585,7 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
                     {isStagePracticed ? 'Practice Star Earned ★ (Claim Again)' : 'I Solved This Step! ★'}
                   </span>
                 </button>
-                {stageId < 7 && (
+                {stageId < 8 && (
                   <button
                     type="button"
                     className="btn btn-sky btn-icon-label"

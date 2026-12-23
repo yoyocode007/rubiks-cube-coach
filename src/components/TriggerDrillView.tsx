@@ -10,46 +10,134 @@ interface TriggerDrillViewProps {
   speed: PlaybackSpeed
   showNotation: boolean
   onSpeedChange: (speed: PlaybackSpeed) => void
-  onRecordTriggerRep: (hand: 'right' | 'left', completedSixLoop: boolean) => void
+  onRecordTriggerRep: (hand: 'right' | 'left', completedMagicLoop: boolean) => void
 }
 
-type TriggerHand = 'right' | 'left'
+type PatternId = 'dog' | 'fur' | 'fish' | 'thumbs' | 'finish'
 
-const TRIGGER_CONFIG: Record<
-  TriggerHand,
+interface PatternConfig {
+  id: PatternId
+  tabLabel: string
+  name: string
+  usedInStep: string
+  magicOrder: number
+  chantSummary: string
+  moves: Move[]
+  beats: { label: string; cue: string; move: Move }[]
+  highlight: string[]
+  fingerTip: string
+  handTrack: 'right' | 'left'
+}
+
+const PATTERN_LIST: readonly PatternConfig[] = [
   {
-    name: string
-    moves: Move[]
-    beats: { label: string; cue: string; move: Move }[]
-    highlight: string[]
-    fingerTip: string
-  }
-> = {
-  right: {
-    name: 'Right Trigger',
-    moves: ['R', 'U', "R'", "U'"],
+    id: 'dog',
+    tabLabel: 'Step 3: Lost Dog',
+    name: 'Lost Dog Rescue',
+    usedInStep: 'Step 3: Find the Lost Dogs',
+    magicOrder: 6,
+    chantSummary: 'Hide Right · Farmer Down · Dog Smells · Go Home!',
+    moves: ['D', 'F', "D'", "F'"],
     beats: [
-      { label: '1. UP', cue: 'Right Side UP', move: 'R' },
-      { label: '2. LEFT', cue: 'Top to the LEFT', move: 'U' },
-      { label: '3. DOWN', cue: 'Right Side DOWN', move: "R'" },
-      { label: '4. RIGHT', cue: 'Top to the RIGHT', move: "U'" },
+      { label: '1. Hide Right', cue: 'Bottom RIGHT', move: 'D' },
+      { label: '2. Farmer Down', cue: 'Front CW', move: 'F' },
+      { label: '3. Dog Smells', cue: 'Bottom LEFT', move: "D'" },
+      { label: '4. Go Home!', cue: 'Front CCW', move: "F'" },
     ],
-    highlight: ['1,1,1', '1,-1,1', '1,1,0'],
-    fingerTip: 'Use your right hand to turn the Right side, and your right pointer finger to flick the Top layer LEFT!',
+    highlight: ['1,-1,1', '1,1,1'],
+    fingerTip: 'Hold White Plus on top! Match the dog\'s tail to its farmer, hide the dog away, bring the farmer down, and take the dog home!',
+    handTrack: 'right',
   },
-  left: {
-    name: 'Left Trigger',
-    moves: ["L'", "U'", 'L', 'U'],
+  {
+    id: 'fur',
+    tabLabel: 'Step 5: FUR-URF',
+    name: 'FUR-URF (Yellow Plus)',
+    usedInStep: 'Step 5: Furry Yellow Plus',
+    magicOrder: 6,
+    chantSummary: 'F - U - R clockwise · U - R - F counter-clockwise!',
+    moves: ['F', 'U', 'R', "U'", "R'", "F'"],
     beats: [
-      { label: '1. UP', cue: 'Left Side UP', move: "L'" },
-      { label: '2. RIGHT', cue: 'Top to the RIGHT', move: "U'" },
-      { label: '3. DOWN', cue: 'Left Side DOWN', move: 'L' },
-      { label: '4. LEFT', cue: 'Top to the LEFT', move: 'U' },
+      { label: '1. F Clock', cue: 'Front CW', move: 'F' },
+      { label: '2. U Clock', cue: 'Top LEFT', move: 'U' },
+      { label: '3. R Clock', cue: 'Right UP', move: 'R' },
+      { label: '4. U\' Counter', cue: 'Top RIGHT', move: "U'" },
+      { label: '5. R\' Counter', cue: 'Right DOWN', move: "R'" },
+      { label: '6. F\' Counter', cue: 'Front CCW', move: "F'" },
     ],
-    highlight: ['-1,1,1', '-1,-1,1', '-1,1,0'],
-    fingerTip: 'Mirror of the Right Trigger! Use your left hand for the Left side and your left pointer finger to push Top RIGHT!',
+    highlight: ['0,1,-1', '-1,1,0', '1,1,0', '0,1,1'],
+    fingerTip: 'Super easy to remember: spell "FUR" all clockwise, then spell "URF" all counter-clockwise!',
+    handTrack: 'left',
   },
-}
+  {
+    id: 'fish',
+    tabLabel: 'Step 6: Yellow Fish',
+    name: 'Yellow Fish (Sune)',
+    usedInStep: 'Step 6: The Yellow Fish',
+    magicOrder: 6,
+    chantSummary: 'Clock, Clock, Counter — Clock, Clock, FLIP, Counter!',
+    moves: ['R', 'U', "R'", 'U', 'R', 'U2', "R'"],
+    beats: [
+      { label: '1. Clock', cue: 'Right UP', move: 'R' },
+      { label: '2. Clock', cue: 'Top LEFT', move: 'U' },
+      { label: '3. Counter', cue: 'Right DOWN', move: "R'" },
+      { label: '4. Clock', cue: 'Top LEFT', move: 'U' },
+      { label: '5. Clock', cue: 'Right UP', move: 'R' },
+      { label: '6. FLIP!', cue: 'Top TWICE', move: 'U2' },
+      { label: '7. Counter', cue: 'Right DOWN', move: "R'" },
+    ],
+    highlight: ['-1,1,1', '1,1,1', '1,1,-1', '-1,1,-1'],
+    fingerTip: 'Just alternate RIGHT, TOP, RIGHT, TOP, RIGHT, TOP, RIGHT while saying the chant out loud!',
+    handTrack: 'right',
+  },
+  {
+    id: 'thumbs',
+    tabLabel: 'Step 7: Thumbs Up',
+    name: 'Thumbs Up Corners',
+    usedInStep: 'Step 7: Thumbs Up Corners',
+    magicOrder: 3,
+    chantSummary: 'Counter, Clock, Counter, Flip, Clock — Counter, Counter, Flip, Flip!',
+    moves: ["R'", 'F', "R'", 'B2', 'R', "F'", "R'", 'B2', 'R2'],
+    beats: [
+      { label: '1. Counter', cue: 'Right DOWN', move: "R'" },
+      { label: '2. Clock', cue: 'Front CW', move: 'F' },
+      { label: '3. Counter', cue: 'Right DOWN', move: "R'" },
+      { label: '4. Flip', cue: 'Back TWICE', move: 'B2' },
+      { label: '5. Clock', cue: 'Right UP', move: 'R' },
+      { label: '6. Counter', cue: 'Front CCW', move: "F'" },
+      { label: '7. Counter', cue: 'Right DOWN', move: "R'" },
+      { label: '8. Flip', cue: 'Back TWICE', move: 'B2' },
+      { label: '9. Flip!', cue: 'Right TWICE', move: 'R2' },
+    ],
+    highlight: ['1,1,1', '-1,1,1', '1,1,-1', '-1,1,-1'],
+    fingerTip: 'Keep your Left Thumb anchored on the top-left of Yellow! Move around it: Right, Front, Right, Back, Right, Front, Right, Back, Right!',
+    handTrack: 'left',
+  },
+  {
+    id: 'finish',
+    tabLabel: 'Step 8: Finish Him!',
+    name: 'Final Move: Finish Him!',
+    usedInStep: 'Step 8: Finish Him!',
+    magicOrder: 3,
+    chantSummary: 'FLIP · Clock 1-2-3 · Counter 1-2-3-4-5 · Clock · Counter!',
+    moves: ['R2', 'U', 'R', 'U', "R'", "U'", "R'", "U'", "R'", 'U', "R'"],
+    beats: [
+      { label: '1. FLIP', cue: 'Right TWICE', move: 'R2' },
+      { label: '2. Clock 1', cue: 'Top LEFT', move: 'U' },
+      { label: '3. Clock 2', cue: 'Right UP', move: 'R' },
+      { label: '4. Clock 3', cue: 'Top LEFT', move: 'U' },
+      { label: '5. Counter 1', cue: 'Right DOWN', move: "R'" },
+      { label: '6. Counter 2', cue: 'Top RIGHT', move: "U'" },
+      { label: '7. Counter 3', cue: 'Right DOWN', move: "R'" },
+      { label: '8. Counter 4', cue: 'Top RIGHT', move: "U'" },
+      { label: '9. Counter 5', cue: 'Right DOWN', move: "R'" },
+      { label: '10. Clock', cue: 'Top LEFT', move: 'U' },
+      { label: '11. Counter', cue: 'Right DOWN', move: "R'" },
+    ],
+    highlight: ['0,1,1', '1,1,0', '-1,1,0'],
+    fingerTip: 'Always alternate RIGHT, TOP, RIGHT, TOP... starting with a Right FLIP (180°)! Count 1-2-3 Clocks, then 1-2-3-4-5 Counters, then Clock, Counter!',
+    handTrack: 'right',
+  },
+]
 
 export const TriggerDrillView: React.FC<TriggerDrillViewProps> = ({
   progress,
@@ -58,30 +146,30 @@ export const TriggerDrillView: React.FC<TriggerDrillViewProps> = ({
   onSpeedChange,
   onRecordTriggerRep,
 }) => {
-  const [hand, setHand] = useState<TriggerHand>('right')
+  const [patternId, setPatternId] = useState<PatternId>('fish')
   const [cubeState, setCubeState] = useState<CubeState>(() => createSolvedCube())
-  const [beatIndex, setBeatIndex] = useState(0) // 0..3 within current 4-move trigger
-  const [loopCount, setLoopCount] = useState(0) // 0..6 full triggers in the magic 6x cycle
+  const [beatIndex, setBeatIndex] = useState(0)
+  const [loopCount, setLoopCount] = useState(0)
   const [activeMove, setActiveMove] = useState<Move | null>(null)
   const [nonce, setNonce] = useState(0)
   const [autoPlaying, setAutoPlaying] = useState(false)
-  const [justFinishedSix, setJustFinishedSix] = useState(false)
+  const [justFinishedMagic, setJustFinishedMagic] = useState(false)
 
-  const cfg = TRIGGER_CONFIG[hand]
+  const cfg = PATTERN_LIST.find((p) => p.id === patternId) ?? PATTERN_LIST[0]
 
-  const resetDrill = useCallback((nextHand?: TriggerHand) => {
-    if (nextHand) setHand(nextHand)
+  const resetDrill = useCallback((nextId?: PatternId) => {
+    if (nextId) setPatternId(nextId)
     setAutoPlaying(false)
     setActiveMove(null)
     setCubeState(createSolvedCube())
     setBeatIndex(0)
     setLoopCount(0)
-    setJustFinishedSix(false)
+    setJustFinishedMagic(false)
   }, [])
 
   const triggerNextBeat = useCallback(() => {
     if (activeMove !== null) return
-    setJustFinishedSix(false)
+    setJustFinishedMagic(false)
     const mv = cfg.moves[beatIndex]
     setActiveMove(mv)
     setNonce((n) => n + 1)
@@ -93,22 +181,22 @@ export const TriggerDrillView: React.FC<TriggerDrillViewProps> = ({
     setCubeState(nextCube)
     setActiveMove(null)
 
-    const nextBeat = (beatIndex + 1) % 4
+    const nextBeat = (beatIndex + 1) % cfg.moves.length
     setBeatIndex(nextBeat)
 
     if (nextBeat === 0) {
       const nextLoops = loopCount + 1
-      if (nextLoops >= 6 && isSolved(nextCube)) {
-        setLoopCount(6)
+      if (nextLoops >= cfg.magicOrder && isSolved(nextCube)) {
+        setLoopCount(cfg.magicOrder)
         setAutoPlaying(false)
-        setJustFinishedSix(true)
-        onRecordTriggerRep(hand, true)
+        setJustFinishedMagic(true)
+        onRecordTriggerRep(cfg.handTrack, true)
       } else {
-        setLoopCount(nextLoops >= 6 ? 1 : nextLoops)
-        onRecordTriggerRep(hand, false)
+        setLoopCount(nextLoops >= cfg.magicOrder ? 1 : nextLoops)
+        onRecordTriggerRep(cfg.handTrack, false)
       }
     }
-  }, [activeMove, cubeState, beatIndex, loopCount, hand, onRecordTriggerRep])
+  }, [activeMove, cubeState, beatIndex, loopCount, cfg, onRecordTriggerRep])
 
   useEffect(() => {
     if (!autoPlaying || activeMove !== null) return
@@ -119,202 +207,208 @@ export const TriggerDrillView: React.FC<TriggerDrillViewProps> = ({
     return () => window.clearTimeout(t)
   }, [autoPlaying, activeMove, speed, triggerNextBeat])
 
-  const currentBeat = cfg.beats[beatIndex]
+  const currentBeat = cfg.beats[beatIndex] ?? cfg.beats[0]
+  const totalChantReps = progress.triggerRightReps + progress.triggerLeftReps
 
   return (
-    <div className="split-pane">
-      {/* Left/Top: 3D Cube + Live Beat Banner */}
-      <section className="pane-cube card-surface">
-        <div className="pane-cube-header">
-          <span className="hold-cue-pill">
-            <Zap size={16} />
-            <span>Magic 6× Loop: {loopCount} / 6 Triggers</span>
-          </span>
-          <span className="alg-tag">
-            {showNotation ? cfg.moves.join(' ') : cfg.name}
-          </span>
-        </div>
-
-        <div className="cube-viewport">
-          <RubiksCube3D
-            state={cubeState}
-            activeMove={activeMove}
-            animationNonce={nonce}
-            previewMove={!activeMove ? currentBeat.move : null}
-            speed={speed}
-            highlightCubies={cfg.highlight}
-            onAnimationComplete={handleAnimComplete}
-            ariaLabel={`3D Rubik's Cube for ${cfg.name} drill`}
-          />
-        </div>
-
-        {/* 4-Beat Tactile Rhythm Pad */}
-        <div className="trigger-beats-grid" aria-label="4-move trigger rhythm">
-          {cfg.beats.map((b, idx) => {
-            const isCurrent = idx === beatIndex
-            const isDoneInRep = idx < beatIndex
-            return (
-              <div
-                key={b.label}
-                className={`beat-pad ${isCurrent ? 'beat-pad-active' : ''} ${isDoneInRep ? 'beat-pad-done' : ''}`}
-              >
-                <span className="beat-pad-label">{b.label}</span>
-                <span className="beat-pad-sub">
-                  {showNotation ? `${b.move} · ${MOVE_INFO[b.move].shortCue}` : b.cue}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-
-        <div className="playback-controls-row">
-          <button
-            type="button"
-            className="btn btn-secondary btn-icon-label"
-            onClick={() => resetDrill()}
-          >
-            <RotateCcw size={20} />
-            <span>Reset</span>
-          </button>
-
-          <button
-            type="button"
-            className={`btn ${autoPlaying ? 'btn-amber' : 'btn-sky'} btn-icon-label`}
-            onClick={() => {
-              if (loopCount === 6) setLoopCount(0)
-              setAutoPlaying((a) => !a)
-            }}
-          >
-            {autoPlaying ? <Pause size={20} /> : <Play size={20} />}
-            <span>{autoPlaying ? 'Pause Auto' : 'Auto 6× Loop'}</span>
-          </button>
-
-          <button
-            type="button"
-            id="btn-tap-trigger-beat"
-            className="btn btn-green btn-icon-label btn-primary-next"
-            onClick={() => {
-              if (loopCount === 6) setLoopCount(0)
-              setAutoPlaying(false)
-              triggerNextBeat()
-            }}
-            disabled={activeMove !== null}
-          >
-            <Zap size={20} />
-            <span>Do Move: {currentBeat.label}</span>
-          </button>
-        </div>
-
-        <div className="speed-row">
-          <div className="segmented-control" role="group" aria-label="Drill speed">
+    <div className="tutorial-wrapper">
+      {/* 5 EasiestSolve Pattern & Chant Selector Pills */}
+      <nav className="pattern-picker-bar" aria-label="Choose EasiestSolve pattern chant">
+        {PATTERN_LIST.map((p) => {
+          const active = p.id === patternId
+          return (
             <button
+              key={p.id}
               type="button"
-              className={`seg-btn ${speed === 'slow' ? 'seg-btn-active' : ''}`}
-              onClick={() => onSpeedChange('slow')}
+              className={`pattern-pill ${active ? 'pattern-pill-active' : ''}`}
+              onClick={() => resetDrill(p.id)}
+              aria-pressed={active}
             >
-              🐢 Slow (0.5×)
+              {p.tabLabel}
             </button>
-            <button
-              type="button"
-              className={`seg-btn ${speed === 'normal' ? 'seg-btn-active' : ''}`}
-              onClick={() => onSpeedChange('normal')}
-            >
-              ⚡ Normal (1×)
-            </button>
+          )
+        })}
+      </nav>
+
+      <div className="split-pane">
+        {/* Left/Top: 3D Cube + Live Beat Pad */}
+        <section className="pane-cube card-surface">
+          <div className="pane-cube-header">
+            <span className="hold-cue-pill">
+              <Zap size={16} />
+              <span>
+                Magic {cfg.magicOrder}× Loop: {loopCount} / {cfg.magicOrder} Rounds
+              </span>
+            </span>
+            <span className="alg-tag">
+              {showNotation ? cfg.moves.join(' ') : cfg.name}
+            </span>
           </div>
-        </div>
-      </section>
 
-      {/* Right/Bottom: Hand Switcher, 6-Loop Challenge & Muscle-Memory Stats */}
-      <section className="pane-coach card-surface">
-        <div className="coach-top-bar">
-          <div>
-            <h1 className="lesson-heading">4-Move Trigger Drill</h1>
-            <p className="lesson-goal-title">Build super-fast cube muscle memory!</p>
+          <div className="cube-viewport">
+            <RubiksCube3D
+              state={cubeState}
+              activeMove={activeMove}
+              animationNonce={nonce}
+              previewMove={!activeMove ? currentBeat.move : null}
+              speed={speed}
+              highlightCubies={cfg.highlight}
+              onAnimationComplete={handleAnimComplete}
+              ariaLabel={`3D Rubik's Cube for ${cfg.name} chant drill`}
+            />
           </div>
-          <div className="segmented-control" role="tablist" aria-label="Choose hand trigger">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={hand === 'right'}
-              className={`seg-btn ${hand === 'right' ? 'seg-btn-active' : ''}`}
-              onClick={() => resetDrill('right')}
-            >
-              Right Trigger
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={hand === 'left'}
-              className={`seg-btn ${hand === 'left' ? 'seg-btn-active' : ''}`}
-              onClick={() => resetDrill('left')}
-            >
-              Left Trigger
-            </button>
-          </div>
-        </div>
 
-        <div className="coach-scroll-body">
-          <div className="magic-six-card">
-            <div className="magic-six-header">
-              <Sparkles size={22} color="#CA8A04" />
-              <h2>The Magic 6× Cube Trick!</h2>
-            </div>
-            <p>
-              Start with a <strong>solved cube</strong> and do the <strong>{cfg.name}</strong>{' '}
-              <strong>6 times in a row</strong> without stopping. Even though it looks totally scrambled
-              after #1, #2, #3, #4, and #5 — on <strong>#6 it MAGICALLY snaps back to solved!</strong>
-            </p>
-            <div className="six-dots-bar" aria-label={`${loopCount} of 6 loops complete`}>
-              {[1, 2, 3, 4, 5, 6].map((n) => (
-                <div key={n} className={`six-dot ${loopCount >= n ? 'six-dot-filled' : ''}`}>
-                  {n}
+          {/* Rhythmic Chant Beat Pads */}
+          <div
+            className={`chant-beats-grid ${cfg.beats.length <= 4 ? 'chant-beats-4' : ''}`}
+            aria-label={`${cfg.name} chant beats`}
+          >
+            {cfg.beats.map((b, idx) => {
+              const isCurrent = idx === beatIndex
+              const isDoneInRep = idx < beatIndex
+              return (
+                <div
+                  key={`${cfg.id}-${idx}`}
+                  className={`beat-pad ${isCurrent ? 'beat-pad-active' : ''} ${isDoneInRep ? 'beat-pad-done' : ''}`}
+                >
+                  <span className="beat-pad-label">{b.label}</span>
+                  <span className="beat-pad-sub">
+                    {showNotation ? `${b.move} · ${MOVE_INFO[b.move].shortCue}` : b.cue}
+                  </span>
                 </div>
-              ))}
+              )
+            })}
+          </div>
+
+          <div className="playback-controls-row">
+            <button
+              type="button"
+              className="btn btn-secondary btn-icon-label"
+              onClick={() => resetDrill()}
+            >
+              <RotateCcw size={20} />
+              <span>Reset</span>
+            </button>
+
+            <button
+              type="button"
+              className={`btn ${autoPlaying ? 'btn-amber' : 'btn-sky'} btn-icon-label`}
+              onClick={() => {
+                if (loopCount === cfg.magicOrder) setLoopCount(0)
+                setAutoPlaying((a) => !a)
+              }}
+            >
+              {autoPlaying ? <Pause size={20} /> : <Play size={20} />}
+              <span>{autoPlaying ? 'Pause Auto' : `Auto ${cfg.magicOrder}× Loop`}</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-tap-trigger-beat"
+              className="btn btn-green btn-icon-label btn-primary-next"
+              onClick={() => {
+                if (loopCount === cfg.magicOrder) setLoopCount(0)
+                setAutoPlaying(false)
+                triggerNextBeat()
+              }}
+              disabled={activeMove !== null}
+            >
+              <Zap size={20} />
+              <span>Do Beat: {currentBeat.label}</span>
+            </button>
+          </div>
+
+          <div className="speed-row">
+            <div className="segmented-control" role="group" aria-label="Drill speed">
+              <button
+                type="button"
+                className={`seg-btn ${speed === 'slow' ? 'seg-btn-active' : ''}`}
+                onClick={() => onSpeedChange('slow')}
+              >
+                🐢 Slow (0.5×)
+              </button>
+              <button
+                type="button"
+                className={`seg-btn ${speed === 'normal' ? 'seg-btn-active' : ''}`}
+                onClick={() => onSpeedChange('normal')}
+              >
+                ⚡ Normal (1×)
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Right/Bottom: Chant Guide, Magic Loop & Muscle-Memory Stats */}
+        <section className="pane-coach card-surface">
+          <div className="coach-top-bar">
+            <div>
+              <span className="step-counter-pill">{cfg.usedInStep}</span>
+              <h1 className="lesson-heading" style={{ marginTop: 6 }}>{cfg.name}</h1>
+              <p className="lesson-goal-title">{cfg.chantSummary}</p>
             </div>
           </div>
 
-          {justFinishedSix && (
-            <div className="celebration-banner" role="status">
-              <Trophy size={26} color="#CA8A04" />
-              <div>
-                <strong>BOOM! 6× Magic Loop Complete! 🎉</strong>
-                <p>The cube snapped right back to solved — your fingers are getting super fast!</p>
+          <div className="coach-scroll-body">
+            <div className="magic-six-card">
+              <div className="magic-six-header">
+                <Sparkles size={22} color="#CA8A04" />
+                <h2>The Magic {cfg.magicOrder}× Cube Trick!</h2>
+              </div>
+              <p>
+                Start with a <strong>solved cube</strong> and chant <strong>{cfg.name}</strong>{' '}
+                <strong>{cfg.magicOrder} times in a row</strong>! Even though it looks scrambled along
+                the way, on round <strong>#{cfg.magicOrder} it MAGICALLY snaps right back to solved!</strong>
+              </p>
+              <div className="six-dots-bar" aria-label={`${loopCount} of ${cfg.magicOrder} loops complete`}>
+                {Array.from({ length: cfg.magicOrder }, (_, idx) => idx + 1).map((n) => (
+                  <div key={n} className={`six-dot ${loopCount >= n ? 'six-dot-filled' : ''}`}>
+                    {n}
+                  </div>
+                ))}
               </div>
             </div>
-          )}
 
-          <div className="kid-tip-box">
-            <Flame size={20} color="#EA580C" />
-            <span>{cfg.fingerTip}</span>
-          </div>
+            {justFinishedMagic && (
+              <div className="celebration-banner" role="status">
+                <Trophy size={26} color="#CA8A04" />
+                <div>
+                  <strong>BOOM! Magic {cfg.magicOrder}× Loop Complete! 🎉</strong>
+                  <p>The cube snapped right back to solved — you&apos;ve got this chant in muscle memory!</p>
+                </div>
+              </div>
+            )}
 
-          <div className="drill-stats-grid">
-            <div className="stat-card">
-              <span className="stat-num">{progress.triggerRightReps}</span>
-              <span className="stat-label">Right Triggers Done</span>
+            <div className="kid-tip-box">
+              <Flame size={20} color="#EA580C" />
+              <span>{cfg.fingerTip}</span>
             </div>
-            <div className="stat-card">
-              <span className="stat-num">{progress.triggerLeftReps}</span>
-              <span className="stat-label">Left Triggers Done</span>
-            </div>
-            <div className="stat-card">
-              <span className="stat-num">{progress.sixLoopBadges}</span>
-              <span className="stat-label">Magic 6× Badges</span>
-            </div>
-          </div>
 
-          <div className="active-case-detail">
-            <h3>Why is this 4-move pattern so awesome?</h3>
-            <p>
-              Once your hands know the <strong>Right Trigger</strong> and <strong>Left Trigger</strong> by
-              heart, you already know the moves for <strong>Step 3 (White Corners)</strong>,{' '}
-              <strong>Step 4 (Middle Edges)</strong>, <strong>Step 5 (Yellow Cross)</strong>, and the{' '}
-              <strong>Step 7 Grand Finale</strong>!
-            </p>
+            <div className="drill-stats-grid">
+              <div className="stat-card">
+                <span className="stat-num">{totalChantReps}</span>
+                <span className="stat-label">Chants Practiced</span>
+              </div>
+              <div className="stat-card">
+                <span className="stat-num">{progress.sixLoopBadges}</span>
+                <span className="stat-label">Magic Loop Badges</span>
+              </div>
+              <div className="stat-card">
+                <span className="stat-num">{cfg.moves.length}</span>
+                <span className="stat-label">Moves in Pattern</span>
+              </div>
+            </div>
+
+            <div className="active-case-detail">
+              <h3>Why practice the EasiestSolve chants?</h3>
+              <p>
+                Instead of memorizing hard robot letters like <code>R&apos; F R&apos; B2</code>,
+                saying the rhythmic chants out loud while your hands turn makes Steps 3, 5, 6, 7, and 8
+                feel like a catchy song you never forget!
+              </p>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   )
 }

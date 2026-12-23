@@ -1,7 +1,7 @@
 {
   "name": "Cube Buddy — 3x3 Rubik's Cube Coach",
   "short_name": "Cube Buddy",
-  "description": "Kid-friendly, 100% offline 3D Rubik's Cube coach with a 7-step tutorial and camera-assisted Live Helper.",
+  "description": "Kid-friendly, 100% offline 3D Rubik's Cube coach with an 8-step EasiestSolve tutorial and camera-assisted Live Helper.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -107,7 +107,7 @@ export const App: React.FC = () => {
               aria-current={screen === 'tutorial' ? 'page' : undefined}
             >
               <BookOpen size={19} />
-              <span>7-Step Coach</span>
+              <span>8-Step Coach</span>
             </button>
 
             <button
@@ -118,7 +118,7 @@ export const App: React.FC = () => {
               aria-current={screen === 'drill' ? 'page' : undefined}
             >
               <Zap size={19} />
-              <span>Trigger Drill</span>
+              <span>Pattern Drill</span>
             </button>
 
             <button

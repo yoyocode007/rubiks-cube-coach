@@ -10,12 +10,16 @@ export type FaceMove =
   | 'F' | "F'" | 'F2'
   | 'B' | "B'" | 'B2'
 
+export type SliceMove =
+  | 'E' | "E'" | 'E2'
+  | 'M' | "M'" | 'M2'
+
 export type RotationMove =
   | 'x' | "x'" | 'x2'
   | 'y' | "y'" | 'y2'
   | 'z' | "z'" | 'z2'
 
-export type Move = FaceMove | RotationMove
+export type Move = FaceMove | SliceMove | RotationMove
 
 /**
  * 54-sticker cube state in canonical WCA facelet order:
@@ -23,7 +27,7 @@ export type Move = FaceMove | RotationMove
  */
 export type CubeState = readonly Color[]
 
-export type BeginnerStageId = 1 | 2 | 3 | 4 | 5 | 6 | 7
+export type BeginnerStageId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
 
 export interface ColorInfo {
   code: Color
@@ -92,8 +96,8 @@ export interface MoveInfo {
   voiceCue: string
   isWholeCube: boolean
   axis: 'x' | 'y' | 'z'
-  /** Which slice along axis moves: 1, -1, or null for whole cube */
-  layer: 1 | -1 | null
+  /** Which slice along axis moves: 1, 0 (middle slice), -1, or null for whole cube */
+  layer: 1 | 0 | -1 | null
   /** Rotation angle in radians around +axis (right-hand rule, matching Three.js) */
   angleRad: number
 }
@@ -111,13 +115,13 @@ export interface CoachingStep {
   afterState: CubeState
   /** Optional 3D cubie coordinate keys ("x,y,z") to highlight during this step */
   highlightCubies?: string[]
-  /** Optional named pattern tag like "Right Trigger" or "Sune" */
+  /** Optional named pattern tag like "Yellow Fish (Sune)" or "Thumbs Up" */
   algorithmName?: string
 }
 
 export interface SolvePlan {
   alreadySolved: boolean
-  detectedStage: BeginnerStageId | 8
+  detectedStage: BeginnerStageId | 9
   detectedStageName: string
   detectedMessage: string
   steps: CoachingStep[]

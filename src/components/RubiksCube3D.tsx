@@ -110,9 +110,10 @@ function buildDirectionalArrowGroup(move: Move): THREE.Group {
   }
 
   const isDouble = Math.abs(Math.abs(info.angleRad) - Math.PI) < 0.05
+  const isMiddleSlice = info.layer === 0
   const sign = info.angleRad >= 0 ? 1 : -1
   const arcSpan = isDouble ? 1.48 : 1.05
-  const radius = info.isWholeCube ? 2.52 : 2.28
+  const radius = info.isWholeCube ? 2.52 : isMiddleSlice ? 2.38 : 2.28
   const layerOffset = info.layer === null ? 0 : info.layer * 1.02
 
   const curvePoints: THREE.Vector3[] = []
@@ -129,7 +130,7 @@ function buildDirectionalArrowGroup(move: Move): THREE.Group {
 
   const curve = new THREE.CatmullRomCurve3(curvePoints)
   const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.085, 10, false)
-  const arrowColor = info.isWholeCube ? 0x0ea5e9 : 0xf59e0b
+  const arrowColor = info.isWholeCube ? 0x0ea5e9 : isMiddleSlice ? 0x10b981 : 0xf59e0b
   const arrowMat = new THREE.MeshStandardMaterial({
     color: arrowColor,
     emissive: arrowColor,

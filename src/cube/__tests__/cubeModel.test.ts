@@ -81,9 +81,23 @@ describe('cubeModel mechanics & exact inverses', () => {
     expect(afterZ2[22]).toBe('G')
     expect(afterZ2[13]).toBe('R')
     expect(afterZ2[40]).toBe('O')
+
+    // E ("Delicious Sandwich RIGHT", follows D): Front middle row (Green) moves to Right middle row (R[3,4,5]=12,13,14)
+    const afterE = applyMove(solved, 'E')
+    expect([afterE[12], afterE[13], afterE[14]]).toEqual(['G', 'G', 'G'])
+    // E' ("Delicious Sandwich LEFT"): Front middle row (Green) moves to Left middle row (L[3,4,5]=39,40,41)
+    const afterEp = applyMove(solved, "E'")
+    expect([afterEp[39], afterEp[40], afterEp[41]]).toEqual(['G', 'G', 'G'])
+
+    // M ("Middle Column DOWN", follows L): Top middle column (Yellow) moves to Front middle column (F[1,4,7]=19,22,25)
+    const afterM = applyMove(solved, 'M')
+    expect([afterM[19], afterM[22], afterM[25]]).toEqual(['Y', 'Y', 'Y'])
+    // M' ("Middle Column UP"): Front middle column (Green) moves to Top middle column (U[1,4,7]=1,4,7)
+    const afterMp = applyMove(solved, "M'")
+    expect([afterMp[1], afterMp[4], afterMp[7]]).toEqual(['G', 'G', 'G'])
   })
 
-  it('satisfies classic Rubik group orders (Triggers=6, Sexy/Left=6, RU=105)', () => {
+  it('satisfies classic Rubik & EasiestSolve group orders (Triggers=6, Sune=6, Aa-Perm=3, Ub-Perm=3, RU=105)', () => {
     const solved = createSolvedCube()
 
     // (R U R' U')^6 === identity
@@ -92,10 +106,22 @@ describe('cubeModel mechanics & exact inverses', () => {
     for (let i = 0; i < 6; i++) cur = applyMoves(cur, rt)
     expect(statesEqual(cur, solved)).toBe(true)
 
-    // (L' U' L U)^6 === identity
-    const lt = parseMoveSequence("L' U' L U")
+    // EasiestSolve Step 6 Yellow Fish (Sune): (R U R' U R U2 R')^6 === identity
+    const sune = parseMoveSequence("R U R' U R U2 R'")
     cur = solved
-    for (let i = 0; i < 6; i++) cur = applyMoves(cur, lt)
+    for (let i = 0; i < 6; i++) cur = applyMoves(cur, sune)
+    expect(statesEqual(cur, solved)).toBe(true)
+
+    // EasiestSolve Step 7 Thumbs Up (Aa-Perm): (R' F R' B2 R F' R' B2 R2)^3 === identity
+    const aaPerm = parseMoveSequence("R' F R' B2 R F' R' B2 R2")
+    cur = solved
+    for (let i = 0; i < 3; i++) cur = applyMoves(cur, aaPerm)
+    expect(statesEqual(cur, solved)).toBe(true)
+
+    // EasiestSolve Step 8 Finish Him! (Ub-Perm): (R2 U R U R' U' R' U' R' U R')^3 === identity
+    const ubPerm = parseMoveSequence("R2 U R U R' U' R' U' R' U R'")
+    cur = solved
+    for (let i = 0; i < 3; i++) cur = applyMoves(cur, ubPerm)
     expect(statesEqual(cur, solved)).toBe(true)
 
     // (R U)^105 === identity

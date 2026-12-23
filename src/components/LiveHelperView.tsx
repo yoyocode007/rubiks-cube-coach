@@ -316,12 +316,12 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
     return (
       <div className="helper-choose-layout">
         <div className="helper-hero card-surface">
-          <span className="step-counter-pill">100% Offline · Zero Hallucinations · Beginner&apos;s Method</span>
+          <span className="step-counter-pill">100% Offline · Zero Hallucinations · 8-Step EasiestSolve</span>
           <h1>I&apos;m Stuck! Live Cube Helper</h1>
           <p>
-            Show Cube Buddy your real Rubik&apos;s Cube! We&apos;ll figure out which of the 7 beginner
-            steps you&apos;re already on and coach you move-by-move with voice instructions until it&apos;s
-            solved!
+            Show Cube Buddy your real Rubik&apos;s Cube! We&apos;ll figure out which of the 8
+            EasiestSolve steps you&apos;re already on and coach you move-by-move with voice
+            instructions until it&apos;s solved!
           </p>
 
           <div className="helper-entry-grid">

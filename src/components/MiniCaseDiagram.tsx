@@ -12,17 +12,69 @@ const C = {
   O: '#F97316',
   R: '#EF4444',
   B: '#2563EB',
-  N: '#E2E8F0', // neutral/don't care
+  N: '#CBD5E1', // neutral / ignore for now
   S: '#334155', // stroke
 }
 
-function TopGrid({ cells, edgeMarkers }: { cells: string[]; edgeMarkers?: { top?: string; right?: string; bottom?: string; left?: string } }) {
+function TopGrid({
+  cells,
+  edgeMarkers,
+  cornerMarkers,
+}: {
+  cells: string[]
+  edgeMarkers?: { top?: string; right?: string; bottom?: string; left?: string }
+  cornerMarkers?: {
+    tlTop?: string
+    trTop?: string
+    tlLeft?: string
+    blLeft?: string
+    trRight?: string
+    brRight?: string
+    blBottom?: string
+    brBottom?: string
+  }
+}) {
   return (
     <svg viewBox="0 0 76 76" className="mini-diagram-svg" aria-hidden="true">
-      {edgeMarkers?.top && <rect x="27" y="2" width="22" height="6" rx="3" fill={edgeMarkers.top} stroke={C.S} strokeWidth="1.5" />}
-      {edgeMarkers?.bottom && <rect x="27" y="68" width="22" height="6" rx="3" fill={edgeMarkers.bottom} stroke={C.S} strokeWidth="1.5" />}
-      {edgeMarkers?.left && <rect x="2" y="27" width="6" height="22" rx="3" fill={edgeMarkers.left} stroke={C.S} strokeWidth="1.5" />}
-      {edgeMarkers?.right && <rect x="68" y="27" width="6" height="22" rx="3" fill={edgeMarkers.right} stroke={C.S} strokeWidth="1.5" />}
+      {/* Side edge bars */}
+      {edgeMarkers?.top && (
+        <rect x="28" y="2" width="20" height="6" rx="3" fill={edgeMarkers.top} stroke={C.S} strokeWidth="1.4" />
+      )}
+      {edgeMarkers?.bottom && (
+        <rect x="28" y="68" width="20" height="6" rx="3" fill={edgeMarkers.bottom} stroke={C.S} strokeWidth="1.4" />
+      )}
+      {edgeMarkers?.left && (
+        <rect x="2" y="28" width="6" height="20" rx="3" fill={edgeMarkers.left} stroke={C.S} strokeWidth="1.4" />
+      )}
+      {edgeMarkers?.right && (
+        <rect x="68" y="28" width="6" height="20" rx="3" fill={edgeMarkers.right} stroke={C.S} strokeWidth="1.4" />
+      )}
+
+      {/* Side corner bars (great for Yellow Fish, Headlights / Thumbs Up, Finish Him!) */}
+      {cornerMarkers?.tlTop && (
+        <rect x="13" y="2" width="13" height="6" rx="2.5" fill={cornerMarkers.tlTop} stroke={C.S} strokeWidth="1.3" />
+      )}
+      {cornerMarkers?.trTop && (
+        <rect x="50" y="2" width="13" height="6" rx="2.5" fill={cornerMarkers.trTop} stroke={C.S} strokeWidth="1.3" />
+      )}
+      {cornerMarkers?.blBottom && (
+        <rect x="13" y="68" width="13" height="6" rx="2.5" fill={cornerMarkers.blBottom} stroke={C.S} strokeWidth="1.3" />
+      )}
+      {cornerMarkers?.brBottom && (
+        <rect x="50" y="68" width="13" height="6" rx="2.5" fill={cornerMarkers.brBottom} stroke={C.S} strokeWidth="1.3" />
+      )}
+      {cornerMarkers?.tlLeft && (
+        <rect x="2" y="13" width="6" height="13" rx="2.5" fill={cornerMarkers.tlLeft} stroke={C.S} strokeWidth="1.3" />
+      )}
+      {cornerMarkers?.blLeft && (
+        <rect x="2" y="50" width="6" height="13" rx="2.5" fill={cornerMarkers.blLeft} stroke={C.S} strokeWidth="1.3" />
+      )}
+      {cornerMarkers?.trRight && (
+        <rect x="68" y="13" width="6" height="13" rx="2.5" fill={cornerMarkers.trRight} stroke={C.S} strokeWidth="1.3" />
+      )}
+      {cornerMarkers?.brRight && (
+        <rect x="68" y="50" width="6" height="13" rx="2.5" fill={cornerMarkers.brRight} stroke={C.S} strokeWidth="1.3" />
+      )}
 
       <rect x="11" y="11" width="54" height="54" rx="8" fill="#1E293B" />
       {cells.map((fill, idx) => {
@@ -46,6 +98,7 @@ function TopGrid({ cells, edgeMarkers }: { cells: string[]; edgeMarkers?: { top?
 
 export const MiniCaseDiagram: React.FC<Props> = ({ kind }) => {
   switch (kind) {
+    // Step 1: The Daisy (White Cars)
     case 'daisy-full':
       return <TopGrid cells={[C.N, C.W, C.N, C.W, C.Y, C.W, C.N, C.W, C.N]} />
     case 'daisy-middle':
@@ -54,6 +107,8 @@ export const MiniCaseDiagram: React.FC<Props> = ({ kind }) => {
       return <TopGrid cells={[C.N, C.W, C.N, C.W, C.Y, C.W, C.N, C.N, C.N]} edgeMarkers={{ bottom: C.W }} />
     case 'daisy-flipped':
       return <TopGrid cells={[C.N, C.W, C.N, C.W, C.Y, C.W, C.N, C.G, C.N]} edgeMarkers={{ bottom: C.W }} />
+
+    // Step 2: The White Plus
     case 'cross-full':
       return (
         <TopGrid
@@ -65,35 +120,153 @@ export const MiniCaseDiagram: React.FC<Props> = ({ kind }) => {
       return <TopGrid cells={[C.N, C.W, C.N, C.W, C.Y, C.W, C.N, C.W, C.N]} edgeMarkers={{ left: C.G }} />
     case 'cross-ready':
       return <TopGrid cells={[C.N, C.W, C.N, C.W, C.Y, C.W, C.N, C.W, C.N]} edgeMarkers={{ bottom: C.G }} />
-    case 'corner-right':
-      return <TopGrid cells={[C.N, C.N, C.N, C.N, C.Y, C.N, C.N, C.N, C.G]} edgeMarkers={{ right: C.W, bottom: C.O }} />
-    case 'corner-left':
-      return <TopGrid cells={[C.N, C.N, C.N, C.N, C.Y, C.N, C.G, C.N, C.N]} edgeMarkers={{ left: C.W, bottom: C.R }} />
-    case 'corner-top':
-      return <TopGrid cells={[C.N, C.N, C.N, C.N, C.Y, C.N, C.N, C.N, C.W]} edgeMarkers={{ right: C.O, bottom: C.G }} />
-    case 'corner-stuck':
-      return <TopGrid cells={[C.N, C.N, C.N, C.N, C.W, C.N, C.N, C.N, C.O]} edgeMarkers={{ right: C.W, bottom: C.G }} />
-    case 'middle-right':
-      return <TopGrid cells={[C.N, C.N, C.N, C.N, C.Y, C.N, C.N, C.O, C.N]} edgeMarkers={{ bottom: C.G, right: C.O }} />
-    case 'middle-left':
-      return <TopGrid cells={[C.N, C.N, C.N, C.N, C.Y, C.N, C.N, C.R, C.N]} edgeMarkers={{ bottom: C.G, left: C.R }} />
-    case 'middle-stuck':
-      return <TopGrid cells={[C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.N]} edgeMarkers={{ right: C.G, bottom: C.O }} />
+
+    // Step 3: Find the Lost Dogs (White Plus on TOP!)
+    case 'dog-right':
+      return (
+        <TopGrid
+          cells={[C.W, C.W, C.W, C.W, C.W, C.W, C.W, C.W, C.N]}
+          cornerMarkers={{ brRight: C.W, brBottom: C.G }}
+        />
+      )
+    case 'dog-left':
+      return (
+        <TopGrid
+          cells={[C.W, C.W, C.W, C.W, C.W, C.W, C.N, C.W, C.W]}
+          cornerMarkers={{ blLeft: C.W, blBottom: C.G }}
+        />
+      )
+    case 'dog-bottom':
+      return (
+        <TopGrid
+          cells={[C.W, C.W, C.W, C.W, C.W, C.W, C.W, C.W, C.N]}
+          cornerMarkers={{ brBottom: C.W, brRight: C.R }}
+        />
+      )
+    case 'dog-stuck':
+      return (
+        <TopGrid
+          cells={[C.W, C.W, C.W, C.W, C.W, C.W, C.W, C.W, C.G]}
+          cornerMarkers={{ brRight: C.W }}
+        />
+      )
+
+    // Step 4: ABC's (Yellow in FRONT, big T on top!)
+    case 'abc-left':
+      return (
+        <TopGrid
+          cells={[C.N, C.R, C.N, C.N, C.Y, C.N, C.N, C.N, C.N]}
+          edgeMarkers={{ top: C.B, left: C.R }}
+        />
+      )
+    case 'abc-right':
+      return (
+        <TopGrid
+          cells={[C.N, C.O, C.N, C.N, C.Y, C.N, C.N, C.N, C.N]}
+          edgeMarkers={{ top: C.B, right: C.O }}
+        />
+      )
+    case 'abc-stuck':
+      return (
+        <TopGrid
+          cells={[C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.N]}
+          edgeMarkers={{ top: C.B, left: C.R }}
+        />
+      )
+
+    // Step 5: Furry Yellow Plus (FUR-URF)
     case 'yellow-dot':
       return <TopGrid cells={[C.N, C.N, C.N, C.N, C.Y, C.N, C.N, C.N, C.N]} />
-    case 'yellow-l':
-      return <TopGrid cells={[C.N, C.Y, C.N, C.Y, C.Y, C.N, C.N, C.N, C.N]} />
     case 'yellow-bar':
       return <TopGrid cells={[C.N, C.N, C.N, C.Y, C.Y, C.Y, C.N, C.N, C.N]} />
-    case 'edges-adjacent':
-      return <TopGrid cells={[C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.N]} edgeMarkers={{ top: C.B, right: C.O, bottom: C.R, left: C.G }} />
-    case 'edges-opposite':
-      return <TopGrid cells={[C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.N]} edgeMarkers={{ top: C.B, right: C.R, bottom: C.G, left: C.O }} />
-    case 'corners-none':
-      return <TopGrid cells={[C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.N]} />
-    case 'corners-one':
-      return <TopGrid cells={[C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.G]} edgeMarkers={{ right: C.O, bottom: C.G }} />
-    case 'corners-twist':
-      return <TopGrid cells={[C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.O]} edgeMarkers={{ right: C.Y }} />
+    case 'yellow-boomerang':
+      return <TopGrid cells={[C.N, C.Y, C.N, C.Y, C.Y, C.N, C.N, C.N, C.N]} />
+
+    // Step 6: The Yellow Fish (Sune)
+    case 'fish-ready':
+      return (
+        <TopGrid
+          cells={[C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.Y, C.Y, C.N]}
+          cornerMarkers={{ brBottom: C.Y }}
+        />
+      )
+    case 'fish-zero':
+      return (
+        <TopGrid
+          cells={[C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.N]}
+          cornerMarkers={{ blLeft: C.Y, tlLeft: C.Y }}
+        />
+      )
+    case 'fish-two':
+      return (
+        <TopGrid
+          cells={[C.Y, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.Y]}
+          cornerMarkers={{ blBottom: C.Y }}
+        />
+      )
+
+    // Step 7: Thumbs Up For Final Corners (Headlights!)
+    case 'thumbs-one':
+      return (
+        <TopGrid
+          cells={[C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y]}
+          cornerMarkers={{
+            tlTop: C.B,
+            trTop: C.B,
+            blBottom: C.G,
+            brBottom: C.O,
+            blLeft: C.R,
+            brRight: C.G,
+          }}
+        />
+      )
+    case 'thumbs-none':
+      return (
+        <TopGrid
+          cells={[C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y]}
+          cornerMarkers={{
+            tlTop: C.B,
+            trTop: C.R,
+            blBottom: C.G,
+            brBottom: C.O,
+          }}
+        />
+      )
+
+    // Step 8: Final Move "Finish Him!" (Ub-Perm)
+    case 'finish-one':
+      return (
+        <TopGrid
+          cells={[C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y]}
+          edgeMarkers={{ top: C.B, right: C.G, bottom: C.R, left: C.O }}
+          cornerMarkers={{
+            tlTop: C.B,
+            trTop: C.B,
+            blBottom: C.G,
+            brBottom: C.G,
+            tlLeft: C.R,
+            blLeft: C.R,
+            trRight: C.O,
+            brRight: C.O,
+          }}
+        />
+      )
+    case 'finish-none':
+      return (
+        <TopGrid
+          cells={[C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.Y]}
+          edgeMarkers={{ top: C.G, right: C.R, bottom: C.B, left: C.O }}
+          cornerMarkers={{
+            tlTop: C.B,
+            trTop: C.B,
+            blBottom: C.G,
+            brBottom: C.G,
+            tlLeft: C.R,
+            blLeft: C.R,
+            trRight: C.O,
+            brRight: C.O,
+          }}
+        />
+      )
   }
 }

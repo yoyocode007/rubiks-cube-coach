@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  areTopCornersHeadlights,
   countDaisyPetals,
   countSolvedWhiteCrossEdges,
   detectBeginnerStage,
@@ -7,20 +8,24 @@ import {
   isWhiteCrossSolved,
   isWhiteLayerSolved,
   isYellowCrossSolved,
-  isYellowEdgesSolved,
+  isYellowTopSolved,
 } from '../../cube/beginnerSolver'
 import { applyMoves, isSolved, parseMoveSequence } from '../../cube/cubeModel'
 import { getVisibleFaceletsForStage } from '../../cube/stageMask'
+import { FACE_CENTER_INDEX } from '../../cube/types'
 import { validateCubeState } from '../../cube/validator'
 import { CURRICULUM_STAGES } from '../curriculum'
 
-describe('7-Step Curriculum stage accuracy & pedagogical progression', () => {
-  it('contains all 7 stages and every case setupState is 100% mathematically legal', () => {
-    expect(CURRICULUM_STAGES).toHaveLength(7)
-    for (let i = 0; i < 7; i++) {
-      expect(CURRICULUM_STAGES[i].id).toBe(i + 1)
-      expect(CURRICULUM_STAGES[i].cases.length).toBeGreaterThanOrEqual(2)
-      for (const c of CURRICULUM_STAGES[i].cases) {
+describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progression', () => {
+  it('contains all 8 stages with valid official YouTube video links and mathematically legal case states', () => {
+    expect(CURRICULUM_STAGES).toHaveLength(8)
+    for (let i = 0; i < 8; i++) {
+      const stage = CURRICULUM_STAGES[i]
+      expect(stage.id).toBe(i + 1)
+      expect(stage.videoUrl).toMatch(/^https:\/\/youtu\.be\/[A-Za-z0-9_-]{11}$/)
+      expect(stage.videoLabel.length).toBeGreaterThan(5)
+      expect(stage.cases.length).toBeGreaterThanOrEqual(2)
+      for (const c of stage.cases) {
         const v = validateCubeState(c.setupState)
         expect(v.valid, `Case ${c.id} has invalid setupState: ${JSON.stringify(v.issues)}`).toBe(true)
         expect(c.demoMoves.length).toBeGreaterThan(0)
@@ -31,9 +36,9 @@ describe('7-Step Curriculum stage accuracy & pedagogical progression', () => {
     }
   })
 
-  it('never prematurely solves the entire cube in Steps 1 through 6', () => {
+  it('never prematurely solves the entire cube in Steps 1 through 7', () => {
     for (const stage of CURRICULUM_STAGES) {
-      if (stage.id === 7) continue
+      if (stage.id === 8) continue
       for (const c of stage.cases) {
         const after = applyMoves(c.setupState, c.demoMoves)
         expect(
@@ -44,9 +49,10 @@ describe('7-Step Curriculum stage accuracy & pedagogical progression', () => {
     }
   })
 
-  it('Stage 1 (Daisy): builds a 4-petal Daisy from a non-Daisy cube without solving the White Cross', () => {
+  it('Stage 1 (The Daisy): parks all 4 White Cars around the Yellow House without solving the White Plus', () => {
     const stage1 = CURRICULUM_STAGES[0]
     for (const c of stage1.cases) {
+      expect(c.setupState[FACE_CENTER_INDEX.U]).toBe('Y')
       expect(countDaisyPetals(c.setupState), `${c.id} should start with < 4 petals`).toBeLessThan(4)
       const after = applyMoves(c.setupState, c.demoMoves)
       expect(countDaisyPetals(after), `${c.id} must finish with 4 White petals`).toBe(4)
@@ -54,25 +60,24 @@ describe('7-Step Curriculum stage accuracy & pedagogical progression', () => {
     }
   })
 
-  it('Stage 2 (White Cross): EVERY case starts from a real 4-petal Daisy (0 solved bottom cross edges), and default case builds the full White Cross!', () => {
+  it('Stage 2 (The White Plus): EVERY case starts from a real 4-petal Daisy and default builds the full White Plus', () => {
     const stage2 = CURRICULUM_STAGES[1]
     for (const c of stage2.cases) {
+      expect(c.setupState[FACE_CENTER_INDEX.U]).toBe('Y')
       expect(countDaisyPetals(c.setupState), `${c.id} must start from a full 4-petal Daisy`).toBe(4)
-      expect(countSolvedWhiteCrossEdges(c.setupState), `${c.id} must start with 0 White Cross edges solved`).toBe(0)
+      expect(countSolvedWhiteCrossEdges(c.setupState), `${c.id} must start with 0 White Plus edges`).toBe(0)
       expect(detectBeginnerStage(c.setupState).stage).toBe(2)
     }
 
-    // Default case 0 must complete the ENTIRE White Cross (all 4 petals) without solving the rest of the cube!
-    const fullCross = stage2.cases[0]
-    expect(fullCross.id).toBe('cross-full-4')
-    const afterFull = applyMoves(fullCross.setupState, fullCross.demoMoves)
+    const fullPlus = stage2.cases[0]
+    expect(fullPlus.id).toBe('plus-full-4')
+    const afterFull = applyMoves(fullPlus.setupState, fullPlus.demoMoves)
     expect(isWhiteCrossSolved(afterFull)).toBe(true)
     expect(isWhiteLayerSolved(afterFull)).toBe(false)
     expect(isSolved(afterFull)).toBe(false)
     expect(detectBeginnerStage(afterFull).stage).toBe(3)
 
-    // Single-petal cases drop exactly 1 petal from the Daisy to the White Cross
-    for (const singleId of ['cross-match-flip', 'cross-already-matched']) {
+    for (const singleId of ['plus-one-petal', 'plus-already-matched']) {
       const c = stage2.cases.find((x) => x.id === singleId)!
       const after = applyMoves(c.setupState, c.demoMoves)
       expect(countSolvedWhiteCrossEdges(after)).toBe(1)
@@ -80,95 +85,156 @@ describe('7-Step Curriculum stage accuracy & pedagogical progression', () => {
     }
   })
 
-  it('Stage 3 (White Corners): starts from solved White Cross only and finishes the White Layer only', () => {
+  it('Stage 3 (Find the Lost Dogs): holds White Plus on TOP (U=W) and solves White Layer only', () => {
     const stage3 = CURRICULUM_STAGES[2]
     for (const c of stage3.cases) {
-      expect(isWhiteCrossSolved(c.setupState), `${c.id} must start with solved White Cross`).toBe(true)
-      expect(isWhiteLayerSolved(c.setupState)).toBe(false)
+      expect(c.setupState[FACE_CENTER_INDEX.U], `${c.id} must hold White Plus on TOP!`).toBe('W')
+      expect(isWhiteCrossSolved(c.setupState), `${c.id} must start with solved White Plus`).toBe(true)
+      expect(isWhiteLayerSolved(c.setupState), `${c.id} must not start solved`).toBe(false)
       const after = applyMoves(c.setupState, c.demoMoves)
-      expect(isWhiteLayerSolved(after), `${c.id} must finish the White bottom layer`).toBe(true)
+      expect(isWhiteLayerSolved(after), `${c.id} must finish the White Layer`).toBe(true)
       expect(isMiddleLayerSolved(after), `${c.id} must NOT already have middle layer solved`).toBe(false)
     }
+
+    // Verify exact Lost Dog orientations
+    const dogRight = stage3.cases.find((c) => c.id === 'dog-right')!
+    expect(dogRight.setupState[26]).toBe(dogRight.setupState[22]) // tail matches Front farmer
+    expect(dogRight.setupState[15]).toBe('W') // White nose points RIGHT
+
+    const dogLeft = stage3.cases.find((c) => c.id === 'dog-left')!
+    expect(dogLeft.setupState[24]).toBe(dogLeft.setupState[22]) // tail matches Front farmer
+    expect(dogLeft.setupState[44]).toBe('W') // White nose points LEFT
+
+    const dogBottom = stage3.cases.find((c) => c.id === 'dog-bottom')!
+    expect(dogBottom.setupState[29]).toBe('W') // White facing straight DOWN on bottom!
   })
 
-  it('Stage 4 (Middle Layer Edges): starts from solved White Layer only and finishes Bottom 2 Layers only', () => {
+  it('Stage 4 (ABC\'s): holds Yellow in FRONT & White in BACK, forms big T on top, and solves middle edge cleanly', () => {
     const stage4 = CURRICULUM_STAGES[3]
-    for (const c of stage4.cases) {
-      expect(isWhiteLayerSolved(c.setupState), `${c.id} must start with solved White Layer`).toBe(true)
-      expect(isMiddleLayerSolved(c.setupState)).toBe(false)
-      const after = applyMoves(c.setupState, c.demoMoves)
-      expect(isMiddleLayerSolved(after), `${c.id} must finish the Middle Layer`).toBe(true)
-      expect(isYellowCrossSolved(after), `${c.id} must NOT already have Yellow Cross solved`).toBe(false)
+    const abcLeft = stage4.cases.find((c) => c.id === 'abc-left')!
+    const abcRight = stage4.cases.find((c) => c.id === 'abc-right')!
+    const abcStuck = stage4.cases.find((c) => c.id === 'abc-stuck')!
+
+    for (const c of [abcLeft, abcRight, abcStuck]) {
+      expect(c.setupState[FACE_CENTER_INDEX.F], `${c.id} must hold Yellow in FRONT!`).toBe('Y')
+      expect(c.setupState[FACE_CENTER_INDEX.B], `${c.id} must hold solved White in BACK!`).toBe('W')
+      expect(isWhiteLayerSolved(c.setupState)).toBe(true)
     }
+
+    // LEFT T-check: U[7] === U[4] (big T on top), F[1] === L[4] (Keyword LEFT!)
+    expect(abcLeft.setupState[7]).toBe(abcLeft.setupState[4])
+    expect(abcLeft.setupState[19]).toBe(abcLeft.setupState[40])
+    const afterLeft = applyMoves(abcLeft.setupState, abcLeft.demoMoves)
+    expect(isMiddleLayerSolved(afterLeft)).toBe(true)
+    expect(isYellowCrossSolved(afterLeft)).toBe(false)
+
+    // RIGHT T-check: U[7] === U[4] (big T on top), F[1] === R[4] (Keyword RIGHT!)
+    expect(abcRight.setupState[7]).toBe(abcRight.setupState[4])
+    expect(abcRight.setupState[19]).toBe(abcRight.setupState[13])
+    const afterRight = applyMoves(abcRight.setupState, abcRight.demoMoves)
+    expect(isMiddleLayerSolved(afterRight)).toBe(true)
+    expect(isYellowCrossSolved(afterRight)).toBe(false)
+
+    // Stuck case: ALL 4 Yellow-front edges start containing Yellow (middle edges swapped),
+    // and running ABC's LEFT pops a non-Yellow middle edge cleanly out onto the front while keeping White solved!
+    const frontEdgePairs: [number, number][] = [[7, 19], [12, 23], [28, 25], [41, 21]]
+    expect(isMiddleLayerSolved(abcStuck.setupState)).toBe(false)
+    for (const [a, b] of frontEdgePairs) {
+      expect(abcStuck.setupState[a] === 'Y' || abcStuck.setupState[b] === 'Y').toBe(true)
+    }
+    const afterStuck = applyMoves(abcStuck.setupState, abcStuck.demoMoves)
+    expect(isWhiteLayerSolved(afterStuck)).toBe(true)
+    expect(frontEdgePairs.some(([a, b]) => afterStuck[a] !== 'Y' && afterStuck[b] !== 'Y')).toBe(true)
   })
 
-  it('Stage 5 (Yellow Cross): matches exact Bar, 9 o\'clock L-Shape, and Dot on a real F2L cube and builds Yellow Cross only', () => {
+  it('Stage 5 (Furry Yellow Plus): matches exact Boomerang (9 o\'clock), Horizontal Bar, and Dot under FUR-URF', () => {
     const stage5 = CURRICULUM_STAGES[4]
-    const bar = stage5.cases.find((c) => c.id === 'yc-bar')!
-    const lshape = stage5.cases.find((c) => c.id === 'yc-lshape')!
-    const dot = stage5.cases.find((c) => c.id === 'yc-dot')!
+    const boom = stage5.cases.find((c) => c.id === 'yp-boomerang')!
+    const bar = stage5.cases.find((c) => c.id === 'yp-bar')!
+    const dot = stage5.cases.find((c) => c.id === 'yp-dot')!
 
     for (const c of stage5.cases) {
+      expect(c.setupState[FACE_CENTER_INDEX.U]).toBe('Y')
       expect(isMiddleLayerSolved(c.setupState)).toBe(true)
       expect(isYellowCrossSolved(c.setupState)).toBe(false)
     }
 
-    // Horizontal Bar
+    // 9 o'clock Boomerang (U[1] & U[3])
+    expect(boom.setupState[1]).toBe('Y')
+    expect(boom.setupState[3]).toBe('Y')
+    expect(boom.setupState[5]).not.toBe('Y')
+    expect(boom.setupState[7]).not.toBe('Y')
+    expect(isYellowCrossSolved(applyMoves(boom.setupState, boom.demoMoves))).toBe(true)
+
+    // Horizontal Bar (U[3] & U[5])
     expect(bar.setupState[3]).toBe('Y')
     expect(bar.setupState[5]).toBe('Y')
     expect(bar.setupState[1]).not.toBe('Y')
     expect(bar.setupState[7]).not.toBe('Y')
     expect(isYellowCrossSolved(applyMoves(bar.setupState, bar.demoMoves))).toBe(true)
 
-    // L-Shape at 9 o'clock
-    expect(lshape.setupState[1]).toBe('Y')
-    expect(lshape.setupState[3]).toBe('Y')
-    expect(lshape.setupState[5]).not.toBe('Y')
-    expect(lshape.setupState[7]).not.toBe('Y')
-    expect(isYellowCrossSolved(applyMoves(lshape.setupState, lshape.demoMoves))).toBe(true)
-
-    // Dot
+    // Dot (0 yellow edges)
     expect([dot.setupState[1], dot.setupState[3], dot.setupState[5], dot.setupState[7]].filter((c) => c === 'Y')).toHaveLength(0)
     expect(isYellowCrossSolved(applyMoves(dot.setupState, dot.demoMoves))).toBe(true)
   })
 
-  it('Stage 6 (Yellow Edges): matches exact Adjacent and Opposite cases and aligns Yellow Edges without solving corners', () => {
+  it('Stage 6 (The Yellow Fish): matches 1-corner Fish (nose U[6]), 0-corner, and 2-corner cases and solves solid Yellow Top only', () => {
     const stage6 = CURRICULUM_STAGES[5]
-    const adj = stage6.cases.find((c) => c.id === 'ye-adj')!
-    const opp = stage6.cases.find((c) => c.id === 'ye-opp')!
+    const fish1 = stage6.cases.find((c) => c.id === 'fish-1x')!
+    const fish0 = stage6.cases.find((c) => c.id === 'fish-zero')!
+    const fish2 = stage6.cases.find((c) => c.id === 'fish-two')!
 
-    expect(adj.setupState[46]).toBe(adj.setupState[49])
-    expect(adj.setupState[10]).toBe(adj.setupState[13])
-    expect(adj.setupState[19]).not.toBe(adj.setupState[22])
-    const afterAdj = applyMoves(adj.setupState, adj.demoMoves)
-    expect(isYellowEdgesSolved(afterAdj)).toBe(true)
-    expect(isSolved(afterAdj)).toBe(false)
+    const countTopYCorners = (s: readonly string[]) => [s[0], s[2], s[6], s[8]].filter((c) => c === 'Y').length
 
-    expect(opp.setupState[19]).toBe(opp.setupState[22])
-    expect(opp.setupState[46]).toBe(opp.setupState[49])
-    expect(opp.setupState[10]).not.toBe(opp.setupState[13])
-    const afterOpp = applyMoves(opp.setupState, opp.demoMoves)
-    expect(isYellowEdgesSolved(afterOpp)).toBe(true)
-    expect(isSolved(afterOpp)).toBe(false)
+    expect(countTopYCorners(fish1.setupState)).toBe(1)
+    expect(fish1.setupState[6]).toBe('Y') // Fish nose pointing Bottom-Left!
+    expect(countTopYCorners(fish0.setupState)).toBe(0)
+    expect(countTopYCorners(fish2.setupState)).toBe(2)
+
+    for (const c of stage6.cases) {
+      expect(isYellowCrossSolved(c.setupState)).toBe(true)
+      expect(isYellowTopSolved(c.setupState)).toBe(false)
+      const after = applyMoves(c.setupState, c.demoMoves)
+      expect(isYellowTopSolved(after), `${c.id} must solve the entire Yellow top face`).toBe(true)
+      expect(isSolved(after)).toBe(false)
+    }
   })
 
-  it('Stage 7 (Yellow Corners): Part A positions corners (still twisted), Part B Grand Finale solves the entire cube!', () => {
+  it('Stage 7 (Thumbs Up Corners): matches 1-pair-in-BACK and 0-pairs cases and finishes all 4 headlights without solving edges', () => {
     const stage7 = CURRICULUM_STAGES[6]
-    const partA = stage7.cases.find((c) => c.id === 'yc-one-good')!
-    const partB = stage7.cases.find((c) => c.id === 'yc-twist-finale')!
+    const one = stage7.cases.find((c) => c.id === 'thumbs-one')!
+    const none = stage7.cases.find((c) => c.id === 'thumbs-none')!
 
-    const afterA = applyMoves(partA.setupState, partA.demoMoves)
-    expect(isYellowEdgesSolved(afterA)).toBe(true)
-    expect(isSolved(afterA)).toBe(false)
+    expect(one.setupState[45]).toBe(one.setupState[47]) // Headlights in BACK!
+    expect(one.setupState[18]).not.toBe(one.setupState[20])
 
-    expect(isSolved(partB.setupState)).toBe(false)
-    const afterB = applyMoves(partB.setupState, partB.demoMoves)
-    expect(isSolved(afterB)).toBe(true)
+    expect(none.setupState[45]).not.toBe(none.setupState[47])
+    expect(none.setupState[18]).not.toBe(none.setupState[20])
+    expect(none.setupState[9]).not.toBe(none.setupState[11])
+    expect(none.setupState[36]).not.toBe(none.setupState[38])
+
+    for (const c of stage7.cases) {
+      expect(isYellowTopSolved(c.setupState)).toBe(true)
+      expect(areTopCornersHeadlights(c.setupState)).toBe(false)
+      const after = applyMoves(c.setupState, c.demoMoves)
+      expect(areTopCornersHeadlights(after), `${c.id} must match all 4 corner pairs`).toBe(true)
+      expect(isSolved(after)).toBe(false)
+    }
   })
 
-  it('stageMask keeps exact piece-count visibility invariant across arbitrary moves and flips', () => {
+  it('Stage 8 (Final Move "Finish Him!"): EVERY case starts unsolved with headlights and finishes 100% SOLVED!', () => {
+    const stage8 = CURRICULUM_STAGES[7]
+    for (const c of stage8.cases) {
+      expect(areTopCornersHeadlights(c.setupState)).toBe(true)
+      expect(isSolved(c.setupState)).toBe(false)
+      const after = applyMoves(c.setupState, c.demoMoves)
+      expect(isSolved(after), `${c.id} must solve the entire cube!`).toBe(true)
+    }
+  })
+
+  it('stageMask keeps exact piece-count visibility invariant across arbitrary moves, slices and flips', () => {
     const base = CURRICULUM_STAGES[1].cases[0].setupState
-    const turned = applyMoves(base, parseMoveSequence('R U F2 y z2'))
+    const turned = applyMoves(base, parseMoveSequence("R U E' M F2 y z2"))
 
     const countVisible = (mask: boolean[]) => mask.filter(Boolean).length
 
@@ -180,5 +246,6 @@ describe('7-Step Curriculum stage accuracy & pedagogical progression', () => {
     expect(countVisible(getVisibleFaceletsForStage(base, 5))).toBe(38)
     expect(countVisible(getVisibleFaceletsForStage(base, 6))).toBe(42)
     expect(countVisible(getVisibleFaceletsForStage(base, 7))).toBe(54)
+    expect(countVisible(getVisibleFaceletsForStage(base, 8))).toBe(54)
   })
 })
