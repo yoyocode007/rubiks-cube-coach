@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest'
+import {
+  detectBeginnerStage,
+  generatePracticeCubeForStage,
+  solveBeginnerMethod,
+} from '../beginnerSolver'
+import {
+  applyMoves,
+  createRng,
+  createScrambledCube,
+  createSolvedCube,
+  isSolved,
+  parseMoveSequence,
+  statesEqual,
+} from '../cubeModel'
+import type { BeginnerStageId, CubeState, Move } from '../types'
+
+function assertPlanSolvesCleanly(initial: CubeState): void {
+  const plan = solveBeginnerMethod(initial)
+  let cur = initial
+  let lastStage = 0
+
+  for (const step of plan.steps) {
+    expect(statesEqual(cur, step.beforeState)).toBe(true)
+    expect(step.stage).toBeGreaterThanOrEqual(lastStage)
+    lastStage = step.stage
+    cur = applyMoves(cur, step.moves)
+    expect(statesEqual(cur, step.afterState)).toBe(true)
+  }
+
+  expect(isSolved(cur)).toBe(true)
+  expect(statesEqual(cur, plan.finalState)).toBe(true)
+}
+
+describe('Deterministic 7-Step Beginner Method Solver', () => {
+  it('achieves 100% solve success across 1,500 random legal scrambles without looping', () => {
+    const rng = createRng(20261223)
+    const TOTAL = 1500
+    let maxMoves = 0
+    let totalMovesSum = 0
+
+    for (let i = 0; i < TOTAL; i++) {
+      const scrambleLen = 20 + (i % 15)
+      const { state } = createScrambledCube(scrambleLen, rng)
+      const plan = solveBeginnerMethod(state)
+
+      expect(plan.alreadySolved).toBe(false)
+      expect(isSolved(plan.finalState)).toBe(true)
+
+      // Independently replay every move from the initial state to prove zero hallucination
+      const allMoves = plan.steps.flatMap((s) => s.moves)
+      expect(allMoves.length).toBe(plan.totalMoves)
+      expect(isSolved(applyMoves(state, allMoves))).toBe(true)
+
+      // Verify monotonic stage progression and step snapshots on sampled runs
+      if (i % 10 === 0) {
+        assertPlanSolvesCleanly(state)
+      }
+
+      if (plan.totalMoves > maxMoves) maxMoves = plan.totalMoves
+      totalMovesSum += plan.totalMoves
+    }
+
+    const avgMoves = totalMovesSum / TOTAL
+    // Sanity bounds: beginner's method averages ~95-145 moves, never loops
+    expect(avgMoves).toBeGreaterThan(30)
+    expect(avgMoves).toBeLessThan(220)
+    expect(maxMoves).toBeLessThan(320)
+  }, 30000)
+
+  it('handles already solved cube cleanly', () => {
+    const solved = createSolvedCube()
+    const plan = solveBeginnerMethod(solved)
+    expect(plan.alreadySolved).toBe(true)
+    expect(plan.detectedStage).toBe(8)
+    expect(plan.steps).toHaveLength(0)
+    expect(plan.totalMoves).toBe(0)
+  })
+
+  it('solves classic tricky patterns: Superflip, Checkerboard, single moves, and arbitrary starting rotations', () => {
+    const solved = createSolvedCube()
+
+    // Classic 20-move Superflip (all 12 edges flipped in place)
+    const superflip = applyMoves(
+      solved,
+      parseMoveSequence("U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2"),
+    )
+    assertPlanSolvesCleanly(superflip)
+
+    // Checkerboard
+    const checkerboard = applyMoves(solved, parseMoveSequence('R2 L2 U2 D2 F2 B2'))
+    assertPlanSolvesCleanly(checkerboard)
+
+    // 1-move away from solved
+    for (const m of ['R', "R'", 'U', "U'", 'F', "F'", 'D', "D'", 'L', "L'", 'B', "B'"] as Move[]) {
+      assertPlanSolvesCleanly(applyMoves(solved, [m]))
+    }
+
+    // Starting with non-standard center orientation (e.g., White on top, Green on top, Red on top)
+    const { state: scrambled } = createScrambledCube(24, createRng(555))
+    const rotations: Move[][] = [['x'], ["x'"], ['z'], ["z'"], ['z2'], ['x', 'y'], ['z', 'y2']]
+    for (const rot of rotations) {
+      const rotated = applyMoves(scrambled, rot)
+      const plan = solveBeginnerMethod(rotated)
+      expect(plan.steps[0].stage).toBe(0) // Guides kid to put Yellow on top first!
+      assertPlanSolvesCleanly(rotated)
+    }
+  })
+
+  it('detects every stage 1..7 accurately and generates valid stage-targeted practice cubes', () => {
+    const stages: BeginnerStageId[] = [1, 2, 3, 4, 5, 6, 7]
+    for (const stage of stages) {
+      const practiceCube = generatePracticeCubeForStage(stage, 1000 + stage * 13)
+      const detected = detectBeginnerStage(practiceCube)
+      expect(detected.stage).toBe(stage)
+
+      const plan = solveBeginnerMethod(practiceCube)
+      expect(plan.detectedStage).toBe(stage)
+      // Should start coaching at the detected stage (never regress to earlier solved stages!)
+      expect(plan.steps[0].stage).toBe(stage)
+      assertPlanSolvesCleanly(practiceCube)
+    }
+  })
+
+  it('detects mid-Stage-2 cube (2 cross edges done, 2 petals on Daisy) without undoing completed cross edges', () => {
+    const solved = createSolvedCube()
+    // Flip 2 white edges back up to Daisy via F2 and R2, then rotate U
+    const halfCross = applyMoves(solved, parseMoveSequence('F2 R2 U'))
+    const detected = detectBeginnerStage(halfCross)
+    expect(detected.stage).toBe(2)
+
+    const plan = solveBeginnerMethod(halfCross)
+    expect(plan.steps[0].stage).toBe(2)
+    assertPlanSolvesCleanly(halfCross)
+  })
+})
