@@ -46,14 +46,25 @@ function TopGrid({ cells, edgeMarkers }: { cells: string[]; edgeMarkers?: { top?
 
 export const MiniCaseDiagram: React.FC<Props> = ({ kind }) => {
   switch (kind) {
+    case 'daisy-full':
+      return <TopGrid cells={[C.N, C.W, C.N, C.W, C.Y, C.W, C.N, C.W, C.N]} />
     case 'daisy-middle':
       return <TopGrid cells={[C.N, C.W, C.N, C.W, C.Y, C.N, C.N, C.W, C.N]} edgeMarkers={{ right: C.W }} />
     case 'daisy-bottom':
       return <TopGrid cells={[C.N, C.W, C.N, C.W, C.Y, C.W, C.N, C.N, C.N]} edgeMarkers={{ bottom: C.W }} />
     case 'daisy-flipped':
       return <TopGrid cells={[C.N, C.W, C.N, C.W, C.Y, C.W, C.N, C.G, C.N]} edgeMarkers={{ bottom: C.W }} />
+    case 'cross-full':
+      return (
+        <TopGrid
+          cells={[C.N, C.W, C.N, C.W, C.Y, C.W, C.N, C.W, C.N]}
+          edgeMarkers={{ top: C.B, right: C.O, bottom: C.G, left: C.R }}
+        />
+      )
     case 'cross-match':
-      return <TopGrid cells={[C.N, C.N, C.N, C.N, C.Y, C.N, C.N, C.W, C.N]} edgeMarkers={{ bottom: C.G }} />
+      return <TopGrid cells={[C.N, C.W, C.N, C.W, C.Y, C.W, C.N, C.W, C.N]} edgeMarkers={{ left: C.G }} />
+    case 'cross-ready':
+      return <TopGrid cells={[C.N, C.W, C.N, C.W, C.Y, C.W, C.N, C.W, C.N]} edgeMarkers={{ bottom: C.G }} />
     case 'corner-right':
       return <TopGrid cells={[C.N, C.N, C.N, C.N, C.Y, C.N, C.N, C.N, C.G]} edgeMarkers={{ right: C.W, bottom: C.O }} />
     case 'corner-left':

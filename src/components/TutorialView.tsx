@@ -3,6 +3,7 @@ import {
   Award,
   CheckCircle2,
   Eye,
+  Focus,
   Lightbulb,
   RefreshCw,
   Sparkles,
@@ -10,7 +11,7 @@ import {
   Target,
 } from 'lucide-react'
 import { generatePracticeCubeForStage, solveBeginnerMethod } from '../cube/beginnerSolver'
-import { applyMove, applyMoves } from '../cube/cubeModel'
+import { applyMoves } from '../cube/cubeModel'
 import type { BeginnerStageId, CoachingStep, CubeState, Move } from '../cube/types'
 import { CURRICULUM_STAGES, getStageLesson } from '../data/curriculum'
 import type { PlaybackSpeed, UserProgress } from '../utils/storage'
@@ -44,6 +45,8 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   const lesson = useMemo(() => getStageLesson(stageId), [stageId])
   const [tab, setTab] = useState<LessonTab>('learn')
   const [selectedCaseIdx, setSelectedCaseIdx] = useState(0)
+  // Stage focus mask ON by default for steps 1-6 so future-step pieces are muted gray
+  const [focusColors, setFocusColors] = useState(true)
 
   // Practice mode state
   const [practiceSeed, setPracticeSeed] = useState<number>(() => Date.now() % 100000)
@@ -56,7 +59,6 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   const [activeMove, setActiveMove] = useState<Move | null>(null)
   const [animationNonce, setAnimationNonce] = useState(0)
   const [isAutoPlaying, setIsAutoPlaying] = useState(false)
-  const [isReversing, setIsReversing] = useState(false)
 
   const practiceData = useMemo(() => {
     const startCube = generatePracticeCubeForStage(stageId, practiceSeed)
@@ -79,15 +81,29 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   }, [tab, activeCase, activePracticeStep])
 
   const highlightCubies: string[] | undefined = useMemo(() => {
-    if (tab === 'learn') return activeCase.highlightCubies
+    if (tab === 'learn') {
+      if (activeCase.moveHighlights && activeCase.moveHighlights[moveIndex]) {
+        return activeCase.moveHighlights[moveIndex]
+      }
+      return activeCase.highlightCubies
+    }
     return activePracticeStep?.highlightCubies
-  }, [tab, activeCase, activePracticeStep])
+  }, [tab, activeCase, activePracticeStep, moveIndex])
+
+  const currentMoveNote: string | undefined = useMemo(() => {
+    if (tab === 'learn') {
+      return activeCase.moveNotes?.[moveIndex]
+    }
+    return activePracticeStep?.title
+  }, [tab, activeCase, activePracticeStep, moveIndex])
 
   const displayedState: CubeState = useMemo(() => {
     return applyMoves(baseState, activeMoves.slice(0, moveIndex))
   }, [baseState, activeMoves, moveIndex])
 
-  // Select case card cleanly
+  const hasMorePracticeChunks =
+    tab === 'practice' && practiceStepIdx < practiceData.stageSteps.length - 1
+
   const handleSelectCase = (idx: number) => {
     setSelectedCaseIdx(idx)
     setMoveIndex(0)
@@ -117,28 +133,52 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
     setJustCelebrated(false)
   }
 
+  const handlePracticeNextChunk = useCallback(() => {
+    if (practiceStepIdx < practiceData.stageSteps.length - 1) {
+      setPracticeStepIdx((i) => i + 1)
+      setMoveIndex(0)
+      setActiveMove(null)
+      setIsAutoPlaying(false)
+    }
+  }, [practiceStepIdx, practiceData.stageSteps.length])
+
+  const handlePracticePrevChunk = useCallback(() => {
+    if (practiceStepIdx > 0) {
+      setPracticeStepIdx((i) => i - 1)
+      setMoveIndex(0)
+      setActiveMove(null)
+      setIsAutoPlaying(false)
+    }
+  }, [practiceStepIdx])
+
   const playNextMove = useCallback(() => {
     if (activeMove !== null) return
     if (moveIndex >= activeMoves.length) {
-      setIsAutoPlaying(false)
+      if (hasMorePracticeChunks) {
+        handlePracticeNextChunk()
+      } else {
+        setIsAutoPlaying(false)
+      }
       return
     }
-    setIsReversing(false)
     setActiveMove(activeMoves[moveIndex])
     setAnimationNonce((n) => n + 1)
-  }, [activeMove, moveIndex, activeMoves])
+  }, [activeMove, moveIndex, activeMoves, hasMorePracticeChunks, handlePracticeNextChunk])
 
   const handleBack = () => {
-    if (activeMove !== null || moveIndex <= 0) return
+    if (activeMove !== null) return
     setIsAutoPlaying(false)
-    setMoveIndex((i) => Math.max(0, i - 1))
+    if (moveIndex > 0) {
+      setMoveIndex((i) => Math.max(0, i - 1))
+    } else if (tab === 'practice' && practiceStepIdx > 0) {
+      handlePracticePrevChunk()
+    }
   }
 
   const handleReplayMove = () => {
     if (activeMove !== null || activeMoves.length === 0) return
     setIsAutoPlaying(false)
     if (moveIndex < activeMoves.length) {
-      setIsReversing(false)
       setActiveMove(activeMoves[moveIndex])
       setAnimationNonce((n) => n + 1)
     }
@@ -164,34 +204,29 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   const handleAnimComplete = useCallback(() => {
     if (!activeMove) return
     setActiveMove(null)
-    if (!isReversing) {
-      setMoveIndex((prev) => {
-        const next = Math.min(activeMoves.length, prev + 1)
-        if (next === activeMoves.length) {
-          setIsAutoPlaying(false)
-          if (tab === 'learn') {
-            onMarkStageLearned(stageId)
-          }
+    setMoveIndex((prev) => {
+      const next = Math.min(activeMoves.length, prev + 1)
+      if (next === activeMoves.length) {
+        setIsAutoPlaying(false)
+        if (tab === 'learn') {
+          onMarkStageLearned(stageId)
         }
-        return next
-      })
-    }
-  }, [activeMove, isReversing, activeMoves.length, tab, onMarkStageLearned, stageId])
+      }
+      return next
+    })
+  }, [activeMove, activeMoves.length, tab, onMarkStageLearned, stageId])
 
   // Drive AutoPlay timer cleanly
   useEffect(() => {
     if (!isAutoPlaying || activeMove !== null || moveIndex >= activeMoves.length) return
-    const pauseMs = speed === 'slow' ? 520 : 280
+    const pauseMs = speed === 'slow' ? 540 : 290
     const timer = window.setTimeout(() => {
       playNextMove()
     }, pauseMs)
     return () => window.clearTimeout(timer)
   }, [isAutoPlaying, activeMove, moveIndex, activeMoves.length, speed, playNextMove])
 
-  // Compute state shown BEFORE animation starts (Three.js animates from `displayedState` by `activeMove`)
-  const cubeVisualState = displayedState
   const previewMove = !activeMove && moveIndex < activeMoves.length ? activeMoves[moveIndex] : null
-
   const isStageLearned = progress.completedStages.includes(stageId)
   const isStagePracticed = progress.practicedStages.includes(stageId)
 
@@ -201,27 +236,11 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
     setJustCelebrated(true)
   }
 
-  // Handle stepping between coaching chunks in Practice Mode
-  const handlePracticeNextChunk = () => {
-    if (practiceStepIdx < practiceData.stageSteps.length - 1) {
-      setPracticeStepIdx((i) => i + 1)
-      setMoveIndex(0)
-      setActiveMove(null)
-      setIsAutoPlaying(false)
-    }
-  }
-
-  const handlePracticePrevChunk = () => {
-    if (practiceStepIdx > 0) {
-      setPracticeStepIdx((i) => i - 1)
-      setMoveIndex(0)
-      setActiveMove(null)
-      setIsAutoPlaying(false)
-    }
-  }
-
-  // Unused helper reference guard
-  void applyMove
+  const atEndOfSequence = moveIndex >= activeMoves.length
+  const practiceNextLabel =
+    atEndOfSequence && hasMorePracticeChunks
+      ? `Next Sub-step (${practiceStepIdx + 2}/${practiceData.stageSteps.length})`
+      : undefined
 
   return (
     <div className="tutorial-wrapper">
@@ -263,25 +282,43 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
               <Target size={16} />
               <span>{lesson.holdCue}</span>
             </span>
-            {tab === 'learn' && activeCase.algorithmLabel && (
-              <span className="alg-tag">{activeCase.algorithmLabel}</span>
-            )}
+
+            <div className="pane-cube-badges">
+              {tab === 'learn' && stageId < 7 && (
+                <button
+                  type="button"
+                  id="btn-toggle-focus-mask"
+                  className={`focus-toggle-btn ${focusColors ? 'focus-toggle-on' : ''}`}
+                  onClick={() => setFocusColors((f) => !f)}
+                  aria-pressed={focusColors}
+                  title="Gray out later-step stickers so you can focus only on this step"
+                >
+                  <Focus size={15} />
+                  <span>{focusColors ? 'Focus Mode ON' : 'All Colors'}</span>
+                </button>
+              )}
+              {tab === 'learn' && activeCase.algorithmLabel && (
+                <span className="alg-tag">{activeCase.algorithmLabel}</span>
+              )}
+            </div>
           </div>
 
           <div className="cube-viewport">
             <RubiksCube3D
-              state={cubeVisualState}
+              state={displayedState}
               activeMove={activeMove}
               animationNonce={animationNonce}
               previewMove={tab === 'learn' || practiceHintShown ? previewMove : null}
               speed={speed}
               highlightCubies={tab === 'learn' || practiceHintShown ? highlightCubies : undefined}
+              stageMask={tab === 'learn' && focusColors ? stageId : null}
+              showPeekBottom={lesson.showPeekBottom}
               onAnimationComplete={handleAnimComplete}
               ariaLabel={`3D Rubik's Cube for ${lesson.title}`}
             />
           </div>
 
-          {(tab === 'learn' || practiceHintShown) ? (
+          {tab === 'learn' || practiceHintShown ? (
             <MoveControlsBar
               moves={activeMoves}
               moveIndex={moveIndex}
@@ -289,12 +326,20 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
               isAutoPlaying={isAutoPlaying}
               speed={speed}
               showNotation={showNotation}
+              currentMoveNote={currentMoveNote}
               onNext={playNextMove}
               onBack={handleBack}
               onReplayMove={handleReplayMove}
               onReplayAll={handleReplayAll}
               onToggleAutoPlay={handleToggleAutoPlay}
               onSpeedChange={onSpeedChange}
+              canGoBackOverride={
+                activeMove === null && (moveIndex > 0 || (tab === 'practice' && practiceStepIdx > 0))
+              }
+              canGoNextOverride={
+                activeMove === null && (!atEndOfSequence || hasMorePracticeChunks)
+              }
+              nextLabel={practiceNextLabel}
             />
           ) : (
             <div className="practice-blind-box">

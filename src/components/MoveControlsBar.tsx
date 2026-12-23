@@ -12,6 +12,8 @@ interface MoveControlsBarProps {
   isAutoPlaying: boolean
   speed: PlaybackSpeed
   showNotation: boolean
+  /** Optional plain-English explanation of WHY to do the current move */
+  currentMoveNote?: string
   onNext: () => void
   onBack: () => void
   onReplayMove: () => void
@@ -30,6 +32,7 @@ export const MoveControlsBar: React.FC<MoveControlsBarProps> = ({
   isAutoPlaying,
   speed,
   showNotation,
+  currentMoveNote,
   onNext,
   onBack,
   onReplayMove,
@@ -64,6 +67,7 @@ export const MoveControlsBar: React.FC<MoveControlsBarProps> = ({
                 {currentInfo.isWholeCube ? ' · Rotate Whole Cube' : ''}
               </span>
               <strong className="move-cue-title">{currentInfo.kidCue}</strong>
+              {currentMoveNote && <span className="move-cue-note">{currentMoveNote}</span>}
             </div>
             {showNotation && (
               <span className="notation-chip" title="Standard cube notation">

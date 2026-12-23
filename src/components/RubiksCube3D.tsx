@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { RotateCcw } from 'lucide-react'
+import { Eye, RotateCcw } from 'lucide-react'
 import { FACELET_GEOMETRY, MOVE_INFO } from '../cube/cubeModel'
-import { COLOR_INFO, type Color, type CubeState, type Move } from '../cube/types'
+import { getVisibleFaceletsForStage } from '../cube/stageMask'
+import { COLOR_INFO, type BeginnerStageId, type Color, type CubeState, type Move } from '../cube/types'
 import type { PlaybackSpeed } from '../utils/storage'
 
 export interface RubiksCube3DProps {
@@ -16,6 +17,10 @@ export interface RubiksCube3DProps {
   speed?: PlaybackSpeed
   /** Cubie coordinate keys ("x,y,z") to highlight brightly */
   highlightCubies?: string[]
+  /** Optional Beginner stage focus mask (grays out future-step pieces so kids focus on the current step!) */
+  stageMask?: BeginnerStageId | null
+  /** Show a 1-tap "Peek Bottom" button to view the bottom White Cross / White Layer */
+  showPeekBottom?: boolean
   /** Called right when the activeMove animation finishes */
   onAnimationComplete?: () => void
   /** Optional compact mode for smaller cards */
@@ -33,8 +38,10 @@ const STICKER_HEX: Record<Color, number> = {
   O: 0xf97316,
 }
 
+const MASKED_STICKER_HEX = 0x94a3b8
 const DEFAULT_AZIMUTH = 0.56 // ~32 deg right of front
 const DEFAULT_ELEVATION = 0.44 // ~25 deg above front
+const PEEK_BOTTOM_ELEVATION = -0.82 // ~47 deg below front (clear view of bottom White Cross!)
 const CAMERA_RADIUS = 8.1
 
 function createRoundedSquareShape(size: number, radius: number): THREE.Shape {
@@ -232,6 +239,8 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
   previewMove = null,
   speed = 'normal',
   highlightCubies,
+  stageMask = null,
+  showPeekBottom = false,
   onAnimationComplete,
   compact = false,
   ariaLabel = 'Interactive 3D Rubik\'s Cube',
@@ -239,6 +248,7 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [webglFailed, setWebglFailed] = useState(false)
   const [orbitMoved, setOrbitMoved] = useState(false)
+  const [peekingBottom, setPeekingBottom] = useState(false)
 
   // Stable refs for Three.js scene objects
   const cubiesRef = useRef<CubieEntry[]>([])
@@ -275,17 +285,31 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
     cubiesInPivot: [],
   })
 
-  const applyVisualsToEntries = (entries: CubieEntry[], cubeState: CubeState, hl?: string[]) => {
+  const applyVisualsToEntries = (
+    entries: CubieEntry[],
+    cubeState: CubeState,
+    hl?: string[],
+    maskStage?: BeginnerStageId | null,
+  ) => {
     const hlSet = hl && hl.length > 0 ? new Set(hl) : null
+    const visibleMask = maskStage ? getVisibleFaceletsForStage(cubeState, maskStage) : null
+
     for (const entry of entries) {
       const isHighlighted = hlSet ? hlSet.has(entry.key) : false
-      const dimFactor = hlSet && !isHighlighted ? 0.62 : 1.0
+      const dimFactor = hlSet && !isHighlighted ? 0.72 : 1.0
 
       entry.bodyMat.color.setHex(isHighlighted ? 0x1e293b : 0x111827)
       entry.bodyMat.emissive.setHex(isHighlighted ? 0xf59e0b : 0x000000)
       entry.bodyMat.emissiveIntensity = isHighlighted ? 0.28 : 0
 
       for (const st of entry.stickers) {
+        const isVisible = visibleMask ? visibleMask[st.faceletIndex] : true
+        if (!isVisible) {
+          st.mat.color.setHex(MASKED_STICKER_HEX)
+          st.mat.emissive.setHex(0x000000)
+          st.mat.emissiveIntensity = 0
+          continue
+        }
         const col = cubeState[st.faceletIndex]
         const baseColor = new THREE.Color(STICKER_HEX[col])
         if (dimFactor < 1) {
@@ -417,7 +441,7 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
       }
     }
     cubiesRef.current = entries
-    applyVisualsToEntries(entries, state, highlightCubies)
+    applyVisualsToEntries(entries, state, highlightCubies, stageMask)
 
     // ResizeObserver for crisp responsive landscape <-> portrait rotation on iPad
     const ro = new ResizeObserver((obsEntries) => {
@@ -502,10 +526,10 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Sync sticker colors & highlights whenever state or highlights change
+  // Sync sticker colors, focus mask & highlights whenever state, highlights, or stageMask change
   useEffect(() => {
-    applyVisualsToEntries(cubiesRef.current, state, highlightCubies)
-  }, [state, highlightCubies])
+    applyVisualsToEntries(cubiesRef.current, state, highlightCubies, stageMask)
+  }, [state, highlightCubies, stageMask])
 
   // Trigger layer turn animation when activeMove / animationNonce updates
   useEffect(() => {
@@ -570,6 +594,7 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
 
     orb.targetAzimuth -= dx * 0.011
     orb.targetElevation = Math.max(-1.15, Math.min(1.22, orb.targetElevation + dy * 0.011))
+    setPeekingBottom(orb.targetElevation < -0.35)
     if (!orbitMoved && (Math.abs(orb.targetAzimuth - DEFAULT_AZIMUTH) > 0.12 || Math.abs(orb.targetElevation - DEFAULT_ELEVATION) > 0.12)) {
       setOrbitMoved(true)
     }
@@ -588,6 +613,19 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
     orb.targetAzimuth = DEFAULT_AZIMUTH
     orb.targetElevation = DEFAULT_ELEVATION
     setOrbitMoved(false)
+    setPeekingBottom(false)
+  }
+
+  const togglePeekBottom = () => {
+    const orb = orbitRef.current
+    if (peekingBottom) {
+      resetCameraView()
+    } else {
+      orb.targetAzimuth = DEFAULT_AZIMUTH
+      orb.targetElevation = PEEK_BOTTOM_ELEVATION
+      setPeekingBottom(true)
+      setOrbitMoved(true)
+    }
   }
 
   return (
@@ -611,17 +649,31 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
 
       <div className="cube-stage-hint">
         <span>Drag to spin view</span>
-        {orbitMoved && (
-          <button
-            type="button"
-            className="btn-reset-view"
-            onClick={resetCameraView}
-            aria-label="Reset 3D cube view"
-          >
-            <RotateCcw size={16} />
-            <span>Reset View</span>
-          </button>
-        )}
+        <div className="cube-hint-actions">
+          {showPeekBottom && (
+            <button
+              type="button"
+              id="btn-peek-bottom"
+              className={`btn-reset-view ${peekingBottom ? 'btn-peek-active' : ''}`}
+              onClick={togglePeekBottom}
+              aria-pressed={peekingBottom}
+            >
+              <Eye size={16} />
+              <span>{peekingBottom ? 'Back to Top' : 'Peek Bottom'}</span>
+            </button>
+          )}
+          {orbitMoved && !peekingBottom && (
+            <button
+              type="button"
+              className="btn-reset-view"
+              onClick={resetCameraView}
+              aria-label="Reset 3D cube view"
+            >
+              <RotateCcw size={16} />
+              <span>Reset View</span>
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

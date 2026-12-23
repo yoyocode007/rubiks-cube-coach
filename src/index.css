@@ -464,6 +464,12 @@ h1, h2, h3, p {
   border-radius: 999px;
 }
 
+.cube-hint-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .btn-reset-view {
   pointer-events: auto;
   display: inline-flex;
@@ -478,6 +484,12 @@ h1, h2, h3, p {
   font-weight: 800;
   font-size: 0.82rem;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.btn-peek-active {
+  border-color: var(--sky);
+  background: var(--sky-soft);
+  color: var(--sky-dark);
 }
 
 /* ============================================================================
@@ -831,6 +843,33 @@ h1, h2, h3, p {
   font-weight: 800;
 }
 
+.pane-cube-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.focus-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--border-strong);
+  background: var(--surface-soft);
+  color: var(--ink-2);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.focus-toggle-on {
+  border-color: var(--sky);
+  background: var(--sky-soft);
+  color: var(--sky-dark);
+}
+
 .alg-tag {
   display: inline-flex;
   align-items: center;
@@ -1058,6 +1097,14 @@ h1, h2, h3, p {
   font-size: 1.18rem;
   font-weight: 900;
   color: var(--ink);
+}
+
+.move-cue-note {
+  margin-top: 2px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  line-height: 1.32;
 }
 
 .notation-chip {
