@@ -38,7 +38,7 @@ const STICKER_HEX: Record<Color, number> = {
   O: 0xf97316,
 }
 
-const MASKED_STICKER_HEX = 0x94a3b8
+const MASKED_STICKER_HEX = 0x5b677a
 const DEFAULT_AZIMUTH = 0.56 // ~32 deg right of front
 const DEFAULT_ELEVATION = 0.44 // ~25 deg above front
 const PEEK_BOTTOM_ELEVATION = -0.82 // ~47 deg below front (clear view of bottom White Cross!)
@@ -374,6 +374,10 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
     const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.72)
     fillLight.position.set(-6, -3, 5)
     scene.add(fillLight)
+
+    const bottomFillLight = new THREE.DirectionalLight(0xffffff, 0.92)
+    bottomFillLight.position.set(2, -9, 4)
+    scene.add(bottomFillLight)
 
     const rimLight = new THREE.DirectionalLight(0xfef9c3, 0.45)
     rimLight.position.set(-4, 6, -7)

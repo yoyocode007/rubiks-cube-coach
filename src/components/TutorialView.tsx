@@ -81,6 +81,7 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   }, [tab, activeCase, activePracticeStep])
 
   const highlightCubies: string[] | undefined = useMemo(() => {
+    if (moveIndex >= activeMoves.length) return undefined
     if (tab === 'learn') {
       if (activeCase.moveHighlights && activeCase.moveHighlights[moveIndex]) {
         return activeCase.moveHighlights[moveIndex]
@@ -88,7 +89,7 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
       return activeCase.highlightCubies
     }
     return activePracticeStep?.highlightCubies
-  }, [tab, activeCase, activePracticeStep, moveIndex])
+  }, [tab, activeCase, activePracticeStep, moveIndex, activeMoves.length])
 
   const currentMoveNote: string | undefined = useMemo(() => {
     if (tab === 'learn') {
