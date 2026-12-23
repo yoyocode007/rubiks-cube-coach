@@ -737,34 +737,33 @@ h1, h2, h3, p {
 }
 
 .stage-stepper {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
-  overflow-x: auto;
   padding: 2px 2px 4px;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-}
-
-.stage-stepper::-webkit-scrollbar {
-  display: none;
 }
 
 .stage-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 5px;
   min-height: 48px;
-  padding: 0 11px;
+  padding: 0 7px;
   border-radius: 14px;
   border: 2px solid var(--border);
   background: var(--surface);
   color: var(--ink-2);
-  font-size: 0.86rem;
+  font-size: 0.8rem;
   font-weight: 800;
   white-space: nowrap;
-  flex-shrink: 0;
+  overflow: hidden;
   transition: all 0.15s ease;
+}
+
+.stage-pill-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .stage-pill-num {
@@ -2028,6 +2027,23 @@ h1, h2, h3, p {
 
   .swatch-palette {
     grid-template-columns: repeat(3, 1fr);
+  }
+
+  .stage-stepper {
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .stage-stepper::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stage-pill {
+    flex-shrink: 0;
+    padding: 0 12px;
+    font-size: 0.86rem;
   }
 }
 

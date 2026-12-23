@@ -104,8 +104,8 @@ function buildDirectionalArrowGroup(move: Move): THREE.Group {
 
   const isDouble = Math.abs(Math.abs(info.angleRad) - Math.PI) < 0.05
   const sign = info.angleRad >= 0 ? 1 : -1
-  const arcSpan = isDouble ? 1.55 : 1.08
-  const radius = info.isWholeCube ? 2.18 : 1.88
+  const arcSpan = isDouble ? 1.48 : 1.05
+  const radius = info.isWholeCube ? 2.52 : 2.28
   const layerOffset = info.layer === null ? 0 : info.layer * 1.02
 
   const curvePoints: THREE.Vector3[] = []
