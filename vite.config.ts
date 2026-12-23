@@ -71,6 +71,22 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
+    if (url.pathname.endsWith('.pdf')) {
+      const pdfCacheKey = new URL(url.pathname, self.location.origin).toString();
+      event.respondWith(
+        fetch(req)
+          .then((response) => {
+            if (response && response.status === 200 && response.type === 'basic') {
+              const clone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(pdfCacheKey, clone));
+            }
+            return response;
+          })
+          .catch(() => caches.match(pdfCacheKey, { ignoreSearch: true }))
+      );
+      return;
+    }
+
     event.respondWith(
       fetch(req)
         .then((response) => {

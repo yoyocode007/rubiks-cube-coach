@@ -3,6 +3,7 @@ import {
   BookOpen,
   Camera,
   ExternalLink,
+  FileText,
   Flame,
   Shuffle,
   Sparkles,
@@ -17,6 +18,7 @@ import {
   CURRICULUM_STAGES,
   EASIEST_SOLVE_FULL_VIDEO_URL,
   EASIEST_SOLVE_SITE_URL,
+  GUIDE_PDF_URL,
 } from '../data/curriculum'
 import { countTotalStars, type PlaybackSpeed, type UserProgress } from '../utils/storage'
 import { RubiksCube3D } from './RubiksCube3D'
@@ -133,7 +135,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ progress, speed, onNavigate 
                   : 'Start 8-Step Tutorial'}
               </span>
               <span className="action-tile-desc">
-                Animated 3D lessons, &ldquo;My cube looks like THIS&rdquo; cards, YouTube video links &amp; practice
+                Animated 3D lessons, case cards, YouTube links, printable PDF guide &amp; practice
               </span>
             </div>
           </button>
@@ -225,6 +227,17 @@ export const HomeView: React.FC<HomeViewProps> = ({ progress, speed, onNavigate 
               </div>
             )}
             <div className="credit-links-row">
+              <a
+                href={GUIDE_PDF_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="credit-link-pill credit-link-pdf"
+                id="link-full-guide-pdf"
+              >
+                <FileText size={15} />
+                <span>Printable 8-Step Guide (PDF)</span>
+                <ExternalLink size={12} />
+              </a>
               <a
                 href={EASIEST_SOLVE_FULL_VIDEO_URL}
                 target="_blank"

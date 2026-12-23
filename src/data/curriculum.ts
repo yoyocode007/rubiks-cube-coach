@@ -17,6 +17,7 @@ import { COLOR_INFO, type BeginnerStageId, type Color, type CubeState, type Move
 
 export const EASIEST_SOLVE_SITE_URL = 'https://easiestsolve.com/'
 export const EASIEST_SOLVE_FULL_VIDEO_URL = 'https://www.youtube.com/watch?v=3RfYX7o9RbE'
+export const GUIDE_PDF_URL = './guides/cube-buddy-8-step-guide.pdf'
 
 export type MiniDiagramKind =
   | 'daisy-full'
@@ -73,6 +74,8 @@ export interface StageLesson {
   /** Official EasiestSolve YouTube lesson video for this exact step */
   videoUrl: string
   videoLabel: string
+  /** 1-indexed page in the bundled offline printable PDF guide (Step N -> Page N+1) */
+  guidePage: number
   showPeekBottom?: boolean
   cases: TutorialCaseCard[]
 }
@@ -360,6 +363,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
     magicPhrase: 'No car crashes! Always spin the Top layer to open an empty parking spot before driving a White Car up!',
     videoUrl: 'https://youtu.be/gXHHhhiSvM4',
     videoLabel: 'Watch Step 1 Video: The Daisy',
+    guidePage: 2,
     showPeekBottom: true,
     cases: [
       (() => {
@@ -452,6 +456,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
     magicPhrase: 'Match the petal tip to its center FIRST, then flip Front TWICE (180°)! Repeat for all 4 petals!',
     videoUrl: 'https://youtu.be/_xALVcV311Q',
     videoLabel: 'Watch Step 2 Video: The White Plus',
+    guidePage: 3,
     showPeekBottom: true,
     cases: [
       (() => {
@@ -524,6 +529,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
     magicPhrase: 'Hide the dog away → Farmer comes down → Dog smells farmer → Farmer takes dog HOME!',
     videoUrl: 'https://youtu.be/NebUODsY7CQ',
     videoLabel: 'Watch Step 3 Video: Find the Lost Dogs',
+    guidePage: 4,
     showPeekBottom: true,
     cases: [
       (() => {
@@ -672,6 +678,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
     magicPhrase: 'A: Away · B: Bottom · C: Column · D: Delicious Sandwich · E: Everything Up · F: Fix Your Whites!',
     videoUrl: 'https://youtu.be/Qva9eJcSrcE',
     videoLabel: "Watch Step 4 Video: ABC's",
+    guidePage: 5,
     cases: [
       (() => {
         const { setupState, demoMoves } = undoFromBase(
@@ -813,6 +820,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
     magicPhrase: 'Chant: "F - U - R clockwise, U - R - F counter-clockwise!" (F U R U\' R\' F\')',
     videoUrl: 'https://youtu.be/p-t2uHKmnjQ',
     videoLabel: 'Watch Step 5 Video: Furry Yellow Plus',
+    guidePage: 6,
     cases: [
       (() => {
         const { setupState, demoMoves } = undoFromBase(REAL_YELLOW_PLUS_BASE, "F U R U' R' F'")
@@ -908,6 +916,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
     magicPhrase: 'Alternate Right, Top, Right, Top... Chant: "Clock, Clock, Counter — Clock, Clock, FLIP, Counter!"',
     videoUrl: 'https://youtu.be/-68cyV1f5nQ',
     videoLabel: 'Watch Step 6 Video: The Yellow Fish',
+    guidePage: 7,
     cases: [
       (() => {
         const { setupState, demoMoves } = undoFromBase(REAL_YELLOW_TOP_BASE, "R U R' U R U2 R'")
@@ -986,6 +995,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
     magicPhrase: 'R, F, R, B, R, F, R, B, R → "Counter, Clock, Counter, Flip, Clock — Counter, Counter, Flip, Flip!"',
     videoUrl: 'https://youtu.be/cmZH9tEBImY',
     videoLabel: 'Watch Step 7 Video: Thumbs Up Corners',
+    guidePage: 8,
     cases: [
       (() => {
         const { setupState, demoMoves } = undoFromBase(
@@ -1062,6 +1072,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
     magicPhrase: 'Alternate Right, Top... "FLIP · Clock 1-2-3 · Counter 1-2-3-4-5 · Clock · Counter!"',
     videoUrl: 'https://youtu.be/dqPZ3xzAa-0',
     videoLabel: 'Watch Step 8 Video: Finish Him!',
+    guidePage: 9,
     cases: [
       (() => {
         const { setupState, demoMoves } = undoFromBase(
@@ -1141,4 +1152,9 @@ export function getStageLesson(stageId: BeginnerStageId): StageLesson {
     throw new Error(`Unknown stage ID: ${stageId}`)
   }
   return found
+}
+
+export function getStageGuidePdfUrl(stageId: BeginnerStageId): string {
+  const lesson = getStageLesson(stageId)
+  return `${GUIDE_PDF_URL}#page=${lesson.guidePage}`
 }

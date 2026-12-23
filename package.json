@@ -9,7 +9,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "guide:pdf": "rolldown scripts/generate-guide-pdf.ts --platform node --format esm -o .guide-build-tmp/gen.mjs && node .guide-build-tmp/gen.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.95.0",

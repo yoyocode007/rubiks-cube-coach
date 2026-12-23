@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   areTopCornersHeadlights,
@@ -14,7 +17,7 @@ import { applyMoves, FACELET_GEOMETRY, isSolved, parseMoveSequence } from '../..
 import { getVisibleFaceletsForStage } from '../../cube/stageMask'
 import { FACE_CENTER_INDEX } from '../../cube/types'
 import { validateCubeState } from '../../cube/validator'
-import { CURRICULUM_STAGES } from '../curriculum'
+import { CURRICULUM_STAGES, getStageGuidePdfUrl, GUIDE_PDF_URL } from '../curriculum'
 
 describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progression', () => {
   it('contains all 8 stages with valid official YouTube video links and mathematically legal case states', () => {
@@ -312,5 +315,19 @@ describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progressi
         }
       }
     }
+  })
+
+  it('maps every step 1..8 to its exact printable PDF page (2..9) and bundles a valid 10-page PDF', () => {
+    expect(GUIDE_PDF_URL).toBe('./guides/cube-buddy-8-step-guide.pdf')
+    for (const stage of CURRICULUM_STAGES) {
+      expect(stage.guidePage).toBe(stage.id + 1)
+      expect(getStageGuidePdfUrl(stage.id)).toBe(`${GUIDE_PDF_URL}#page=${stage.id + 1}`)
+    }
+
+    const pdfPath = resolve(process.cwd(), 'public', 'guides', 'cube-buddy-8-step-guide.pdf')
+    const pdfBytes = readFileSync(pdfPath)
+    expect(pdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-')
+    const pageMatches = pdfBytes.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []
+    expect(pageMatches.length).toBe(10)
   })
 })

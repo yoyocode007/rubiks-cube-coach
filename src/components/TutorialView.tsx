@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   ExternalLink,
   Eye,
+  FileText,
   Focus,
   Lightbulb,
   RefreshCw,
@@ -16,7 +17,7 @@ import {
 import { generatePracticeCubeForStage, solveBeginnerMethod } from '../cube/beginnerSolver'
 import { applyMoves } from '../cube/cubeModel'
 import type { BeginnerStageId, CoachingStep, CubeState, Move } from '../cube/types'
-import { CURRICULUM_STAGES, getStageLesson } from '../data/curriculum'
+import { CURRICULUM_STAGES, getStageGuidePdfUrl, getStageLesson } from '../data/curriculum'
 import type { PlaybackSpeed, UserProgress } from '../utils/storage'
 import { MiniCaseDiagram } from './MiniCaseDiagram'
 import { MoveControlsBar } from './MoveControlsBar'
@@ -410,27 +411,46 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
             <div className="coach-scroll-body">
               <p className="lesson-summary">{lesson.goalSummary}</p>
 
-              {/* Official EasiestSolve YouTube Video Link (100% Offline-Safe External Link, Zero Embeds!) */}
-              <a
-                href={lesson.videoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`video-link-card ${!isOnline ? 'video-link-offline' : ''}`}
-                id={`link-video-step-${lesson.id}`}
-              >
-                <span className="video-link-icon">
-                  {isOnline ? <PlayCircle size={22} /> : <WifiOff size={20} />}
-                </span>
-                <span className="video-link-body">
-                  <strong>{lesson.videoLabel}</strong>
-                  <span>
-                    {isOnline
-                      ? 'Opens the official EasiestSolve YouTube video in Safari / YouTube'
-                      : 'Connect to Wi-Fi to watch on YouTube — all 3D steps work 100% offline!'}
+              {/* Per-Step Official Video + Offline Printable PDF Guide Cards */}
+              <div className="lesson-resource-links">
+                <a
+                  href={lesson.videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`video-link-card ${!isOnline ? 'video-link-offline' : ''}`}
+                  id={`link-video-step-${lesson.id}`}
+                >
+                  <span className="video-link-icon">
+                    {isOnline ? <PlayCircle size={20} /> : <WifiOff size={18} />}
                   </span>
-                </span>
-                <ExternalLink size={18} className="video-link-arrow" />
-              </a>
+                  <span className="video-link-body">
+                    <strong>Watch Step {lesson.id} Video</strong>
+                    <span>
+                      {isOnline
+                        ? 'Official EasiestSolve YouTube lesson'
+                        : 'Needs Wi-Fi — 3D & PDF work offline!'}
+                    </span>
+                  </span>
+                  <ExternalLink size={16} className="video-link-arrow" />
+                </a>
+
+                <a
+                  href={getStageGuidePdfUrl(lesson.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="video-link-card guide-link-card"
+                  id={`link-guide-step-${lesson.id}`}
+                >
+                  <span className="video-link-icon guide-link-icon">
+                    <FileText size={20} />
+                  </span>
+                  <span className="video-link-body">
+                    <strong>View Step {lesson.id} Guide (PDF)</strong>
+                    <span>Printable illustrated page {lesson.guidePage} · Works offline</span>
+                  </span>
+                  <ExternalLink size={16} className="video-link-arrow" />
+                </a>
+              </div>
 
               <div className="kid-tip-box">
                 <Lightbulb size={20} className="icon-amber" />
@@ -519,6 +539,22 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
                   <span>New Scramble</span>
                 </button>
               </div>
+
+              <a
+                href={getStageGuidePdfUrl(lesson.id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="video-link-card guide-link-card guide-link-compact"
+              >
+                <span className="video-link-icon guide-link-icon">
+                  <FileText size={18} />
+                </span>
+                <span className="video-link-body">
+                  <strong>Need a quick peek? View Step {lesson.id} Guide (PDF)</strong>
+                  <span>Opens illustrated printable page {lesson.guidePage} · Works 100% offline</span>
+                </span>
+                <ExternalLink size={16} className="video-link-arrow" />
+              </a>
 
               {practiceHintShown && activePracticeStep && (
                 <div className="practice-step-card">

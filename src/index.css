@@ -762,6 +762,16 @@ h1, h2, h3, p {
   border-color: #EF4444;
 }
 
+.credit-link-pdf {
+  border-color: #93C5FD;
+  background: #EFF6FF;
+  color: #1D4ED8;
+}
+
+.credit-link-pdf:hover {
+  border-color: #2563EB;
+}
+
 .credit-link-muted {
   border-color: var(--border-strong);
   background: var(--surface-soft);
@@ -858,13 +868,26 @@ h1, h2, h3, p {
   background: #F0FDF4;
 }
 
+/* Per-Step Video + Offline Printable PDF Guide Resource Row */
+.lesson-resource-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .lesson-resource-links {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Official EasiestSolve YouTube Link Card (Offline-Safe External Link) */
 .video-link-card {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-height: 58px;
-  padding: 10px 14px;
+  padding: 9px 12px;
   border-radius: 16px;
   border: 2px solid #FCA5A5;
   background: linear-gradient(135deg, #FEF2F2 0%, #FFF7ED 100%);
@@ -889,16 +912,41 @@ h1, h2, h3, p {
   box-shadow: 0 3px 0 #E2E8F0;
 }
 
+/* Offline-Cached Illustrated Printable Guide Card (PDF #page=N) */
+.guide-link-card {
+  border-color: #93C5FD;
+  background: linear-gradient(135deg, #EFF6FF 0%, #F0F9FF 100%);
+  color: #1E3A8A;
+  box-shadow: 0 3px 0 #BFDBFE;
+}
+
+.guide-link-card:hover {
+  border-color: #2563EB;
+}
+
+.guide-link-icon {
+  background: #2563EB;
+}
+
+.guide-link-compact {
+  min-height: 48px;
+  padding: 8px 12px;
+}
+
 .video-link-icon {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: 11px;
   background: #EF4444;
   color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.guide-link-card .video-link-icon {
+  background: #2563EB;
 }
 
 .video-link-offline .video-link-icon {
@@ -914,13 +962,13 @@ h1, h2, h3, p {
 }
 
 .video-link-body strong {
-  font-size: 0.94rem;
+  font-size: 0.88rem;
   font-weight: 900;
   line-height: 1.2;
 }
 
 .video-link-body span {
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 700;
   opacity: 0.85;
   line-height: 1.25;
