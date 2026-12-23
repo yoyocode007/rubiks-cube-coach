@@ -170,7 +170,7 @@ export const MiniCaseDiagram: React.FC<Props> = ({ kind }) => {
       return (
         <TopGrid
           cells={[C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.N]}
-          edgeMarkers={{ top: C.B, left: C.R }}
+          edgeMarkers={{ top: C.G, right: C.O }}
         />
       )
 

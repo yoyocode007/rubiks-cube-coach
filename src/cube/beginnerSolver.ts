@@ -375,7 +375,7 @@ function solveStage1Daisy(ctx: SolverContext): void {
           kidTip: 'Never crash into a parked car! Always check for an empty spot on top first.',
           voiceIntro: 'There is a white car on the road. Check the parking spot and drive the right side up.',
           moves,
-          highlightCubies: ['1,0,1'],
+          highlightCubies: findCubieCoordsByColors(s, ['W', r[12]]),
         })
         acted = true
       } else if (r[12] === 'W') {
@@ -392,7 +392,7 @@ function solveStage1Daisy(ctx: SolverContext): void {
           kidTip: 'Only edge pieces are White Cars — corners are just "trouble" you can ignore!',
           voiceIntro: 'Swing this white car from the side up next to the yellow house.',
           moves,
-          highlightCubies: ['1,0,1'],
+          highlightCubies: findCubieCoordsByColors(s, ['W', r[23]]),
         })
         acted = true
       }
@@ -416,7 +416,7 @@ function solveStage1Daisy(ctx: SolverContext): void {
           kidTip: 'A double flip (180°) teleports a bottom White Car straight to the top!',
           voiceIntro: 'There is a white car hiding on the bottom. Line up an empty spot and flip the front twice.',
           moves,
-          highlightCubies: ['0,-1,1'],
+          highlightCubies: findCubieCoordsByColors(s, ['W', r[25]]),
         })
         acted = true
       }
@@ -440,7 +440,7 @@ function solveStage1Daisy(ctx: SolverContext): void {
           kidTip: 'Stuck in the median? Spin Front once onto the road, check for crashes, then drive UP!',
           voiceIntro: 'This white car is in the bottom median. Turn front once to move it to the road, then lift the left side up.',
           moves,
-          highlightCubies: ['0,-1,1'],
+          highlightCubies: findCubieCoordsByColors(s, ['W', r[28]]),
         })
         acted = true
       }
@@ -463,7 +463,7 @@ function solveStage1Daisy(ctx: SolverContext): void {
           kidTip: 'Front once onto the road → open a parking spot → drive straight UP!',
           voiceIntro: 'This white car is stuck sideways on top. Turn front once, open a spot on top, then lift the right side up.',
           moves,
-          highlightCubies: ['0,1,1'],
+          highlightCubies: findCubieCoordsByColors(s, ['W', r[7]]),
         })
         acted = true
       }
@@ -671,6 +671,7 @@ function solveStage3LostDogs(ctx: SolverContext): void {
         }
       }
 
+      const [dIdx, aIdx, bIdx] = bottomFaceDog
       pushStep(ctx, {
         stage: 3,
         stageName: STAGE_NAMES[3],
@@ -681,7 +682,7 @@ function solveStage3LostDogs(ctx: SolverContext): void {
         voiceIntro: 'A lost dog is hiding on the very bottom. Line it up under an empty top corner, turn right down, bottom twice, and right back up.',
         algorithmName: 'Bottom Dog Pop',
         moves: [...ySeq, ...dTurns(alignD), "R'", 'D2', 'R'],
-        highlightCubies: ['1,-1,1', '1,1,1'],
+        highlightCubies: findCubieCoordsByColors(s, [s[dIdx], s[aIdx], s[bIdx]]),
       })
       continue
     }
@@ -696,6 +697,7 @@ function solveStage3LostDogs(ctx: SolverContext): void {
         break
       }
     }
+    const stuckRot = applyMoves(s, yTurns(stuckY))
     pushStep(ctx, {
       stage: 3,
       stageName: STAGE_NAMES[3],
@@ -706,7 +708,7 @@ function solveStage3LostDogs(ctx: SolverContext): void {
       voiceIntro: 'A lost dog is stuck on the top layer. Put it on the front right, turn right down, bottom left, and right back up.',
       algorithmName: 'Top Dog Pop',
       moves: [...yTurns(stuckY), "R'", "D'", 'R'],
-      highlightCubies: ['1,1,1', '1,-1,1'],
+      highlightCubies: findCubieCoordsByColors(s, [stuckRot[8], stuckRot[20], stuckRot[9]]),
     })
   }
 }
@@ -804,7 +806,7 @@ function solveStage4ABCs(ctx: SolverContext): void {
           voiceIntro: 'Now F, fix your whites! Top left to make eight whites, put the eight whites on top, then bottom right, middle down, bottom left, middle up.',
           algorithmName: 'F: Fix Your Whites',
           moves: ['U', "z'", 'y2', 'D', 'M', "D'", "M'"],
-          highlightCubies: ['0,1,1', '0,-1,1'],
+          highlightCubies: findCubieCoordsByColors(ctx.state, [tColor, tipColor]),
         })
       } else {
         pushStep(ctx, {
@@ -828,31 +830,33 @@ function solveStage4ABCs(ctx: SolverContext): void {
           voiceIntro: 'Now F, fix your whites! Top right to make eight whites, put the eight whites on top, then bottom left, middle down, bottom right, middle up.',
           algorithmName: 'F: Fix Your Whites',
           moves: ["U'", 'z', 'y2', "D'", 'M', 'D', "M'"],
-          highlightCubies: ['0,1,1', '0,-1,1'],
+          highlightCubies: findCubieCoordsByColors(ctx.state, [tColor, tipColor]),
         })
       }
     } else {
-      // All 4 front edges around Yellow contain Yellow -> pop an unsolved middle edge out of UL using ABCs LEFT!
+      // All 4 front edges around Yellow contain Yellow -> pop an unsolved middle edge out of UR using ABCs RIGHT!
       let popZ = 0
       for (let z = 0; z < 4; z++) {
         const r = applyMoves(s, zTurns(z))
-        const ulSolved = r[3] === r[4] && r[37] === r[40]
-        if (!ulSolved) {
+        const urSolved = r[5] === r[4] && r[10] === r[13]
+        if (!urSolved) {
           popZ = z
           break
         }
       }
+      const poppedFrame = applyMoves(s, zTurns(popZ))
+      const stuckEdgeColors: [Color, Color] = [poppedFrame[5], poppedFrame[10]]
       pushStep(ctx, {
         stage: 4,
         stageName: STAGE_NAMES[4],
-        title: 'Pop a stuck middle edge out (ABC\'s LEFT!)',
+        title: 'Pop a stuck middle edge out (ABC\'s RIGHT!)',
         explanation:
-          'Every edge around the Yellow center has Yellow — that means a middle edge is stuck in the wrong spot or flipped! Roll that stuck edge to the top-left slot and run ABC\'s LEFT (A-B-C-D-E) to pop it out onto the Yellow front!',
+          'Every edge around the Yellow center has Yellow — that means a middle edge is stuck in the wrong spot or flipped! Roll that stuck edge to the top-right slot and run ABC\'s RIGHT (A-B-C-D-E) to pop it out onto the Yellow front!',
         kidTip: 'Stuck middle edge? Run ABC\'s once on that slot to pop it out, then put it back in cleanly!',
-        voiceIntro: 'A middle edge is stuck in the wrong spot. Run ABCs Left once to pop it out onto the yellow front.',
-        algorithmName: "Pop with ABC's LEFT",
-        moves: [...zTurns(popZ), 'F', "D'", 'L', "E'", "L'"],
-        highlightCubies: ['-1,1,0'],
+        voiceIntro: 'A middle edge is stuck in the wrong spot. Run ABCs Right once to pop it out onto the yellow front.',
+        algorithmName: "Pop with ABC's RIGHT",
+        moves: [...zTurns(popZ), "F'", 'D', "R'", 'E', 'R'],
+        highlightCubies: findCubieCoordsByColors(s, stuckEdgeColors),
       })
       pushStep(ctx, {
         stage: 4,
@@ -863,8 +867,8 @@ function solveStage4ABCs(ctx: SolverContext): void {
         kidTip: 'Always finish F (Fix Your Whites) after every A-B-C-D-E!',
         voiceIntro: 'Now finish F, fix your whites, and your stuck edge will be free!',
         algorithmName: 'F: Fix Your Whites',
-        moves: ['U', "z'", 'y2', 'D', 'M', "D'", "M'"],
-        highlightCubies: ['0,1,1', '0,-1,1'],
+        moves: ["U'", 'z', 'y2', "D'", 'M', 'D', "M'"],
+        highlightCubies: findCubieCoordsByColors(ctx.state, stuckEdgeColors),
       })
     }
   }

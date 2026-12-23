@@ -157,13 +157,17 @@ describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progressi
     expect(isMiddleLayerSolved(afterRight)).toBe(true)
     expect(isYellowCrossSolved(afterRight)).toBe(false)
 
-    // Stuck case: ALL 4 Yellow-front edges start containing Yellow (middle edges swapped),
-    // and running ABC's LEFT pops a non-Yellow middle edge cleanly out onto the front while keeping White solved!
+    // Stuck case: ALL 4 Yellow-front edges start containing Yellow, while UR (1,1,0 — front-top-right, visible!)
+    // holds a mismatched colored middle edge (NO Yellow!) that pops cleanly onto the Yellow front!
     const frontEdgePairs: [number, number][] = [[7, 19], [12, 23], [28, 25], [41, 21]]
     expect(isMiddleLayerSolved(abcStuck.setupState)).toBe(false)
     for (const [a, b] of frontEdgePairs) {
       expect(abcStuck.setupState[a] === 'Y' || abcStuck.setupState[b] === 'Y').toBe(true)
     }
+    const stuckMask4 = getVisibleFaceletsForStage(abcStuck.setupState, 4)
+    expect(stuckMask4[5]).toBe(true) // U[5] of UR is colored (non-gray)
+    expect(stuckMask4[10]).toBe(true) // R[1] of UR is colored (non-gray)
+    expect(abcStuck.setupState[5] === abcStuck.setupState[4] && abcStuck.setupState[10] === abcStuck.setupState[13]).toBe(false)
     const afterStuck = applyMoves(abcStuck.setupState, abcStuck.demoMoves)
     expect(isWhiteLayerSolved(afterStuck)).toBe(true)
     expect(frontEdgePairs.some(([a, b]) => afterStuck[a] !== 'Y' && afterStuck[b] !== 'Y')).toBe(true)
@@ -273,34 +277,38 @@ describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progressi
     expect(countVisible(getVisibleFaceletsForStage(base, 8))).toBe(54)
   })
 
-  it('every case primary highlighted piece (and every Step 3 moving piece) is genuinely visible under Focus Mode (never a gray future-step piece!)', () => {
+  it('EVERY highlighted cubie on EVERY move of ALL 24 cases across all 8 steps has colored stickers under Focus Mode (zero gray highlights!)', () => {
     for (const stage of CURRICULUM_STAGES) {
       for (const c of stage.cases) {
         const mask0 = getVisibleFaceletsForStage(c.setupState, stage.id)
-        const primaryCoord = c.highlightCubies[0]
-        const primaryIndices = FACELET_GEOMETRY.filter(
-          (g) => `${g.pos.x},${g.pos.y},${g.pos.z}` === primaryCoord,
-        ).map((g) => g.index)
-        expect(
-          primaryIndices.some((idx) => mask0[idx]),
-          `Stage ${stage.id} case ${c.id}: primary highlight ${primaryCoord} is completely gray in Focus Mode!`,
-        ).toBe(true)
+        for (const coord of c.highlightCubies) {
+          const idxs = FACELET_GEOMETRY.filter(
+            (g) => `${g.pos.x},${g.pos.y},${g.pos.z}` === coord,
+          ).map((g) => g.index)
+          expect(
+            idxs.some((idx) => mask0[idx]),
+            `Stage ${stage.id} case ${c.id}: highlightCubies entry ${coord} is completely gray at start!`,
+          ).toBe(true)
+        }
 
         if (c.moveHighlights) {
           expect(c.moveHighlights.length, `${c.id} moveHighlights length mismatch`).toBe(c.demoMoves.length)
-          let cur = c.setupState
-          for (let i = 0; i < c.demoMoves.length; i++) {
-            const mask = getVisibleFaceletsForStage(cur, stage.id)
-            const firstCoord = c.moveHighlights[i][0]
+        }
+
+        let cur = c.setupState
+        for (let i = 0; i < c.demoMoves.length; i++) {
+          const mask = getVisibleFaceletsForStage(cur, stage.id)
+          const activeHls = c.moveHighlights ? c.moveHighlights[i] : c.highlightCubies
+          for (const coord of activeHls) {
             const idxs = FACELET_GEOMETRY.filter(
-              (g) => `${g.pos.x},${g.pos.y},${g.pos.z}` === firstCoord,
+              (g) => `${g.pos.x},${g.pos.y},${g.pos.z}` === coord,
             ).map((g) => g.index)
             expect(
               idxs.some((idx) => mask[idx]),
-              `Stage ${stage.id} case ${c.id} move ${i + 1}: moveHighlight ${firstCoord} is completely gray!`,
+              `Stage ${stage.id} case ${c.id} move ${i + 1} (${c.demoMoves[i]}): highlighted cubie ${coord} is completely gray!`,
             ).toBe(true)
-            cur = applyMoves(cur, [c.demoMoves[i]])
           }
+          cur = applyMoves(cur, [c.demoMoves[i]])
         }
       }
     }

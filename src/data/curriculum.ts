@@ -116,6 +116,28 @@ function undoFromBase(
 }
 
 /**
+ * Dynamically tracks a physical piece (by its sticker color set) across every move
+ * of a demo sequence so Focus Mode highlights ALWAYS follow the real colored piece
+ * and NEVER point to a gray/empty target slot!
+ */
+function trackPieceAcrossMoves(
+  setupState: CubeState,
+  demoMoves: readonly Move[],
+  pieceColors: readonly Color[],
+  extraCoords?: readonly string[],
+): string[][] {
+  const result: string[][] = []
+  let cur = setupState
+  for (const mv of demoMoves) {
+    const tracked = findCubieCoordsByColors(cur, pieceColors)
+    const combined = extraCoords ? [...tracked, ...extraCoords] : tracked
+    result.push(combined.length > 0 ? combined : ['0,1,0'])
+    cur = applyMove(cur, mv)
+  }
+  return result
+}
+
+/**
  * Build a real Step 1 Full Daisy walkthrough from a freshly scrambled cube.
  */
 function buildFullDaisyWalkthrough(): {
@@ -353,7 +375,8 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
           setupState,
           demoMoves,
           moveNotes: ['Drive Right Side UP — watch the White Car park right beside the Yellow House!'],
-          highlightCubies: ['1,0,1', '1,1,0'],
+          moveHighlights: trackPieceAcrossMoves(setupState, demoMoves, [setupState[23], setupState[12]]),
+          highlightCubies: ['1,0,1'],
         }
       })(),
       (() => {
@@ -369,7 +392,8 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
           setupState,
           demoMoves,
           moveNotes: ['Flip Front TWICE (180°) to teleport that bottom White Car straight into the Daisy!'],
-          highlightCubies: ['0,-1,1', '0,1,1'],
+          moveHighlights: trackPieceAcrossMoves(setupState, demoMoves, [setupState[28], setupState[25]]),
+          highlightCubies: ['0,-1,1'],
         }
       })(),
       (() => {
@@ -389,7 +413,8 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
             'Spin Top LEFT to slide an empty parking spot over to the right (no car crashes!).',
             'Drive Right Side UP — your 4th White Car parks neatly in the Daisy!',
           ],
-          highlightCubies: ['0,1,1', '1,0,1', '1,1,0'],
+          moveHighlights: trackPieceAcrossMoves(setupState, demoMoves, [setupState[7], setupState[19]]),
+          highlightCubies: ['0,1,1'],
         }
       })(),
       (() => {
@@ -406,7 +431,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
           demoMoves: full.demoMoves,
           moveNotes: full.moveNotes,
           moveHighlights: full.moveHighlights,
-          highlightCubies: ['0,1,0', '0,1,1', '1,1,0', '0,1,-1', '-1,1,0'],
+          highlightCubies: ['0,1,0'],
         }
       })(),
     ],
@@ -443,11 +468,12 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
           demoMoves: full.demoMoves,
           moveNotes: full.moveNotes,
           moveHighlights: full.moveHighlights,
-          highlightCubies: ['0,1,1', '0,-1,1', '0,0,1'],
+          highlightCubies: ['0,1,1', '0,0,1'],
         }
       })(),
       (() => {
         const one = buildOnePetalMatchAndFlip()
+        const frontColor = one.setupState[22]
         return {
           id: 'plus-one-petal',
           title: 'Just 1 Petal: Spin Top to Match Tip, Then Flip 180°',
@@ -459,7 +485,8 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
           setupState: one.setupState,
           demoMoves: one.demoMoves,
           moveNotes: one.moveNotes,
-          highlightCubies: ['-1,1,0', '0,1,1', '0,-1,1'],
+          moveHighlights: trackPieceAcrossMoves(one.setupState, one.demoMoves, ['W', frontColor], ['0,0,1']),
+          highlightCubies: ['-1,1,0', '0,0,1'],
         }
       })(),
       (() => {
@@ -475,7 +502,8 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
           setupState: ready.setupState,
           demoMoves: ready.demoMoves,
           moveNotes: [`${frontName} already matches ${frontName} — flip Front TWICE (180°) to lock it in!`],
-          highlightCubies: ['0,1,1', '0,-1,1'],
+          moveHighlights: [['0,1,1', '0,0,1']],
+          highlightCubies: ['0,1,1', '0,0,1'],
         }
       })(),
     ],
@@ -676,7 +704,8 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
             'F (Fix Your Whites 6/7): Bring the lonely White back to center (Bottom LEFT)!',
             'F (Fix Your Whites 7/7): Push the MIDDLE vertical column UP — all 9 Whites reunited & middle edge SOLVED!',
           ],
-          highlightCubies: ['0,1,1', '-1,1,0'],
+          moveHighlights: trackPieceAcrossMoves(setupState, demoMoves, [setupState[7], setupState[19]]),
+          highlightCubies: ['0,1,1'],
         }
       })(),
       (() => {
@@ -710,52 +739,60 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
             'F (Fix Your Whites 6/7): Bring the lonely White back to center (Bottom RIGHT)!',
             'F (Fix Your Whites 7/7): Push the MIDDLE vertical column UP — all 9 Whites reunited & middle edge SOLVED!',
           ],
-          highlightCubies: ['0,1,1', '1,1,0'],
+          moveHighlights: trackPieceAcrossMoves(setupState, demoMoves, [setupState[7], setupState[19]]),
+          highlightCubies: ['0,1,1'],
         }
       })(),
       (() => {
         // Real Stage 4 cube where ALL 4 Yellow-front edges have Yellow and two middle edges (FR <-> BR) are swapped!
-        // (R2 U2)^3 on a Yellow-on-Top F2L cube preserves the entire White layer and swaps FR <-> BR while keeping all 4 Yellow edges on U!
-        const leftPopMoves = parseMoveSequence("F D' L E' L' U z' y2 D M D' M' x")
+        // Put the stuck colored middle edge right at UR (1,1,0 — front-top-right, 100% visible!) and pop it out with ABC's RIGHT!
+        const rightPopMoves = parseMoveSequence("F' D R' E R U' z y2 D' M D M' x")
         const yTopF2L = generatePracticeCubeForStage(5, 4001)
         const swappedMiddle = applyMoves(yTopF2L, parseMoveSequence('R2 U2 R2 U2 R2 U2'))
         const frontSwapped = applyMoves(swappedMiddle, findMovesToYellowInFront(swappedMiddle))
-        // Roll cube around z so one of the two swapped middle edges sits right at UL (top-left slot)!
+        // Roll cube around z so one of the two swapped colored middle edges sits right at UR (top-right slot: U[5], R[1])!
         let stuckDemoSetup = frontSwapped
         for (const zRot of [[], ['z'], ["z'"], ['z2']] as Move[][]) {
           const cand = applyMoves(frontSwapped, zRot)
-          if (!(cand[3] === cand[4] && cand[37] === cand[40])) {
+          if (!(cand[5] === cand[4] && cand[10] === cand[13])) {
             stuckDemoSetup = cand
             break
           }
         }
+        const stuckTopName = COLOR_INFO[stuckDemoSetup[5]].name
+        const stuckRightName = COLOR_INFO[stuckDemoSetup[10]].name
+        const topCenterName = COLOR_INFO[stuckDemoSetup[4]].name
+        const rightCenterName = COLOR_INFO[stuckDemoSetup[13]].name
         return {
           id: 'abc-stuck',
           title: 'Stuck Middle Edge (All Front Edges Have Yellow!)',
           subtitle: 'Run ABC\'s once on the stuck slot to pop it out!',
           diagram: 'abc-stuck' as const,
-          explanation:
-            'If all 4 edges around the Yellow center contain Yellow, a middle edge is stuck in the wrong slot or flipped backwards! Put that stuck slot on the top-left and run ABC\'s LEFT once — it pops the stuck piece right out onto the Yellow front so you can put it back in cleanly!',
-          kidPhrase: 'No non-Yellow edges in front? Run ABC\'s once to pop the stuck piece free!',
-          algorithmLabel: "Pop Out with ABC's",
+          explanation: `All 4 edges around the Yellow center have Yellow, while the highlighted ${stuckTopName}-${stuckRightName} edge is stuck in the ${topCenterName}-${rightCenterName} top-right slot! Run ABC's RIGHT once — it pops that colored stuck edge right out onto the Yellow front so you can put it in its real home!`,
+          kidPhrase: 'No non-Yellow edges in front? Run ABC\'s once on the stuck slot to pop it free!',
+          algorithmLabel: "Pop Out with ABC's RIGHT",
           setupState: stuckDemoSetup,
-          demoMoves: leftPopMoves,
+          demoMoves: rightPopMoves,
           moveNotes: [
-            'A (Away): Front Clockwise.',
-            'B (Bottom): Bottom LEFT.',
-            'C (Column): Left Column DOWN.',
-            'D (Delicious Sandwich!): Middle horizontal row LEFT!',
-            'E (Everything back up!): Left Column UP.',
-            'F (Fix Whites 1/7): Top LEFT (3 + 5 = 8 Whites!).',
+            'A (Away): Front Counter-Clockwise.',
+            'B (Bottom): Bottom RIGHT.',
+            'C (Column): Right Column DOWN — watch the stuck colored edge drop out!',
+            'D (Delicious Sandwich!): Middle horizontal row RIGHT!',
+            'E (Everything back up!): Right Column UP.',
+            'F (Fix Whites 1/7): Top RIGHT (3 + 5 = 8 Whites!).',
             'F (Fix Whites 2/7): Roll 8 Whites to TOP.',
             'F (Fix Whites 3/7): Turn cube around so missing spot is in front.',
-            'F (Fix Whites 4/7): Hide lonely White (Bottom RIGHT).',
+            'F (Fix Whites 4/7): Hide lonely White (Bottom LEFT).',
             'F (Fix Whites 5/7): Middle column DOWN.',
-            'F (Fix Whites 6/7): Lonely White back (Bottom LEFT).',
-            'F (Fix Whites 7/7): Middle column UP — 9 Whites safe!',
-            'Tilt Yellow back to FRONT — the stuck edge popped right out onto the front!',
+            'F (Fix Whites 6/7): Lonely White back (Bottom RIGHT).',
+            'F (Fix Whites 7/7): Middle column UP — all 9 Whites safe!',
+            `Tilt Yellow back to FRONT — the ${stuckTopName}-${stuckRightName} edge popped right out onto the Yellow front!`,
           ],
-          highlightCubies: ['-1,1,0', '0,1,1'],
+          moveHighlights: trackPieceAcrossMoves(stuckDemoSetup, rightPopMoves, [
+            stuckDemoSetup[5],
+            stuckDemoSetup[10],
+          ]),
+          highlightCubies: ['1,1,0'],
         }
       })(),
     ],
