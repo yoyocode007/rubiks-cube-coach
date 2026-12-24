@@ -21,6 +21,7 @@ function assertPlanSolvesCleanly(initial: CubeState): void {
   let lastStage = 0
 
   for (const step of plan.steps) {
+    expect(step.moves.length).toBeGreaterThan(0)
     expect(statesEqual(cur, step.beforeState)).toBe(true)
     expect(step.stage).toBeGreaterThanOrEqual(lastStage)
     lastStage = step.stage

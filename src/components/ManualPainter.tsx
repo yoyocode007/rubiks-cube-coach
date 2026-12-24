@@ -241,7 +241,7 @@ export const ManualPainter: React.FC<ManualPainterProps> = ({
               >
                 <Sparkles size={22} />
                 <span>
-                  {stagePreview.stage === 8
+                  {stagePreview.stage === 9
                     ? 'Already Solved! View Celebration'
                     : 'Guide Me Step-by-Step! →'}
                 </span>

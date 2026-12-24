@@ -150,7 +150,30 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   const hasMorePracticeChunks =
     tab === 'practice' && practiceStepIdx < practiceData.stageSteps.length - 1
 
+  const replayTimerRef = React.useRef<number | null>(null)
+  const activeStagePillRef = React.useRef<HTMLButtonElement | null>(null)
+
+  const clearReplayTimer = useCallback(() => {
+    if (replayTimerRef.current !== null) {
+      window.clearTimeout(replayTimerRef.current)
+      replayTimerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => clearReplayTimer()
+  }, [clearReplayTimer])
+
+  useEffect(() => {
+    activeStagePillRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    })
+  }, [stageId])
+
   const handleSelectCase = (idx: number) => {
+    clearReplayTimer()
     setSelectedCaseIdx(idx)
     setMoveIndex(0)
     setActiveMove(null)
@@ -158,6 +181,7 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   }
 
   const handleSwitchTab = (nextTab: LessonTab) => {
+    clearReplayTimer()
     setTab(nextTab)
     setMoveIndex(0)
     setActiveMove(null)
@@ -170,6 +194,7 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   }
 
   const handleNewPractice = () => {
+    clearReplayTimer()
     setPracticeSeed((s) => s + 137)
     setPracticeStepIdx(0)
     setPracticeHintShown(false)
@@ -180,25 +205,28 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   }
 
   const handlePracticeNextChunk = useCallback(() => {
+    clearReplayTimer()
     if (practiceStepIdx < practiceData.stageSteps.length - 1) {
       setPracticeStepIdx((i) => i + 1)
       setMoveIndex(0)
       setActiveMove(null)
       setIsAutoPlaying(false)
     }
-  }, [practiceStepIdx, practiceData.stageSteps.length])
+  }, [clearReplayTimer, practiceStepIdx, practiceData.stageSteps.length])
 
   const handlePracticePrevChunk = useCallback(() => {
+    clearReplayTimer()
     if (practiceStepIdx > 0) {
       setPracticeStepIdx((i) => i - 1)
       setMoveIndex(0)
       setActiveMove(null)
       setIsAutoPlaying(false)
     }
-  }, [practiceStepIdx])
+  }, [clearReplayTimer, practiceStepIdx])
 
   const playNextMove = useCallback(() => {
     if (activeMove !== null) return
+    clearReplayTimer()
     if (moveIndex >= activeMoves.length) {
       if (hasMorePracticeChunks) {
         handlePracticeNextChunk()
@@ -209,10 +237,11 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
     }
     setActiveMove(activeMoves[moveIndex])
     setAnimationNonce((n) => n + 1)
-  }, [activeMove, moveIndex, activeMoves, hasMorePracticeChunks, handlePracticeNextChunk])
+  }, [activeMove, clearReplayTimer, moveIndex, activeMoves, hasMorePracticeChunks, handlePracticeNextChunk])
 
   const handleBack = () => {
     if (activeMove !== null) return
+    clearReplayTimer()
     setIsAutoPlaying(false)
     if (moveIndex > 0) {
       setMoveIndex((i) => Math.max(0, i - 1))
@@ -222,21 +251,28 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   }
 
   const handleReplayMove = () => {
-    if (activeMove !== null || activeMoves.length === 0) return
+    if (activeMove !== null || activeMoves.length === 0 || moveIndex <= 0) return
+    clearReplayTimer()
     setIsAutoPlaying(false)
-    if (moveIndex < activeMoves.length) {
-      setActiveMove(activeMoves[moveIndex])
+    const targetIdx = Math.min(activeMoves.length - 1, moveIndex - 1)
+    const mv = activeMoves[targetIdx]
+    setMoveIndex(targetIdx)
+    replayTimerRef.current = window.setTimeout(() => {
+      replayTimerRef.current = null
+      setActiveMove(mv)
       setAnimationNonce((n) => n + 1)
-    }
+    }, 24)
   }
 
   const handleReplayAll = () => {
+    clearReplayTimer()
     setActiveMove(null)
     setMoveIndex(0)
     setIsAutoPlaying(true)
   }
 
   const handleToggleAutoPlay = () => {
+    clearReplayTimer()
     if (isAutoPlaying) {
       setIsAutoPlaying(false)
       return
@@ -312,6 +348,7 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
           return (
             <button
               key={st.id}
+              ref={isCurrent ? activeStagePillRef : undefined}
               type="button"
               className={`stage-pill ${isCurrent ? 'stage-pill-active' : ''} ${done ? 'stage-pill-done' : ''}`}
               onClick={() => onSelectStage(st.id)}

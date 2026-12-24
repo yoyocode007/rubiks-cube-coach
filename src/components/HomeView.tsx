@@ -217,12 +217,16 @@ export const HomeView: React.FC<HomeViewProps> = ({ progress, speed, onNavigate 
             })}
           </div>
           <div className="roadmap-footer-row">
-            {progress.sixLoopBadges > 0 && (
+            {(progress.sixLoopBadges > 0 || progress.rescuesCompleted > 0) && (
               <div className="bonus-badge-strip">
                 <Flame size={16} color="#EA580C" />
                 <span>
-                  Chant Master ×{progress.sixLoopBadges}
-                  {progress.rescuesCompleted > 0 ? ` · Cube Rescues: ${progress.rescuesCompleted}` : ''}
+                  {[
+                    progress.sixLoopBadges > 0 ? `Chant Master ×${progress.sixLoopBadges}` : null,
+                    progress.rescuesCompleted > 0 ? `Cube Rescues: ${progress.rescuesCompleted}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               </div>
             )}

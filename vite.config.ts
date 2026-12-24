@@ -70,19 +70,21 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  const matchOpts = { ignoreSearch: true, ignoreVary: true };
+  const cleanUrl = new URL(url.pathname, self.location.origin).toString();
+
   if (req.mode === 'navigate') {
     if (url.pathname.endsWith('.pdf')) {
-      const pdfCacheKey = new URL(url.pathname, self.location.origin).toString();
       event.respondWith(
         fetch(req)
           .then((response) => {
             if (response && response.status === 200 && response.type === 'basic') {
               const clone = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(pdfCacheKey, clone));
+              caches.open(CACHE_NAME).then((cache) => cache.put(cleanUrl, clone));
             }
             return response;
           })
-          .catch(() => caches.match(pdfCacheKey, { ignoreSearch: true }))
+          .catch(() => caches.match(cleanUrl, matchOpts))
       );
       return;
     }
@@ -100,24 +102,27 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() =>
           caches
-            .match(new URL('./index.html', self.registration.scope).toString())
-            .then((cached) => cached || caches.match(new URL('./', self.registration.scope).toString()))
+            .match(new URL('./index.html', self.registration.scope).toString(), matchOpts)
+            .then((cached) => cached || caches.match(new URL('./', self.registration.scope).toString(), matchOpts))
         )
     );
     return;
   }
 
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((response) => {
-        if (response && response.status === 200 && response.type === 'basic') {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
-        }
-        return response;
-      });
-    })
+    caches
+      .match(req, matchOpts)
+      .then((cached) => cached || caches.match(cleanUrl, matchOpts))
+      .then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(cleanUrl, clone));
+          }
+          return response;
+        });
+      })
   );
 });
 `

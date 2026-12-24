@@ -99,11 +99,11 @@ const PATTERN_LIST: readonly PatternConfig[] = [
     moves: ["R'", 'F', "R'", 'B2', 'R', "F'", "R'", 'B2', 'R2'],
     beats: [
       { label: '1. Mario Down', cue: 'Right DOWN', move: "R'" },
-      { label: '2. Luigi Down', cue: 'Front CW (↓ right)', move: 'F' },
+      { label: '2. Luigi Down', cue: 'Front CW ↓', move: 'F' },
       { label: '3. Toad Down', cue: 'Right DOWN', move: "R'" },
-      { label: '4. Bob-omb!', cue: 'Back FLIP 180°', move: 'B2' },
+      { label: '4. Bob\u2011omb!', cue: 'Back FLIP 180°', move: 'B2' },
       { label: '5. Mario Up', cue: 'Right UP', move: 'R' },
-      { label: '6. Luigi Up', cue: 'Front CCW (↑ right)', move: "F'" },
+      { label: '6. Luigi Up', cue: 'Front CCW ↑', move: "F'" },
       { label: '7. Save Toad!', cue: 'Right DOWN', move: "R'" },
       { label: '8. Fix Boom', cue: 'Back FLIP 180°', move: 'B2' },
       { label: '9. Flip Pipe!', cue: 'Right FLIP 180°', move: 'R2' },
@@ -154,8 +154,17 @@ export const TriggerDrillView: React.FC<TriggerDrillViewProps> = ({
   const [nonce, setNonce] = useState(0)
   const [autoPlaying, setAutoPlaying] = useState(false)
   const [justFinishedMagic, setJustFinishedMagic] = useState(false)
+  const activePatternPillRef = React.useRef<HTMLButtonElement | null>(null)
 
   const cfg = PATTERN_LIST.find((p) => p.id === patternId) ?? PATTERN_LIST[0]
+
+  useEffect(() => {
+    activePatternPillRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    })
+  }, [patternId])
 
   const resetDrill = useCallback((nextId?: PatternId) => {
     if (nextId) setPatternId(nextId)
@@ -219,6 +228,7 @@ export const TriggerDrillView: React.FC<TriggerDrillViewProps> = ({
           return (
             <button
               key={p.id}
+              ref={active ? activePatternPillRef : undefined}
               type="button"
               className={`pattern-pill ${active ? 'pattern-pill-active' : ''}`}
               onClick={() => resetDrill(p.id)}

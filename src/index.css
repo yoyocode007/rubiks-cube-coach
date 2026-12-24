@@ -998,7 +998,7 @@ h1, h2, h3, p {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: all 0.14s ease;
+  transition: border-color 0.08s ease, background-color 0.08s ease;
 }
 
 .pattern-pill-active {
@@ -1144,10 +1144,15 @@ h1, h2, h3, p {
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-width: 0;
   min-height: 48px;
   padding: 6px 8px;
   font-size: 0.88rem;
   white-space: nowrap;
+}
+
+.tutorial-tabs .seg-btn svg {
+  flex-shrink: 0;
 }
 
 .lesson-heading {
@@ -1229,7 +1234,7 @@ h1, h2, h3, p {
 .explain-cube-hint {
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 .explain-hold-banner {
@@ -2461,7 +2466,7 @@ button.net-cell-center:disabled,
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--muted);
+  color: var(--ink-muted);
 }
 
 .camera-loading-overlay,
@@ -2669,7 +2674,7 @@ button.net-cell-center:disabled,
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
-  align-items: start;
+  align-items: end;
 }
 
 .net-spacer {
@@ -2689,6 +2694,8 @@ button.net-cell-center:disabled,
   color: var(--ink-muted);
   text-transform: uppercase;
   letter-spacing: 0.02em;
+  text-align: center;
+  line-height: 1.15;
 }
 
 .net-face-grid {
@@ -3143,6 +3150,17 @@ button.net-cell-center:disabled,
 
   .btn-handsfree-next {
     grid-column: span 2;
+  }
+
+  .tutorial-tabs .seg-btn {
+    padding: 6px 4px;
+    gap: 4px;
+    font-size: 0.76rem;
+  }
+
+  .tutorial-tabs .seg-btn svg {
+    width: 14px;
+    height: 14px;
   }
 
   .cube-net-grid {

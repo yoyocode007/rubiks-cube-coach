@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Eye, RotateCcw } from 'lucide-react'
-import { FACELET_GEOMETRY, MOVE_INFO } from '../cube/cubeModel'
+import { applyMove, FACELET_GEOMETRY, MOVE_INFO } from '../cube/cubeModel'
 import { getVisibleFaceletsForStage } from '../cube/stageMask'
 import { COLOR_INFO, type BeginnerStageId, type Color, type CubeState, type Move } from '../cube/types'
 import type { PlaybackSpeed } from '../utils/storage'
@@ -258,10 +258,24 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
   const arrowContainerRef = useRef<THREE.Group | null>(null)
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
   const onCompleteRef = useRef(onAnimationComplete)
+  const stateRef = useRef(state)
+  const highlightRef = useRef(highlightCubies)
+  const stageMaskRef = useRef(stageMask)
+  const speedRef = useRef(speed)
 
   useEffect(() => {
     onCompleteRef.current = onAnimationComplete
   }, [onAnimationComplete])
+
+  useEffect(() => {
+    stateRef.current = state
+    highlightRef.current = highlightCubies
+    stageMaskRef.current = stageMask
+  }, [state, highlightCubies, stageMask])
+
+  useEffect(() => {
+    speedRef.current = speed
+  }, [speed])
 
   const orbitRef = useRef({
     azimuth: DEFAULT_AZIMUTH,
@@ -489,10 +503,12 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
       // Layer turn animation
       const anim = animRef.current
       if (anim.move) {
-        const info = MOVE_INFO[anim.move]
+        const finishedMove = anim.move
+        const info = MOVE_INFO[finishedMove]
         const rawT = (now - anim.startTime) / anim.duration
         if (rawT >= 1) {
-          // Detach cubies back to canonical integer positions before state updates
+          // Detach cubies back to canonical integer positions and immediately paint post-move
+          // stickers so the current frame renders seamlessly without a 1-frame snap-back flash!
           pivot.rotation.set(0, 0, 0)
           for (const entry of anim.cubiesInPivot) {
             cubeRoot.add(entry.group)
@@ -501,6 +517,12 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
           }
           anim.move = null
           anim.cubiesInPivot = []
+          applyVisualsToEntries(
+            cubiesRef.current,
+            applyMove(stateRef.current, finishedMove),
+            highlightRef.current,
+            stageMaskRef.current,
+          )
           onCompleteRef.current?.()
         } else {
           const eased = easeInOutCubic(Math.max(0, rawT))
@@ -536,7 +558,12 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
     applyVisualsToEntries(cubiesRef.current, state, highlightCubies, stageMask)
   }, [state, highlightCubies, stageMask])
 
-  // Trigger layer turn animation when activeMove / animationNonce updates
+  // Keep directional arrow in sync without interrupting an in-flight turn animation
+  useEffect(() => {
+    updateArrowHolder(arrowContainerRef.current, activeMove ?? previewMove ?? null)
+  }, [activeMove, previewMove])
+
+  // Trigger layer turn animation ONLY when activeMove / animationNonce changes
   useEffect(() => {
     const cubeRoot = cubeRootRef.current
     const pivot = pivotRef.current
@@ -556,7 +583,6 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
     }
 
     if (!activeMove) {
-      updateArrowHolder(arrowContainerRef.current, previewMove ?? null)
       return
     }
 
@@ -570,14 +596,12 @@ export const RubiksCube3D: React.FC<RubiksCube3DProps> = ({
     }
 
     const isDouble = Math.abs(Math.abs(info.angleRad) - Math.PI) < 0.05
-    const baseMs = speed === 'slow' ? (isDouble ? 1280 : 960) : (isDouble ? 600 : 450)
+    const baseMs = speedRef.current === 'slow' ? (isDouble ? 1280 : 960) : (isDouble ? 600 : 450)
     anim.move = activeMove
     anim.startTime = performance.now()
     anim.duration = baseMs
     anim.cubiesInPivot = movingCubies
-
-    updateArrowHolder(arrowContainerRef.current, activeMove)
-  }, [activeMove, animationNonce, speed, previewMove])
+  }, [activeMove, animationNonce])
 
   // Pointer drag orbit handlers (touch + mouse friendly on iPad Safari)
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {

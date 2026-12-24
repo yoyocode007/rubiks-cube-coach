@@ -115,8 +115,8 @@ export const MoveControlsBar: React.FC<MoveControlsBarProps> = ({
           type="button"
           className="btn btn-secondary btn-icon-label"
           onClick={isDone ? onReplayAll : onReplayMove}
-          disabled={isAnimating}
-          aria-label={isDone ? 'Replay all moves' : 'Replay current move'}
+          disabled={isAnimating || (!isDone && moveIndex === 0)}
+          aria-label={isDone ? 'Replay all moves' : 'Replay previous move'}
         >
           <RotateCcw size={20} />
           <span>{isDone ? 'Replay All' : 'Replay'}</span>

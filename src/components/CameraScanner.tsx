@@ -635,7 +635,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
           <span>Back</span>
         </button>
 
-        <div className="scan-progress-pills" role="tablist" aria-label="6 faces to scan">
+        <div className="scan-progress-pills" role="group" aria-label="6 faces to scan">
           {SCAN_SEQUENCE.map((spec, idx) => {
             const done = Boolean(capturedFaces[spec.face])
             const active = reviewingFace ? reviewingFace === spec.face : idx === stepIdx
@@ -895,8 +895,10 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
 
               {/* Dynamic Prompt + Optional Undo Override */}
               <div className="face-review-prompt-row">
-                <span className="face-review-prompt">
-                  {selectedReviewCell !== null ? (
+                <span className="face-review-prompt" role="status">
+                  {overrideFeedback ? (
+                    overrideFeedback
+                  ) : selectedReviewCell !== null ? (
                     <>
                       Pick the real color for <strong>square #{selectedReviewCell + 1}</strong>:
                     </>
@@ -905,8 +907,6 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
                       <strong>{COLOR_INFO[pendingBrushColor].name}</strong> ready — tap any square
                       above to paint it!
                     </>
-                  ) : overrideFeedback ? (
-                    overrideFeedback
                   ) : (
                     <>Tap any wrong square above, then tap its real color below:</>
                   )}

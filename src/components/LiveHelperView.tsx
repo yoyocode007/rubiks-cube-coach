@@ -68,6 +68,14 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
   const [voiceCmdStatus, setVoiceCmdStatus] = useState<'idle' | 'listening' | 'unavailable'>('idle')
   const [voiceCmdNote, setVoiceCmdNote] = useState<string>('')
   const voiceListenerRef = useRef<VoiceCommandController | null>(null)
+  const repeatTimerRef = useRef<number | null>(null)
+
+  const clearRepeatTimer = useCallback(() => {
+    if (repeatTimerRef.current !== null) {
+      window.clearTimeout(repeatTimerRef.current)
+      repeatTimerRef.current = null
+    }
+  }, [])
 
   const currentStep = plan && !plan.alreadySolved ? plan.steps[stepIdx] ?? null : null
   const currentMoves = useMemo(() => (currentStep ? currentStep.moves : []), [currentStep])
@@ -101,26 +109,32 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
     [voiceEnabled, plan, stepIdx, moveIdx],
   )
 
-  const transitionMode = useCallback((nextMode: HelperMode) => {
-    if (nextMode !== 'coach') {
-      stopSpeaking()
-      voiceListenerRef.current?.stop()
-      voiceListenerRef.current = null
-      setVoiceCmdEnabled(false)
-      setVoiceCmdStatus('idle')
-    }
-    setMode(nextMode)
-  }, [])
+  const transitionMode = useCallback(
+    (nextMode: HelperMode) => {
+      clearRepeatTimer()
+      if (nextMode !== 'coach') {
+        stopSpeaking()
+        voiceListenerRef.current?.stop()
+        voiceListenerRef.current = null
+        setVoiceCmdEnabled(false)
+        setVoiceCmdStatus('idle')
+      }
+      setMode(nextMode)
+    },
+    [clearRepeatTimer],
+  )
 
-  // Clean up TTS & mic on unmount
+  // Clean up TTS, pending timer & mic on unmount
   useEffect(() => {
     return () => {
+      clearRepeatTimer()
       stopSpeaking()
       voiceListenerRef.current?.stop()
     }
-  }, [])
+  }, [clearRepeatTimer])
 
   const startCoaching = (validState: CubeState) => {
+    clearRepeatTimer()
     const solvedPlan = solveBeginnerMethod(validState)
     setWorkingCube(validState)
     setPlan(solvedPlan)
@@ -159,6 +173,7 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
   // Advance 1 move (or move to next step if current step finished)
   const handleNext = useCallback(() => {
     if (!plan || plan.alreadySolved || activeMove !== null) return
+    clearRepeatTimer()
     const st = plan.steps[stepIdx]
     if (!st) return
 
@@ -185,10 +200,11 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
         speakCoachLine('Congratulations! You solved the Rubik\'s Cube!')
       }
     }
-  }, [plan, activeMove, stepIdx, moveIdx, voiceEnabled, rescueSolved, onRescueCompleted, speakCurrentCue])
+  }, [plan, activeMove, clearRepeatTimer, stepIdx, moveIdx, voiceEnabled, rescueSolved, onRescueCompleted, speakCurrentCue])
 
   const handleBack = useCallback(() => {
     if (!plan || plan.alreadySolved || activeMove !== null) return
+    clearRepeatTimer()
     setRescueSolved(false)
     if (moveIdx > 0) {
       const prevMove = moveIdx - 1
@@ -200,10 +216,11 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
       setMoveIdx(0)
       speakCurrentCue(true, prevStep, 0)
     }
-  }, [plan, activeMove, moveIdx, stepIdx, speakCurrentCue])
+  }, [plan, activeMove, clearRepeatTimer, moveIdx, stepIdx, speakCurrentCue])
 
   const handleRepeat = useCallback(() => {
     if (!plan || plan.alreadySolved || activeMove !== null) return
+    clearRepeatTimer()
     const st = plan.steps[stepIdx]
     if (!st) return
 
@@ -212,7 +229,8 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
       const targetIdx = moveIdx - 1
       setMoveIdx(targetIdx)
       const mv = st.moves[targetIdx]
-      window.setTimeout(() => {
+      repeatTimerRef.current = window.setTimeout(() => {
+        repeatTimerRef.current = null
         setActiveMove(mv)
         setAnimNonce((n) => n + 1)
       }, 30)
@@ -220,10 +238,10 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
         speakCoachLine(`Again: ${MOVE_INFO[mv].voiceCue}`)
       }
     } else {
-      // Speak current step intro + animate first move preview
+      // Speak current step intro
       speakCurrentCue(true, stepIdx, 0)
     }
-  }, [plan, activeMove, stepIdx, moveIdx, voiceEnabled, speakCurrentCue])
+  }, [plan, activeMove, clearRepeatTimer, stepIdx, moveIdx, voiceEnabled, speakCurrentCue])
 
   const handleAnimComplete = useCallback(() => {
     if (!activeMove || !plan) return
@@ -527,7 +545,7 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
                   type="button"
                   className="btn btn-sky btn-handsfree btn-icon-label"
                   onClick={handleRepeat}
-                  disabled={activeMove !== null}
+                  disabled={activeMove !== null || (moveIdx === 0 && !voiceEnabled)}
                 >
                   <RotateCcw size={22} />
                   <span>Repeat</span>
@@ -582,14 +600,14 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
               </div>
               <h1>YOU SOLVED THE CUBE!! 🎉</h1>
               <p>
-                Amazing teamwork! You followed the Beginner&apos;s Method step-by-step and solved every
+                Amazing teamwork! You followed the 8-Step EasiestSolve Method and solved every
                 single sticker!
               </p>
               <div className="stage-footer-actions">
                 <button
                   type="button"
                   className="btn btn-orange btn-icon-label"
-                  onClick={() => setMode('scan')}
+                  onClick={() => transitionMode('scan')}
                 >
                   <Camera size={20} />
                   <span>Scan Another Cube</span>
@@ -597,7 +615,7 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
                 <button
                   type="button"
                   className="btn btn-sky btn-icon-label"
-                  onClick={() => setMode('choose')}
+                  onClick={() => transitionMode('choose')}
                 >
                   <span>Back to Live Helper</span>
                 </button>
