@@ -386,14 +386,17 @@ describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progressi
       expect(c.moveNotes?.length, `${c.id} moveNotes must match demoMoves length`).toBe(c.demoMoves.length)
     }
 
-    // Verify Step 8 ("Oliver's Final Battle") carries the Ni no Kuni story aligned 1:1 with Ub-Perm moves
+    // Verify Step 8 ("Oliver's Final Battle") carries the spoiler-free Ni no Kuni story aligned 1:1 with Ub-Perm moves
     const step8 = CURRICULUM_STAGES[7]
     expect(step8.title).toBe("Step 8: Oliver's Final Battle")
     const step8Text = JSON.stringify(step8.explanationGuide)
     expect(step8Text).toContain('Oliver')
     expect(step8Text).toContain('Drippy')
     expect(step8Text).toContain('Mitey')
-    expect(step8Text).toContain('Mornstar')
+    expect(step8Text).toContain('Fireball')
+    expect(step8Text.toLowerCase()).not.toContain('give heart')
+    expect(step8Text.toLowerCase()).not.toContain('heart mended')
+    expect(step8Text.toLowerCase()).not.toContain('mornstar')
     for (const c of step8.cases) {
       expect(c.moveNotes?.length, `${c.id} moveNotes must match demoMoves length`).toBe(c.demoMoves.length)
     }

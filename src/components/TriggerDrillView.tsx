@@ -118,7 +118,7 @@ const PATTERN_LIST: readonly PatternConfig[] = [
     name: "Oliver's Final Battle",
     usedInStep: "Step 8: Oliver's Final Battle",
     magicOrder: 3,
-    chantSummary: 'Gateway FLIP! · 3 Golden Glims (1-2-3) · Mitey\'s 5-Hit COUNTER-Attack (1-2-3-4-5) · Mornstar · Close Gate!',
+    chantSummary: 'Gateway FLIP! · 3 Golden Glims (1-2-3) · Mitey\'s 5-Hit COUNTER-Attack (1-2-3-4-5) · Fireball · Close Gate!',
     moves: ['R2', 'U', 'R', 'U', "R'", "U'", "R'", "U'", "R'", 'U', "R'"],
     beats: [
       { label: '1. Gateway FLIP', cue: 'Right TWICE', move: 'R2' },
@@ -130,11 +130,11 @@ const PATTERN_LIST: readonly PatternConfig[] = [
       { label: '7. Counter #3', cue: 'Right DOWN', move: "R'" },
       { label: '8. Counter #4', cue: 'Top RIGHT', move: "U'" },
       { label: '9. Counter #5', cue: 'Right DOWN', move: "R'" },
-      { label: '10. Mornstar!', cue: 'Top LEFT', move: 'U' },
+      { label: '10. Fireball!', cue: 'Top LEFT', move: 'U' },
       { label: '11. Close Gate!', cue: 'Right DOWN', move: "R'" },
     ],
     highlight: ['0,1,1', '1,1,0', '-1,1,0'],
-    fingerTip: 'Alternate RIGHT, TOP, RIGHT, TOP... starting with Oliver\'s Gateway FLIP (180°)! 3 Golden Glims clockwise (1-2-3), Mitey\'s 5-hit COUNTER-attack counter-clockwise (1-2-3-4-5), then Mornstar (Clock) & Close Gate (Counter)!',
+    fingerTip: 'Alternate RIGHT, TOP, RIGHT, TOP... starting with Oliver\'s Gateway FLIP (180°)! 3 Golden Glims clockwise (1-2-3), Mitey\'s 5-hit COUNTER-attack counter-clockwise (1-2-3-4-5), then Fireball (Clock) & Close Gate (Counter)!',
     handTrack: 'right',
   },
 ]

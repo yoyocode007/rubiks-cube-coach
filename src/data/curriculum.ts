@@ -1104,7 +1104,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
     goalSummary:
       'GRAND FINALE! Hold Yellow on TOP like Drippy\'s lantern, snap your corners over their matching centers, and put the ONE completely solved side ("Ding Dong Dell") in the BACK! Alternate Right, Top, Right, Top... through Oliver\'s Final Battle — 1 or 2 times and YOUR ENTIRE RUBIK\'S CUBE IS SOLVED!!',
     holdCue: 'Yellow on TOP (Drippy\'s Lantern) · 1 Solved Side in BACK (Ding Dong Dell)!',
-    magicPhrase: 'Gateway FLIP (R2)! 3 Golden Glims Clock 1-2-3 (U R U)! Mitey\'s 5-hit COUNTER-attack (R\' U\' R\' U\' R\')! Cast Mornstar (U), close Gateway (R\')!',
+    magicPhrase: 'Gateway FLIP (R2)! 3 Golden Glims Clock 1-2-3 (U R U)! Mitey\'s 5-hit COUNTER-attack (R\' U\' R\' U\' R\')! Cast Fireball (U), close Gateway (R\')!',
     explanationGuide: STAGE_EXPLANATIONS[8],
     videoUrl: 'https://youtu.be/dqPZ3xzAa-0',
     videoLabel: "Watch Step 8 Video: Oliver's Final Battle",
@@ -1118,11 +1118,11 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
         return {
           id: 'finish-1x',
           title: '1 Solved Side in BACK (1× Final Battle = WIN 🏆)',
-          subtitle: 'Gateway FLIP → 3 Golden Glims → Mitey\'s 5-Hit Counter → Mornstar!',
+          subtitle: 'Gateway FLIP → 3 Golden Glims → Mitey\'s 5-Hit Counter → Fireball!',
           diagram: 'finish-one' as const,
           explanation:
-            'The Blue side ("Ding Dong Dell") is completely solved in the BACK, and just 3 top edges need to trade places! Open the Gateway (Right FLIP 180°), charge 3 Golden Glims clockwise (U R U), unleash Mitey\'s 5-hit COUNTER-attack (R\' U\' R\' U\' R\'), then cast Mornstar (U) & close the Gateway (R\') — HEART MENDED, SOLVED!!',
-          kidPhrase: 'Gateway FLIP! · 3 Golden Glims (1-2-3) · Mitey\'s 5-hit COUNTER-attack (1-2-3-4-5) · Mornstar · Close Gate!',
+            'The Blue side ("Ding Dong Dell") is completely solved in the BACK, and just 3 top edges need to trade places! Open the Gateway (Right FLIP 180°), charge 3 Golden Glims clockwise (U R U), unleash Mitey\'s 5-hit COUNTER-attack (R\' U\' R\' U\' R\'), then blast a giant Fireball (U) & close the Gateway (R\') — VICTORY, SOLVED!!',
+          kidPhrase: 'Gateway FLIP! · 3 Golden Glims (1-2-3) · Mitey\'s 5-hit COUNTER-attack (1-2-3-4-5) · Fireball · Close Gate!',
           algorithmLabel: "Oliver's Final Battle (Ub-Perm)",
           setupState,
           demoMoves,
@@ -1136,7 +1136,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
             '7 of 11 (R\'): Mitey\'s Counter #3 — Right DOWN!',
             '8 of 11 (U\'): Mitey\'s Counter #4 — Top RIGHT!',
             '9 of 11 (R\'): Mitey\'s Counter #5 — Right DOWN (final slam)!',
-            '10 of 11 (U): Cast Mornstar! (Clock) — Top LEFT (Give Heart spell)!',
+            '10 of 11 (U): Cast Fireball! (Clock) — Top LEFT (giant Fireball blast)!',
             '11 of 11 (R\'): Close the Gateway! (Counter) — Right DOWN — CUBE 100% SOLVED!! 🏆🎉',
           ],
           highlightCubies: ['0,1,1', '1,1,0', '-1,1,0'],
@@ -1157,7 +1157,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
           'Mitey\'s Counter #3 (R\' — Right DOWN)',
           'Mitey\'s Counter #4 (U\' — Top RIGHT)',
           'Mitey\'s Counter #5 (R\' — Right DOWN)',
-          'Cast Mornstar! (U — Top LEFT)',
+          'Cast Fireball! (U — Top LEFT)',
           'Close the Gateway! (R\' — Right DOWN)',
         ]
         const moveNotes = demoMoves.map((_, i) => {
@@ -1192,7 +1192,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
           'Mitey\'s Counter #3 (R\')',
           'Mitey\'s Counter #4 (U\')',
           'Mitey\'s Counter #5 (R\')',
-          'Cast Mornstar! (U)',
+          'Cast Fireball! (U)',
           'Close the Gateway! (R\')',
         ]
         const plan = solveBeginnerMethod(zeroSolved.setupState)

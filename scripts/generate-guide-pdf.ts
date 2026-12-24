@@ -1226,14 +1226,14 @@ function buildHtml(): string {
 
       <div class="chant-hero" style="background: #FEF2F2; border-color: #EF4444; margin-bottom: 8px; padding: 8px 12px;">
         <div class="chant-kicker" style="color: #B91C1C;">ONLY ALTERNATE RIGHT · TOP · RIGHT · TOP... STARTING WITH OLIVER&apos;S GATEWAY FLIP!</div>
-        <div class="chant-hero-line" style="font-size: 13px;">&ldquo;Gateway FLIP! 3 Golden Glims (1-2-3)! Mitey&apos;s 5-Hit COUNTER-Attack (1-2-3-4-5)! Cast Mornstar, close the Gateway!&rdquo;</div>
+        <div class="chant-hero-line" style="font-size: 13px;">&ldquo;Gateway FLIP! 3 Golden Glims (1-2-3)! Mitey&apos;s 5-Hit COUNTER-Attack (1-2-3-4-5)! Cast Fireball, close the Gateway!&rdquo;</div>
         <div class="chant-hero-sub"><code>R2 &nbsp;·&nbsp; U R U &nbsp;·&nbsp; R&apos; U&apos; R&apos; U&apos; R&apos; &nbsp;·&nbsp; U R&apos;</code> &nbsp; (Flip · 3 Clocks · 5 Counters · Clock, Counter)</div>
       </div>
 
       <div class="case-panel" style="margin-bottom: 9px;">
         <div class="case-panel-head">
           <span class="case-num">11 Moves</span>
-          <h3>Move-by-Move: Oliver&apos;s Gateway, 3 Glims, Mitey&apos;s 5-Hit Counter &amp; Mornstar!</h3>
+          <h3>Move-by-Move: Oliver&apos;s Gateway, 3 Glims, Mitey&apos;s 5-Hit Counter &amp; Fireball!</h3>
         </div>
         <div class="case-panel-body">
           ${renderMoveStrip({
@@ -1249,19 +1249,19 @@ function buildHtml(): string {
               '7. Counter 3',
               '8. Counter 4',
               '9. Counter 5',
-              '10. Mornstar!',
+              '10. Fireball!',
               '11. Close Gate!',
             ],
             stageMask: null,
             cubeSize: 75,
             cols: 6,
-            includeFinal: { label: 'SOLVED! 🏆', sub: 'Heart Mended!' },
+            includeFinal: { label: 'SOLVED! 🏆', sub: 'Battle Won!' },
           })}
         </div>
       </div>
 
       <div class="tip-strip" style="margin-bottom: 8px;">
-        <strong>Ni no Kuni Battle Trick:</strong> <strong>1. Gateway FLIP</strong> (Right 180°) → <strong>2. Drippy&apos;s 3 Golden Glims</strong> (Clock 1-2-3: Top, Right, Top) → <strong>3. Mitey&apos;s 5-Hit COUNTER-Attack</strong> (5 Counter-clockwise hits, starts &amp; ends Right DOWN!) → <strong>4. Cast Mornstar &amp; Close Gate</strong> (Top Left, Right Down)!
+        <strong>Ni no Kuni Battle Trick:</strong> <strong>1. Gateway FLIP</strong> (Right 180°) → <strong>2. Drippy&apos;s 3 Golden Glims</strong> (Clock 1-2-3: Top, Right, Top) → <strong>3. Mitey&apos;s 5-Hit COUNTER-Attack</strong> (5 Counter-clockwise hits, starts &amp; ends Right DOWN!) → <strong>4. Cast Fireball &amp; Close Gate</strong> (Top Left, Right Down)!
       </div>
 
       <div class="cert-card">
@@ -1382,9 +1382,9 @@ function buildHtml(): string {
       lines: [
         'Put Ding Dong Dell (solved side) in BACK (0 solved? Cast once!).',
         'Alternate Right & Top starting with Gateway FLIP (R2, 180°).',
-        'Cast 1× or 2× (Boss Phase 2!) → Heart mended, 100% SOLVED!',
+        'Cast 1× or 2× (Boss Phase 2!) → Victory, 100% SOLVED!',
       ],
-      chant: "Gateway FLIP (R2)! 3 Glims (U R U)! Mitey's 5-Hit Counter (R' U' R' U' R')! Mornstar (U), Close Gate (R')!",
+      chant: "Gateway FLIP (R2)! 3 Glims (U R U)! Mitey's 5-Hit Counter (R' U' R' U' R')! Fireball (U), Close Gate (R')!",
     },
   ]
 

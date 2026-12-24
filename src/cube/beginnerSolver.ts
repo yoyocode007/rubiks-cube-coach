@@ -1198,8 +1198,8 @@ function solveStage8FinishHim(ctx: SolverContext): void {
           ? "Oliver's Final Battle (Final Spell to Victory! 🏆)"
           : "Oliver's Final Battle (Boss Phase 1 of 2 — Solved Side in BACK!)",
         explanation:
-          'Put Ding Dong Dell (your completely solved side) in the BACK! Alternate Right, Top, Right, Top... through Oliver\'s spell: "Gateway FLIP (R2)! 3 Golden Glims Clock 1-2-3 (U R U)! Mitey\'s 5-hit COUNTER-attack (R\' U\' R\' U\' R\')! Cast Mornstar (U), close the Gateway (R\')!"',
-        kidTip: 'Solved side in BACK! Gateway FLIP (R2) · 3 Golden Glims (U R U) · Mitey\'s 5-hit Counter (R\' U\' R\' U\' R\') · Mornstar (U) · Close Gate (R\')!',
+          'Put Ding Dong Dell (your completely solved side) in the BACK! Alternate Right, Top, Right, Top... through Oliver\'s spell: "Gateway FLIP (R2)! 3 Golden Glims Clock 1-2-3 (U R U)! Mitey\'s 5-hit COUNTER-attack (R\' U\' R\' U\' R\')! Cast Fireball (U), close the Gateway (R\')!"',
+        kidTip: 'Solved side in BACK! Gateway FLIP (R2) · 3 Golden Glims (U R U) · Mitey\'s 5-hit Counter (R\' U\' R\' U\' R\') · Fireball (U) · Close Gate (R\')!',
         voiceIntro: 'Put Ding Dong Dell, your solved side, in the back, and cast Oliver\'s Final Battle spell!',
         algorithmName: "Oliver's Final Battle (Ub-Perm)",
         moves: [...uSeq, ...yTurns(backY), ...FINISH_HIM_UB_PERM],
