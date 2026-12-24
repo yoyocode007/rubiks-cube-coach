@@ -2728,6 +2728,7 @@ button.net-cell-center:disabled,
 }
 
 .orientation-mini-cell {
+  position: relative;
   width: 40px;
   height: 40px;
   border-radius: 7px;
@@ -2737,6 +2738,18 @@ button.net-cell-center:disabled,
   justify-content: center;
   font-weight: 900;
   color: #0F172A;
+}
+
+.orientation-mini-raw-dot {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.45);
+  pointer-events: none;
 }
 
 .orientation-mini-center {

@@ -5,6 +5,7 @@ import {
   classifyPreviewSticker,
   classifyStickerRelative,
   deltaE2000,
+  isPlausibleCalibrationSample,
   medianRgbFrames,
   rgbToLab,
   sampleRobustCellRgb,
@@ -368,5 +369,56 @@ describe('CIELAB relative color classifier', () => {
     const res = classifyCubeFromRgbSamples(samples54, DEFAULT_FACE_COLORS)
     expect(res.stickers).toEqual([...state])
   })
+
+  it('classifies all 9 stickers from real iPad photo IMG_8476.jpeg (warm Red, Orange, Blue) 9/9 accurately', () => {
+    const img8476Rgb: readonly RGB[] = [
+      { r: 217, g: 33, b: 1 }, // TL Red
+      { r: 230, g: 42, b: 3 }, // TM Red
+      { r: 158, g: 9, b: 6 }, // TR Red
+      { r: 252, g: 105, b: 7 }, // ML Orange
+      { r: 203, g: 40, b: 4 }, // MC Red
+      { r: 198, g: 68, b: 4 }, // MR Orange
+      { r: 1, g: 91, b: 184 }, // BL Blue
+      { r: 161, g: 53, b: 31 }, // BM Red
+      { r: 6, g: 62, b: 120 }, // BR Blue
+    ]
+    const expected: readonly Color[] = ['R', 'R', 'R', 'O', 'R', 'O', 'B', 'R', 'B']
+    expect(img8476Rgb.map((rgb) => classifyLivePreviewCell(rgb).color)).toEqual(expected)
+  })
+
+  it('rejects impossible cross-hue calibration samples so a bad snap or manual override can never turn later Red/Orange faces into Blue', () => {
+    // Red/Orange pixels must NEVER be accepted as Blue or White calibration prototypes!
+    expect(isPlausibleCalibrationSample('B', { r: 217, g: 33, b: 1 })).toBe(false)
+    expect(isPlausibleCalibrationSample('B', { r: 252, g: 105, b: 7 })).toBe(false)
+    expect(isPlausibleCalibrationSample('W', { r: 252, g: 105, b: 7 })).toBe(false)
+    expect(isPlausibleCalibrationSample('B', { r: 1, g: 91, b: 184 })).toBe(true)
+    expect(isPlausibleCalibrationSample('W', { r: 222, g: 204, b: 164 })).toBe(true)
+
+    const poisonedCal: PartialColorCalibration = {
+      W: [{ r: 252, g: 105, b: 7 }], // accidentally poisoned with Orange
+      B: [
+        { r: 217, g: 33, b: 1 }, // accidentally poisoned with Red
+        { r: 252, g: 105, b: 7 }, // accidentally poisoned with Orange
+      ],
+      O: [{ r: 1, g: 91, b: 184 }], // accidentally poisoned with Blue
+    }
+
+    const img8476Rgb: readonly RGB[] = [
+      { r: 217, g: 33, b: 1 },
+      { r: 230, g: 42, b: 3 },
+      { r: 158, g: 9, b: 6 },
+      { r: 252, g: 105, b: 7 },
+      { r: 203, g: 40, b: 4 },
+      { r: 198, g: 68, b: 4 },
+      { r: 1, g: 91, b: 184 },
+      { r: 161, g: 53, b: 31 },
+      { r: 6, g: 62, b: 120 },
+    ]
+    const expected: readonly Color[] = ['R', 'R', 'R', 'O', 'R', 'O', 'B', 'R', 'B']
+    expect(img8476Rgb.map((rgb) => classifyLivePreviewCell(rgb, poisonedCal).color)).toEqual(
+      expected,
+    )
+  })
 })
+
 

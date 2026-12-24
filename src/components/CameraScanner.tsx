@@ -151,6 +151,7 @@ interface CameraScannerProps {
 }
 
 const EMPTY_PREVIEW: (Color | null)[] = [null, null, null, null, null, null, null, null, null]
+const EMPTY_PREVIEW_RGB: (RGB | null)[] = [null, null, null, null, null, null, null, null, null]
 
 export const CameraScanner: React.FC<CameraScannerProps> = ({
   onComplete,
@@ -177,6 +178,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   const [overrideFeedback, setOverrideFeedback] = useState<string>('')
 
   const [livePreviewColors, setLivePreviewColors] = useState<(Color | null)[]>(EMPTY_PREVIEW)
+  const [livePreviewRgbs, setLivePreviewRgbs] = useState<(RGB | null)[]>(EMPTY_PREVIEW_RGB)
   const [cameraState, setCameraState] = useState<'starting' | 'ready' | 'error'>('starting')
   const [cameraError, setCameraError] = useState<string>('')
   const [flashCapture, setFlashCapture] = useState(false)
@@ -233,6 +235,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       autoCooldownUntilRef.current = performance.now() + AUTO_CAPTURE_COOLDOWN_MS
     }
     setLivePreviewColors(EMPTY_PREVIEW)
+    setLivePreviewRgbs(EMPTY_PREVIEW_RGB)
     setAutoProgress(0)
     setAutoStatus(withCooldown ? 'cooldown' : 'waiting')
   }, [])
@@ -374,10 +377,8 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   const sampleCurrentFrame = useCallback(
     (includeSnapshot = false): { rgb9: RGB[]; snapshotUrl: string | null } | null => {
       const vid = videoRef.current
-      const cvs = canvasRef.current
       if (
         !vid ||
-        !cvs ||
         vid.readyState < 2 ||
         vid.paused ||
         vid.videoWidth < 60 ||
@@ -385,6 +386,11 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       ) {
         return null
       }
+
+      if (!canvasRef.current) {
+        canvasRef.current = document.createElement('canvas')
+      }
+      const cvs = canvasRef.current
 
       const vRectRaw = vid.getBoundingClientRect()
       const cellRects: BoxRect[] = []
@@ -411,7 +417,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       })
       if (!mapped) return null
 
-      // 5-argument full-frame draw into compact sRGB canvas (100% immune to iPad Safari 9-arg crop bugs!)
+      // 5-argument full-frame draw into detached compact sRGB canvas (immune to Safari 9-arg crop & visibility bugs!)
       const maxFullDim = 512
       const fullScale = Math.min(1, maxFullDim / Math.max(vid.videoWidth, vid.videoHeight))
       const fullW = Math.max(64, Math.round(vid.videoWidth * fullScale))
@@ -429,6 +435,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       }
       if (!ctx) return null
 
+      ctx.clearRect(0, 0, fullW, fullH)
       ctx.drawImage(vid, 0, 0, fullW, fullH)
 
       const sx = fullW / vid.videoWidth
@@ -457,34 +464,36 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
 
       let snapshotUrl: string | null = null
       if (includeSnapshot) {
+        if (!snapshotCanvasRef.current) {
+          snapshotCanvasRef.current = document.createElement('canvas')
+        }
         const snapCvs = snapshotCanvasRef.current
-        if (snapCvs) {
-          const pts = mapped.points
-          const pitchX = Math.max(12, Math.abs(pts[2].vx - pts[0].vx) / 2)
-          const pitchY = Math.max(12, Math.abs(pts[6].vy - pts[0].vy) / 2)
-          const faceMinX = Math.max(0, Math.floor((Math.min(pts[0].vx, pts[2].vx) - pitchX * 0.56) * sx))
-          const faceMaxX = Math.min(
-            fullW,
-            Math.ceil((Math.max(pts[0].vx, pts[2].vx) + pitchX * 0.56) * sx),
-          )
-          const faceMinY = Math.max(0, Math.floor((Math.min(pts[0].vy, pts[6].vy) - pitchY * 0.56) * sy))
-          const faceMaxY = Math.min(
-            fullH,
-            Math.ceil((Math.max(pts[0].vy, pts[6].vy) + pitchY * 0.56) * sy),
-          )
-          const sw = Math.max(16, faceMaxX - faceMinX)
-          const sh = Math.max(16, faceMaxY - faceMinY)
-          snapCvs.width = 216
-          snapCvs.height = 216
-          const sctx = snapCvs.getContext('2d')
-          if (sctx) {
-            // Draw from already-oriented sRGB canvas `cvs` (matches physical WCA cube orientation!)
-            sctx.drawImage(cvs, faceMinX, faceMinY, sw, sh, 0, 0, 216, 216)
-            try {
-              snapshotUrl = snapCvs.toDataURL('image/jpeg', 0.84)
-            } catch {
-              snapshotUrl = null
-            }
+        const pts = mapped.points
+        const pitchX = Math.max(12, Math.abs(pts[2].vx - pts[0].vx) / 2)
+        const pitchY = Math.max(12, Math.abs(pts[6].vy - pts[0].vy) / 2)
+        const faceMinX = Math.max(0, Math.floor((Math.min(pts[0].vx, pts[2].vx) - pitchX * 0.56) * sx))
+        const faceMaxX = Math.min(
+          fullW,
+          Math.ceil((Math.max(pts[0].vx, pts[2].vx) + pitchX * 0.56) * sx),
+        )
+        const faceMinY = Math.max(0, Math.floor((Math.min(pts[0].vy, pts[6].vy) - pitchY * 0.56) * sy))
+        const faceMaxY = Math.min(
+          fullH,
+          Math.ceil((Math.max(pts[0].vy, pts[6].vy) + pitchY * 0.56) * sy),
+        )
+        const sw = Math.max(16, faceMaxX - faceMinX)
+        const sh = Math.max(16, faceMaxY - faceMinY)
+        snapCvs.width = 216
+        snapCvs.height = 216
+        const sctx = snapCvs.getContext('2d')
+        if (sctx) {
+          // Draw from already-oriented sRGB canvas `cvs` (matches physical WCA cube orientation!)
+          sctx.clearRect(0, 0, 216, 216)
+          sctx.drawImage(cvs, faceMinX, faceMinY, sw, sh, 0, 0, 216, 216)
+          try {
+            snapshotUrl = snapCvs.toDataURL('image/jpeg', 0.84)
+          } catch {
+            snapshotUrl = null
           }
         }
       }
@@ -558,6 +567,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
         classifyLivePreviewCell(rgb, partialColorCalibration),
       )
       setLivePreviewColors(cellResults.map((r) => r.color))
+      setLivePreviewRgbs(sampled.rgb9)
 
       if (autoCaptureEnabled) {
         const evalRes = evaluateAutoCaptureFrame(autoCaptureRef.current, {
@@ -712,6 +722,9 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   const physicalPreviewColors = actualMirrored
     ? unmirrorFaceGrid(livePreviewColors)
     : livePreviewColors
+  const physicalPreviewRgbs = actualMirrored
+    ? unmirrorFaceGrid(livePreviewRgbs)
+    : livePreviewRgbs
 
   // Compute the 9 displayed colors for the currently reviewed face (overrides locked + live calibrated!)
   const reviewedColors: Color[] = useMemo(() => {
@@ -868,8 +881,6 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
                       playsInline
                       muted
                     />
-                    <canvas ref={canvasRef} className="sr-only-canvas" />
-                    <canvas ref={snapshotCanvasRef} className="sr-only-canvas" />
 
                     {/* Tap anywhere on the live viewfinder to snap immediately (super easy one-handed on iPad!) */}
                     {cameraState === 'ready' && (
@@ -1262,6 +1273,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
                       {physicalPreviewColors.map((col, idx) => {
                         const c = idx === 4 ? (col ?? activeSpec.centerColor) : col
                         const info = c ? COLOR_INFO[c] : null
+                        const rawRgb = physicalPreviewRgbs[idx]
                         return (
                           <div
                             key={idx}
@@ -1276,7 +1288,16 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
                                 : undefined
                             }
                           >
-                            {info ? info.code : '?'}
+                            <span>{info ? info.code : '?'}</span>
+                            {rawRgb && (
+                              <span
+                                className="orientation-mini-raw-dot"
+                                style={{
+                                  backgroundColor: `rgb(${rawRgb.r}, ${rawRgb.g}, ${rawRgb.b})`,
+                                }}
+                                aria-hidden="true"
+                              />
+                            )}
                           </div>
                         )
                       })}

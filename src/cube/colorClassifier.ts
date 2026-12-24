@@ -386,21 +386,26 @@ export function classifyCubeFromRgbSamples(
   const manualOverrides = options?.manualOverrides ?? {}
   const centerIndexSet = new Set<number>(ALL_FACES.map((f) => FACE_CENTER_INDEX[f]))
 
-  // Build per-color prototype lists seeded by each scanned center PLUS any manual overrides!
+  // Build per-color prototype lists seeded by each scanned center PLUS any plausible manual overrides!
   const protoLists: Record<Color, RGB[]> = { W: [], Y: [], G: [], B: [], R: [], O: [] }
   let whiteCenterRgb: RGB = { r: 235, g: 238, b: 242 }
 
   for (const face of ALL_FACES) {
     const color = faceCenterColors[face]
     const rgb = samples54[FACE_CENTER_INDEX[face]]
-    protoLists[color].push(rgb)
-    if (color === 'W') whiteCenterRgb = rgb
+    if (isPlausibleCalibrationSample(color, rgb)) {
+      protoLists[color].push(rgb)
+      if (color === 'W') whiteCenterRgb = rgb
+    } else {
+      // Guard against a mis-aligned or wrong-face center snap poisoning this color across the whole cube
+      protoLists[color].push(...DEFAULT_PREVIEW_PROTOTYPES_MULTI[color])
+    }
   }
 
   for (let i = 0; i < 54; i++) {
     if (centerIndexSet.has(i)) continue
     const ov = manualOverrides[i]
-    if (ov) {
+    if (ov && isPlausibleCalibrationSample(ov, samples54[i])) {
       protoLists[ov].push(samples54[i])
     }
   }
@@ -568,11 +573,38 @@ const DEFAULT_PREVIEW_PROTOTYPES_MULTI: Record<Color, readonly RGB[]> = {
   R: [
     { r: 198, g: 28, b: 34 }, // Classic Red
     { r: 175, g: 4, b: 22 }, // Deep crimson speedcube Red
+    { r: 220, g: 36, b: 6 }, // Warm indoor iPad tomato Red
   ],
   O: [
     { r: 244, g: 118, b: 26 }, // Classic Orange
     { r: 248, g: 92, b: 18 }, // Bright fluorescent speedcube Orange
   ],
+}
+
+/**
+ * Generous physical CIELAB sanity bounds per cube color so a mis-aligned snap,
+ * frozen camera frame, or manually fixed tile with a completely different hue
+ * (e.g. a Red/Orange pixel tagged as Blue) can NEVER poison calibration for later faces!
+ */
+export function isPlausibleCalibrationSample(color: Color, rgb: RGB): boolean {
+  const lab = rgbToLab(rgb)
+  const C = Math.hypot(lab.a, lab.b)
+  const hue = ((Math.atan2(lab.b, lab.a) * 180) / Math.PI + 360) % 360
+
+  switch (color) {
+    case 'W':
+      return lab.L >= 42 && C <= 34
+    case 'Y':
+      return lab.L >= 38 && C >= 22 && hue >= 62 && hue <= 130
+    case 'G':
+      return lab.L >= 18 && C >= 18 && hue >= 115 && hue <= 200
+    case 'B':
+      return lab.L >= 12 && C >= 18 && hue >= 215 && hue <= 325
+    case 'R':
+      return lab.L >= 14 && C >= 20 && (hue >= 335 || hue <= 56)
+    case 'O':
+      return lab.L >= 24 && C >= 24 && hue >= 30 && hue <= 82
+  }
 }
 
 export type PartialColorCalibration = Partial<Record<Color, RGB | readonly RGB[]>>
@@ -596,10 +628,10 @@ function mergeCalibrationPrototypes(
   for (const c of ALL_COLORS) {
     const entry = partialSamples?.[c]
     if (!entry) continue
-    if (Array.isArray(entry)) {
-      if (entry.length > 0) scannedEntries[c] = entry
-    } else {
-      scannedEntries[c] = [entry as RGB]
+    const rawList = Array.isArray(entry) ? entry : [entry as RGB]
+    const cleanList = rawList.filter((rgb) => isPlausibleCalibrationSample(c, rgb))
+    if (cleanList.length > 0) {
+      scannedEntries[c] = cleanList
     }
   }
 
