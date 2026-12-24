@@ -795,32 +795,32 @@ export const STAGE_EXPLANATIONS: Record<BeginnerStageId, StageExplanation> = {
     ],
     doneChecklist: [
       'Spin Top so every corner matches its side center — ALL 4 sides have matching corner pairs!',
-      'Check if 1 whole side is completely solved (all 9 stickers matching) to start Step 8!',
+      'Check if 1 whole side is completely solved (all 9 stickers matching) to start Step 8: Oliver\'s Final Battle!',
     ],
   },
 
   // ==========================================================================
-  // STEP 8 EXPLANATION: FINISH HIM!
+  // STEP 8 EXPLANATION: OLIVER'S FINAL BATTLE (NI NO KUNI!)
   // ==========================================================================
   8: {
     intro:
-      'GRAND FINALE! All 8 corners are solved — only 3 or 4 top middle edges need to trade places to finish the ENTIRE Rubik\'s Cube!',
-    holdCard: 'Hold YELLOW on TOP! Put the ONE completely solved side in the BACK (away from you).',
+      'GRAND FINALE! All 8 corners are solved — only 3 or 4 top middle edges need to trade places! Hold Yellow on TOP like Drippy\'s glowing lantern and cast Oliver\'s Final Battle spell to solve the ENTIRE Rubik\'s Cube!',
+    holdCard: 'Hold YELLOW on TOP (Drippy\'s Lantern) · Put 1 Solved Side in BACK (Ding Dong Dell)!',
     blocks: [
       {
         id: 's8-setup',
         badge: 'Setup',
-        title: '1. Line Up Corners & Put the Solved Side in BACK!',
+        title: '1. Put Ding Dong Dell (Your Solved Side) in the BACK!',
         tone: 'blue',
         body: 'First, spin ONLY Top until all 4 corner pairs sit above their matching side centers. Then check your 4 sides:',
         bullets: [
-          '1 Completely Solved Side (All 9 Stickers Match!): Turn the whole cube so that solid solved side is in the BACK (facing away from you)!',
-          '0 Completely Solved Sides (All 4 Top Middle Edges Are Mixed!): Just run "Finish Him!" ONCE from any side — it is guaranteed to create 1 completely solved side! Put that new solved side in the BACK and Finish Him!',
+          '1 Completely Solved Side (All 9 Stickers Match!): Turn the whole cube so that solid solved side ("Ding Dong Dell") sits safely in the BACK (away from you)!',
+          '0 Completely Solved Sides (All 4 Top Middle Edges Are Mixed!): No Ding Dong Dell behind you yet! Cast Oliver\'s Final Battle spell ONCE from anywhere — it is guaranteed to build 1 completely solved side! Put that new solved side in the BACK!',
         ],
         diagram: 'finish-one',
         cubePreview: {
-          label: '1 Solved Side in BACK',
-          caption: 'Solved side sits in the BACK! Only 3 top middle edges need to move — run Finish Him! 1× or 2× to WIN!',
+          label: 'Ding Dong Dell in BACK',
+          caption: 'Solved side sits safely in the BACK! Only 3 top middle edges need to trade places — cast Oliver\'s Final Battle spell 1× or 2× to WIN!',
           state: S8_ONE.setupState,
           highlightCubies: ['0,1,1', '1,1,0', '-1,1,0'],
           previewMove: 'R2',
@@ -829,20 +829,21 @@ export const STAGE_EXPLANATIONS: Record<BeginnerStageId, StageExplanation> = {
       },
       {
         id: 's8-chant',
-        badge: '11-Move Chant',
-        title: '2. "FLIP · Clock 1-2-3 · Counter 1-2-3-4-5 · Clock · Counter!"',
+        badge: '11-Move Story',
+        title: '2. Oliver\'s Gateway & Final Battle (4 Easy Phases!)',
         tone: 'orange',
-        body: 'Just like the Yellow Fish, you ONLY alternate between Right and Top (R, U, R, U...) — starting with a Right FLIP (180°)!',
+        body: 'Golden Rule: Just like the Yellow Fish, you ONLY alternate Right, Top, Right, Top... starting with Oliver\'s Gateway FLIP (180°)!',
         bullets: [
-          'FLIP: Right FLIP TWICE (180°).',
-          'Clock 1-2-3: Top Clock (LEFT) · Right Clock (UP) · Top Clock (LEFT).',
-          'Counter 1-2-3-4-5: Right Counter · Top Counter · Right Counter · Top Counter · Right Counter!',
-          'Clock · Counter: Top Clock (LEFT) · Right Counter (DOWN) — BOOM!',
+          'Phase 1 — Open the Gateway (R2): Oliver waves his wand and casts Gateway! Flip the Right side TWICE (180°) to open the portal into the Another World!',
+          'Phase 2 — Charge 3 Golden Glims (Clock 1-2-3 · U · R · U): Drippy yells, "Grab 3 Golden Glims, Ollie!" Turn CLOCKWISE 3 times: Top Left (1) · Right Up (2) · Top Left (3)!',
+          'Phase 3 — Mitey\'s 5-Hit COUNTER-Attack (Counter 1-2-3-4-5 · R\' · U\' · R\' · U\' · R\'): Shadar strikes! Mitey jumps in with 5 COUNTER-clockwise hits (starts & ends slashing Right DOWN!): Right Down (1) · Top Right (2) · Right Down (3) · Top Right (4) · Right Down (5)!',
+          'Phase 4 — Cast Mornstar & Close the Gateway (Clock, Counter · U · R\'): Spin Top Left (Clock!) to cast Give Heart with Mornstar, then pull Right Down (Counter!) to slam the portal shut — BOOM!',
         ],
+        callout: '1-Breath Chant: "Gateway FLIP! 3 Golden Glims (1-2-3)! Mitey\'s 5-hit COUNTER-attack (1-2-3-4-5)! Cast Mornstar, close the Gateway!"',
         diagram: 'finish-none',
         cubePreview: {
           label: '0 Solved Sides Trick',
-          caption: 'All 4 top middle edges mixed? Run Finish Him! ONCE from anywhere → creates 1 solved side!',
+          caption: 'All 4 top middle edges mixed? Cast Oliver\'s Final Battle spell ONCE from anywhere → builds Ding Dong Dell (1 solved side)!',
           state: S8_ZERO,
           highlightCubies: ['0,1,1', '1,1,0', '0,1,-1', '-1,1,0'],
           previewMove: 'R2',
@@ -851,20 +852,20 @@ export const STAGE_EXPLANATIONS: Record<BeginnerStageId, StageExplanation> = {
       },
       {
         id: 's8-twice',
-        badge: 'Finish Line!',
-        title: '3. Almost Solved? Run It One More Time!',
+        badge: 'Boss Phase 2!',
+        title: '3. Not Quite Solved After Try #1? Boss Phase 2!',
         tone: 'green',
-        body: 'Half the time, the 3 edges want to cycle the other direction — so after your first Finish Him!, they just move 1 step closer. Keep that solid solved side in the BACK and run Finish Him! one last time → 100% SOLVED!',
+        body: 'Half the time, the 3 edges want to cycle the other direction — so after your first battle round, they move 1 step closer! Keep Ding Dong Dell (your solid solved side) in the BACK and cast Oliver\'s Final Battle spell ONE more time → Heart mended, 100% SOLVED!',
         cubePreview: {
           label: '100% SOLVED CUBE! 🏆',
-          caption: 'Every single sticker on all 6 sides matches! You solved the 3×3 Rubik\'s Cube!',
+          caption: 'Every single sticker on all 6 sides matches! Heart mended — you solved the 3×3 Rubik\'s Cube!',
           state: createSolvedCube(),
           stageMask: null,
         },
       },
     ],
     doneChecklist: [
-      'All 6 sides are 100% solid matching colors — YOU ARE A RUBIK\'S CUBE CHAMPION! 🏆',
+      'All 6 sides are 100% solid matching colors — YOU ARE A RUBIK\'S CUBE CHAMPION!! 🏆',
     ],
   },
 }

@@ -1186,15 +1186,15 @@ function buildHtml(): string {
     </section>
   `
 
-  // ---------------- PAGE 9: STEP 8 — FINAL MOVE: FINISH HIM! ----------------
+  // ---------------- PAGE 9: STEP 8 — OLIVER'S FINAL BATTLE (NI NO KUNI!) ----------------
   const page9 = `
     <section class="sheet">
-      ${pageHeader(8, s8.accentHex, s8.title + ' — Grand Finale! 🏆', s8.holdCue, s8.videoUrl)}
+      ${pageHeader(8, s8.accentHex, s8.title + ' — Ni no Kuni Grand Finale! 🏆', s8.holdCue, s8.videoUrl)}
 
       <div class="setup-row-2">
         <div class="setup-card">
           ${renderTopGridSvg({
-            size: 74,
+            size: 70,
             cells: Array(9).fill(C.Y),
             edgeMarkers: { top: C.B, right: C.G, bottom: C.R, left: C.O },
             cornerMarkers: {
@@ -1203,13 +1203,13 @@ function buildHtml(): string {
             },
           })}
           <div>
-            <h3>Setup: Put the Completely Solved Side in BACK!</h3>
-            <p>Spin Top so all 4 corner pairs match their centers. Put the ONE <strong>completely solved side</strong> in the <strong>BACK</strong> (away from you). Run Finish Him! 1× or 2× → <strong>YOU WIN!</strong></p>
+            <h3>Setup: Put Ding Dong Dell in the BACK!</h3>
+            <p>Spin Top so all 4 corner pairs match their centers. Put the ONE <strong>completely solved side</strong> in the <strong>BACK</strong> (safe behind you!) and keep <strong>Yellow on TOP</strong> like Drippy&apos;s lantern!</p>
           </div>
         </div>
         <div class="setup-card setup-card-alt">
           ${renderTopGridSvg({
-            size: 74,
+            size: 70,
             cells: Array(9).fill(C.Y),
             edgeMarkers: { top: C.G, right: C.R, bottom: C.B, left: C.O },
             cornerMarkers: {
@@ -1218,46 +1218,50 @@ function buildHtml(): string {
             },
           })}
           <div>
-            <h3>Zero Completely Solved Sides Yet?</h3>
-            <p>All 4 sides have a wrong middle edge on top? Just run <strong>Finish Him!</strong> ONCE from any side — that guarantees 1 solved side! Put that solved side in the <strong>BACK</strong> and Finish Him!</p>
+            <h3>No Solved Side Yet? (Or Boss Phase 2!)</h3>
+            <p><strong>0 solved sides?</strong> Cast Oliver&apos;s spell <strong>ONCE</strong> from anywhere to build 1 solved side, then put it in the BACK! <strong>Not solved after Try #1?</strong> Boss Phase 2 — keep it in BACK &amp; cast once more!</p>
           </div>
         </div>
       </div>
 
-      <div class="chant-hero" style="background: #FEF2F2; border-color: #EF4444; margin-bottom: 9px;">
-        <div class="chant-kicker" style="color: #B91C1C;">ALTERNATE RIGHT · TOP · RIGHT · TOP... STARTING WITH A RIGHT FLIP!</div>
-        <div class="chant-hero-line">&ldquo;FLIP · Clock 1-2-3 · Counter 1-2-3-4-5 · Clock · Counter!&rdquo;</div>
-        <div class="chant-hero-sub"><code>R2 &nbsp; U &nbsp; R &nbsp; U &nbsp; R&apos; &nbsp; U&apos; &nbsp; R&apos; &nbsp; U&apos; &nbsp; R&apos; &nbsp; U &nbsp; R&apos;</code></div>
+      <div class="chant-hero" style="background: #FEF2F2; border-color: #EF4444; margin-bottom: 8px; padding: 8px 12px;">
+        <div class="chant-kicker" style="color: #B91C1C;">ONLY ALTERNATE RIGHT · TOP · RIGHT · TOP... STARTING WITH OLIVER&apos;S GATEWAY FLIP!</div>
+        <div class="chant-hero-line" style="font-size: 13px;">&ldquo;Gateway FLIP! 3 Golden Glims (1-2-3)! Mitey&apos;s 5-Hit COUNTER-Attack (1-2-3-4-5)! Cast Mornstar, close the Gateway!&rdquo;</div>
+        <div class="chant-hero-sub"><code>R2 &nbsp;·&nbsp; U R U &nbsp;·&nbsp; R&apos; U&apos; R&apos; U&apos; R&apos; &nbsp;·&nbsp; U R&apos;</code> &nbsp; (Flip · 3 Clocks · 5 Counters · Clock, Counter)</div>
       </div>
 
-      <div class="case-panel" style="margin-bottom: 10px;">
+      <div class="case-panel" style="margin-bottom: 9px;">
         <div class="case-panel-head">
           <span class="case-num">11 Moves</span>
-          <h3>Move-by-Move: Finish Him! (11 Turns to a 100% Solved Cube!)</h3>
+          <h3>Move-by-Move: Oliver&apos;s Gateway, 3 Glims, Mitey&apos;s 5-Hit Counter &amp; Mornstar!</h3>
         </div>
         <div class="case-panel-body">
           ${renderMoveStrip({
             startState: finish1x.setupState,
             moves: finish1x.demoMoves,
             labels: [
-              'FLIP (R2)',
-              'Clock 1 (U)',
-              'Clock 2 (R)',
-              'Clock 3 (U)',
-              'Counter 1',
-              'Counter 2',
-              'Counter 3',
-              'Counter 4',
-              'Counter 5',
-              'Clock (U)',
-              'Counter (R\')',
+              '1. Gateway! (R2)',
+              '2. Glim #1 (U)',
+              '3. Glim #2 (R)',
+              '4. Glim #3 (U)',
+              '5. Counter 1',
+              '6. Counter 2',
+              '7. Counter 3',
+              '8. Counter 4',
+              '9. Counter 5',
+              '10. Mornstar!',
+              '11. Close Gate!',
             ],
             stageMask: null,
-            cubeSize: 78,
+            cubeSize: 75,
             cols: 6,
-            includeFinal: { label: 'SOLVED! 🏆', sub: 'Champion!' },
+            includeFinal: { label: 'SOLVED! 🏆', sub: 'Heart Mended!' },
           })}
         </div>
+      </div>
+
+      <div class="tip-strip" style="margin-bottom: 8px;">
+        <strong>Ni no Kuni Battle Trick:</strong> <strong>1. Gateway FLIP</strong> (Right 180°) → <strong>2. Drippy&apos;s 3 Golden Glims</strong> (Clock 1-2-3: Top, Right, Top) → <strong>3. Mitey&apos;s 5-Hit COUNTER-Attack</strong> (5 Counter-clockwise hits, starts &amp; ends Right DOWN!) → <strong>4. Cast Mornstar &amp; Close Gate</strong> (Top Left, Right Down)!
       </div>
 
       <div class="cert-card">
@@ -1359,7 +1363,7 @@ function buildHtml(): string {
     {
       step: 7,
       accent: s7.accentHex,
-      title: '7. Thumbs Up Corners',
+      title: "7. Mario's Pipe",
       hold: 'Yellow TOP · Pair in BACK · Left Thumb TL',
       icon: renderTopGridSvg({ size: 56, cells: Array(9).fill(C.Y), cornerMarkers: { tlTop: C.B, trTop: C.B, blBottom: C.G, brBottom: C.O } }),
       lines: [
@@ -1372,15 +1376,15 @@ function buildHtml(): string {
     {
       step: 8,
       accent: s8.accentHex,
-      title: '8. Finish Him! 🏆',
-      hold: 'Yellow TOP · Solved Side in BACK',
+      title: "8. Oliver's Final Battle 🏆",
+      hold: 'Yellow TOP (Lantern) · Solved Side in BACK',
       icon: renderTopGridSvg({ size: 56, cells: Array(9).fill(C.Y), edgeMarkers: { top: C.B, right: C.G, bottom: C.R, left: C.O }, cornerMarkers: { tlTop: C.B, trTop: C.B, blBottom: C.G, brBottom: C.G, tlLeft: C.R, blLeft: C.R, trRight: C.O, brRight: C.O } }),
       lines: [
-        'Put the ONE completely solved side in BACK (0 solved? Run once!).',
-        'Alternate Right & Top starting with Right FLIP (180°).',
-        'Run 1× or 2× → 100% SOLVED CUBE!',
+        'Put Ding Dong Dell (solved side) in BACK (0 solved? Cast once!).',
+        'Alternate Right & Top starting with Gateway FLIP (R2, 180°).',
+        'Cast 1× or 2× (Boss Phase 2!) → Heart mended, 100% SOLVED!',
       ],
-      chant: 'FLIP · Clock 1-2-3 · Counter 1-2-3-4-5 · Clock · Counter!',
+      chant: "Gateway FLIP (R2)! 3 Glims (U R U)! Mitey's 5-Hit Counter (R' U' R' U' R')! Mornstar (U), Close Gate (R')!",
     },
   ]
 

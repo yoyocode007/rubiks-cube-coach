@@ -24,8 +24,8 @@ export const STAGE_NAMES: Record<BeginnerStageId, string> = {
   4: "ABC's",
   5: 'Furry Yellow Plus',
   6: 'The Yellow Fish',
-  7: 'Thumbs Up Corners',
-  8: 'Final Move: Finish Him!',
+  7: "Mario's Pipe",
+  8: "Oliver's Final Battle",
 }
 
 // Exact EasiestSolve.com algorithms (algebraically verified)
@@ -190,7 +190,7 @@ export function detectBeginnerStage(rawState: CubeState): {
       stage: 8,
       stageName: STAGE_NAMES[8],
       message:
-        'Almost finished! All your top corners match — you are on Step 8: Final Move "Finish Him!"',
+        'Almost finished! All your top corners match — you are on Step 8: Oliver\'s Final Battle!',
     }
   }
   if (isYellowTopSolved(s)) {
@@ -198,7 +198,7 @@ export function detectBeginnerStage(rawState: CubeState): {
       stage: 7,
       stageName: STAGE_NAMES[7],
       message:
-        'Awesome! The whole Yellow top face is solid Yellow — you are on Step 7: Thumbs Up For Final Corners!',
+        'Awesome! The whole Yellow top face is solid Yellow — you are on Step 7: Mario\'s Pipe!',
     }
   }
   if (isYellowCrossSolved(s)) {
@@ -1101,25 +1101,25 @@ function solveStage7ThumbsUp(ctx: SolverContext): void {
       pushStep(ctx, {
         stage: 7,
         stageName: STAGE_NAMES[7],
-        title: 'Put Matching Corners in BACK → Mario\'s Bob-omb Story!',
-        explanation: `Match the two ${COLOR_INFO[targetColor].name} top corners to their ${COLOR_INFO[targetColor].name} side, turn that side to the BACK, put your Left Thumb on top-left of Yellow, and tell Mario's Bob-omb story: "Mario down, Luigi down, Toad down — Bob-omb BOOM! Mario up, Luigi up — wait, Toad! Mario back down! Fix the boom, flip the pipe!"`,
+        title: "Put Matching Corners in BACK → Mario's Pipe!",
+        explanation: `Match the two ${COLOR_INFO[targetColor].name} top corners to their ${COLOR_INFO[targetColor].name} side, turn that side to the BACK, put your Left Thumb on top-left of Yellow, and tell Mario's Pipe story: "Mario down, Luigi down, Toad down — Bob-omb BOOM! Mario up, Luigi up — wait, Toad! Mario back down! Fix the boom, flip the pipe!"`,
         kidTip: 'Left Thumb on top-left! Mario down (R\'), Luigi down (F), Toad down (R\'), Bob-omb BOOM (B2), Mario up (R), Luigi up (F\'), Save Toad (R\'), Fix boom (B2), Flip pipe (R2)!',
-        voiceIntro: `Put the matching ${COLOR_INFO[targetColor].name} corners in the back, put your left thumb on top left, and do Mario's Bob-omb warp pipe story.`,
-        algorithmName: 'Mario\'s Bob-omb (Aa-Perm)',
+        voiceIntro: `Put the matching ${COLOR_INFO[targetColor].name} corners in the back, put your left thumb on top left, and do Mario's Pipe.`,
+        algorithmName: "Mario's Pipe (Aa-Perm)",
         moves: [...uSeq, ...yTurns(backY), ...THUMBS_UP_AA_PERM],
         highlightCubies: ['1,1,1', '-1,1,1', '1,1,-1', '-1,1,-1'],
       })
     } else {
-      // 0 matching sides -> run Thumbs Up once from anywhere to create 1 matching side!
+      // 0 matching sides -> run Mario's Pipe once from anywhere to create 1 matching side!
       pushStep(ctx, {
         stage: 7,
         stageName: STAGE_NAMES[7],
-        title: 'No Matching Corner Pairs Yet → Mario\'s Story Once!',
+        title: "No Matching Corner Pairs Yet → Mario's Pipe Once!",
         explanation:
-          'None of the 4 sides have matching top corners yet — no problem! Put your Left Thumb on top-left of Yellow and run Mario\'s Bob-omb Warp Pipe story ONCE from here. That instantly creates a matching corner pair!',
-        kidTip: 'No matching pairs? Do Mario\'s Bob-omb story once → then put the new matching pair in BACK and do it once more!',
-        voiceIntro: 'No sides have matching top corners yet. Put your left thumb on top left and do Mario\'s Bob-omb story once from here to make a matching pair.',
-        algorithmName: 'Mario\'s Bob-omb (Aa-Perm)',
+          'None of the 4 sides have matching top corners yet — no problem! Put your Left Thumb on top-left of Yellow and run Mario\'s Pipe ONCE from here. That instantly creates a matching corner pair!',
+        kidTip: 'No matching pairs? Do Mario\'s Pipe once → then put the new matching pair in BACK and do it once more!',
+        voiceIntro: 'No sides have matching top corners yet. Put your left thumb on top left and do Mario\'s Pipe once from here to make a matching pair.',
+        algorithmName: "Mario's Pipe (Aa-Perm)",
         moves: THUMBS_UP_AA_PERM,
         highlightCubies: ['1,1,1', '-1,1,1', '1,1,-1', '-1,1,-1'],
       })
@@ -1195,27 +1195,27 @@ function solveStage8FinishHim(ctx: SolverContext): void {
         stage: 8,
         stageName: STAGE_NAMES[8],
         title: willSolveNow
-          ? 'Finish Him! (Final Move to Victory! 🏆)'
-          : 'Finish Him! (Round 1 of 2 — Solved Side in BACK!)',
+          ? "Oliver's Final Battle (Final Spell to Victory! 🏆)"
+          : "Oliver's Final Battle (Boss Phase 1 of 2 — Solved Side in BACK!)",
         explanation:
-          'Put your completely solved side in the BACK! Now alternate Right, Top, Right, Top... with the chant: "FLIP — Clock 1, Clock 2, Clock 3 — Counter 1, Counter 2, Counter 3, Counter 4, Counter 5 — Clock, Counter!"',
-        kidTip: 'Solved side goes in BACK! Chant: Flip · Clock 1-2-3 · Counter 1-2-3-4-5 · Clock · Counter!',
-        voiceIntro: 'Put the completely solved side in the back, and do the Finish Him move!',
-        algorithmName: 'Finish Him! (Ub-Perm)',
+          'Put Ding Dong Dell (your completely solved side) in the BACK! Alternate Right, Top, Right, Top... through Oliver\'s spell: "Gateway FLIP (R2)! 3 Golden Glims Clock 1-2-3 (U R U)! Mitey\'s 5-hit COUNTER-attack (R\' U\' R\' U\' R\')! Cast Mornstar (U), close the Gateway (R\')!"',
+        kidTip: 'Solved side in BACK! Gateway FLIP (R2) · 3 Golden Glims (U R U) · Mitey\'s 5-hit Counter (R\' U\' R\' U\' R\') · Mornstar (U) · Close Gate (R\')!',
+        voiceIntro: 'Put Ding Dong Dell, your solved side, in the back, and cast Oliver\'s Final Battle spell!',
+        algorithmName: "Oliver's Final Battle (Ub-Perm)",
         moves: [...uSeq, ...yTurns(backY), ...FINISH_HIM_UB_PERM],
         highlightCubies: ['0,1,1', '1,1,0', '-1,1,0'],
       })
     } else {
-      // 0 completely solved sides (H or Z case) -> Finish Him once creates 1 solved side!
+      // 0 completely solved sides (H or Z case) -> Oliver's Final Battle once builds 1 solved side!
       pushStep(ctx, {
         stage: 8,
         stageName: STAGE_NAMES[8],
-        title: 'No Solved Side Yet → Finish Him! Once',
+        title: "No Solved Side Yet → Cast Oliver's Spell Once!",
         explanation:
-          'All 4 sides still need an edge swapped! Hold Yellow on top from any side and run "Finish Him!" ONCE — that guarantees one completely solved side you can put in the BACK!',
-        kidTip: 'No solved side? Run Finish Him once → put the new solved side in BACK → Finish Him to win!',
-        voiceIntro: 'No side is completely solved yet. Run the Finish Him move once from here to create a solved side.',
-        algorithmName: 'Finish Him! (Ub-Perm)',
+          'All 4 sides still need an edge swapped — no Ding Dong Dell behind you yet! Hold Yellow on top from any side and cast Oliver\'s Final Battle ONCE — that guarantees one completely solved side you can put in the BACK!',
+        kidTip: 'No solved side? Cast Oliver\'s Final Battle once → put Ding Dong Dell in BACK → cast again to win!',
+        voiceIntro: 'No side is completely solved yet. Cast Oliver\'s Final Battle spell once from here to create a solved side.',
+        algorithmName: "Oliver's Final Battle (Ub-Perm)",
         moves: [...uSeq, ...FINISH_HIM_UB_PERM],
         highlightCubies: ['0,1,1', '1,1,0', '0,1,-1', '-1,1,0'],
       })
@@ -1228,7 +1228,7 @@ function solveStage8FinishHim(ctx: SolverContext): void {
  * Guarantees 100% solve success on EVERY valid 3x3 cube state using ONLY
  * the exact 8 EasiestSolve steps:
  *   1. The Daisy -> 2. White Plus -> 3. Find the Lost Dogs -> 4. ABC's ->
- *   5. Furry Yellow Plus -> 6. Yellow Fish -> 7. Thumbs Up Corners -> 8. Finish Him!
+ *   5. Furry Yellow Plus -> 6. Yellow Fish -> 7. Mario's Pipe -> 8. Oliver's Final Battle
  */
 export function solveBeginnerMethod(initialState: CubeState): SolvePlan {
   const validation = validateCubeState(initialState)

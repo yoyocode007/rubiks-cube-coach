@@ -169,7 +169,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ progress, speed, onNavigate 
             <div className="action-tile-body">
               <span className="action-tile-title">Pattern &amp; Chant Drill</span>
               <span className="action-tile-desc">
-                Practice Lost Dog, FUR-URF, Yellow Fish, Thumbs Up &amp; Finish Him! with magic loops!
+                Practice Lost Dog, FUR-URF, Yellow Fish, Mario&apos;s Pipe &amp; Oliver&apos;s Final Battle with magic loops!
               </span>
             </div>
           </button>

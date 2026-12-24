@@ -997,12 +997,12 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
   },
 
   // ==========================================================================
-  // STEP 7: THUMBS UP FOR FINAL CORNERS (Aa-Perm: R' F R' B2 R F' R' B2 R2)
+  // STEP 7: MARIO'S PIPE (Aa-Perm: R' F R' B2 R F' R' B2 R2)
   // ==========================================================================
   {
     id: 7,
-    title: 'Step 7: Thumbs Up Corners',
-    shortTitle: 'Thumbs Up',
+    title: "Step 7: Mario's Pipe",
+    shortTitle: "Mario's Pipe",
     accentHex: '#3B82F6',
     goalTitle: 'Match all 4 top corner pairs ("headlights") around the sides!',
     goalSummary:
@@ -1011,7 +1011,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
     magicPhrase: 'Mario down (R\'), Luigi down (F), Toad down (R\') — Bob-omb BOOM (B2)! Mario up (R), Luigi up (F\') — wait, Toad! Mario back down (R\')! Fix boom (B2), flip pipe (R2)!',
     explanationGuide: STAGE_EXPLANATIONS[7],
     videoUrl: 'https://youtu.be/cmZH9tEBImY',
-    videoLabel: 'Watch Step 7 Video: Thumbs Up Corners',
+    videoLabel: "Watch Step 7 Video: Mario's Pipe",
     guidePage: 8,
     cases: [
       (() => {
@@ -1022,12 +1022,12 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
         return {
           id: 'thumbs-one',
           title: '1 Side Has Matching Top Corners (Put in BACK!)',
-          subtitle: 'Left Thumb on top-left → 1× Mario\'s Bob-omb story matches ALL 4 sides!',
+          subtitle: 'Left Thumb on top-left → 1× Mario\'s Pipe matches ALL 4 sides!',
           diagram: 'thumbs-one' as const,
           explanation:
             'One side already has matching top-left & top-right corners ("headlights")! Turn that matching side to the BACK, rest your Left Thumb on the top-left of Yellow, and follow Mario, Luigi & Toad through the 9-move Bob-omb Warp Pipe story!',
           kidPhrase: 'Mario down · Luigi down · Toad down · Bob-omb BOOM! · Mario up · Luigi up · Save Toad! · Fix boom · Flip pipe!',
-          algorithmLabel: 'Mario\'s Bob-omb (Aa-Perm)',
+          algorithmLabel: "Mario's Pipe (Aa-Perm)",
           setupState,
           demoMoves,
           moveNotes: [
@@ -1045,7 +1045,7 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
         }
       })(),
       (() => {
-        // Real Stage 7 cube with 0 matching corner pairs (diagonal swap -> 2x Thumbs Up)!
+        // Real Stage 7 cube with 0 matching corner pairs (diagonal swap -> 2x Mario's Pipe)!
         const diagSetup = applyMoves(
           REAL_HEADLIGHTS_BASE,
           parseMoveSequence("F R U' R' U' R U R' F' R U R' U' R' F R F'"),
@@ -1077,12 +1077,12 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
         return {
           id: 'thumbs-none',
           title: '0 Sides Have Matching Corners Yet',
-          subtitle: 'Run Mario\'s story ONCE → creates a matching pair → put in BACK!',
+          subtitle: 'Run Mario\'s Pipe ONCE → creates a matching pair → put in BACK!',
           diagram: 'thumbs-none' as const,
           explanation:
-            'Checked all 4 sides and NONE have matching top corners? No worries! Run Mario\'s Bob-omb story ONCE from anywhere — it instantly creates 1 matching corner pair! Put that new pair in the BACK and run the story one last time!',
-          kidPhrase: 'No matching pairs? Mario\'s story once → Put new pair in BACK → Run it one last time!',
-          algorithmLabel: 'Mario\'s Bob-omb × 2',
+            'Checked all 4 sides and NONE have matching top corners? No worries! Run Mario\'s Pipe ONCE from anywhere — it instantly creates 1 matching corner pair! Put that new pair in the BACK and run it one last time!',
+          kidPhrase: 'No matching pairs? Mario\'s Pipe once → Put new pair in BACK → Run it one last time!',
+          algorithmLabel: "Mario's Pipe × 2",
           setupState: diagSetup,
           demoMoves,
           moveNotes,
@@ -1093,21 +1093,21 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
   },
 
   // ==========================================================================
-  // STEP 8: FINAL MOVE "FINISH HIM!" (Ub-Perm: R2 U R U R' U' R' U' R' U R')
+  // STEP 8: OLIVER'S FINAL BATTLE (Ub-Perm: R2 U R U R' U' R' U' R' U R')
   // ==========================================================================
   {
     id: 8,
-    title: 'Step 8: Finish Him!',
-    shortTitle: 'Finish Him!',
+    title: "Step 8: Oliver's Final Battle",
+    shortTitle: "Oliver's Battle",
     accentHex: '#EF4444',
-    goalTitle: 'Put the solved side in BACK and run the Final Move to WIN! 🏆',
+    goalTitle: 'Put Ding Dong Dell (solved side) in BACK and cast Oliver\'s Final Battle to WIN! 🏆',
     goalSummary:
-      'GRAND FINALE! Snap your matching corners over their matching centers. Put the ONE completely solved side in the BACK (away from you), then alternate Right, Top, Right, Top... with the "Finish Him!" chant — 1 or 2 times and YOUR ENTIRE RUBIK\'S CUBE IS SOLVED!!',
-    holdCue: 'Yellow on TOP · Completely Solved Side in BACK!',
-    magicPhrase: 'Alternate Right, Top... "FLIP · Clock 1-2-3 · Counter 1-2-3-4-5 · Clock · Counter!"',
+      'GRAND FINALE! Hold Yellow on TOP like Drippy\'s lantern, snap your corners over their matching centers, and put the ONE completely solved side ("Ding Dong Dell") in the BACK! Alternate Right, Top, Right, Top... through Oliver\'s Final Battle — 1 or 2 times and YOUR ENTIRE RUBIK\'S CUBE IS SOLVED!!',
+    holdCue: 'Yellow on TOP (Drippy\'s Lantern) · 1 Solved Side in BACK (Ding Dong Dell)!',
+    magicPhrase: 'Gateway FLIP (R2)! 3 Golden Glims Clock 1-2-3 (U R U)! Mitey\'s 5-hit COUNTER-attack (R\' U\' R\' U\' R\')! Cast Mornstar (U), close Gateway (R\')!',
     explanationGuide: STAGE_EXPLANATIONS[8],
     videoUrl: 'https://youtu.be/dqPZ3xzAa-0',
-    videoLabel: 'Watch Step 8 Video: Finish Him!',
+    videoLabel: "Watch Step 8 Video: Oliver's Final Battle",
     guidePage: 9,
     cases: [
       (() => {
@@ -1117,27 +1117,27 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
         )
         return {
           id: 'finish-1x',
-          title: '1 Solved Side in BACK (1× Finish Him! = WIN 🏆)',
-          subtitle: 'Alternate Right & Top with the 1-2-3 / 1-2-3-4-5 chant!',
+          title: '1 Solved Side in BACK (1× Final Battle = WIN 🏆)',
+          subtitle: 'Gateway FLIP → 3 Golden Glims → Mitey\'s 5-Hit Counter → Mornstar!',
           diagram: 'finish-one' as const,
           explanation:
-            'The Blue side is completely solved in the BACK, and just 3 top edges need to trade places! Start with Right FLIP (180°), then 3 Clocks (Top, Right, Top), 5 Counters (Right, Top, Right, Top, Right), 1 Clock (Top), 1 Counter (Right) — BOOM, SOLVED!!',
-          kidPhrase: 'FLIP · Clock 1-2-3 · Counter 1-2-3-4-5 · Clock · Counter — YOU SOLVED IT!!',
-          algorithmLabel: 'Finish Him! (Ub-Perm)',
+            'The Blue side ("Ding Dong Dell") is completely solved in the BACK, and just 3 top edges need to trade places! Open the Gateway (Right FLIP 180°), charge 3 Golden Glims clockwise (U R U), unleash Mitey\'s 5-hit COUNTER-attack (R\' U\' R\' U\' R\'), then cast Mornstar (U) & close the Gateway (R\') — HEART MENDED, SOLVED!!',
+          kidPhrase: 'Gateway FLIP! · 3 Golden Glims (1-2-3) · Mitey\'s 5-hit COUNTER-attack (1-2-3-4-5) · Mornstar · Close Gate!',
+          algorithmLabel: "Oliver's Final Battle (Ub-Perm)",
           setupState,
           demoMoves,
           moveNotes: [
-            'FLIP (R2): Right TWICE (180°)!',
-            'Clock 1 (U): Top LEFT',
-            'Clock 2 (R): Right UP',
-            'Clock 3 (U): Top LEFT',
-            'Counter 1 (R\'): Right DOWN',
-            'Counter 2 (U\'): Top RIGHT',
-            'Counter 3 (R\'): Right DOWN',
-            'Counter 4 (U\'): Top RIGHT',
-            'Counter 5 (R\'): Right DOWN',
-            'Clock (U): Top LEFT',
-            'Counter (R\'): Right DOWN — CUBE 100% SOLVED!! 🏆🎉',
+            '1 of 11 (R2): Gateway FLIP! — Oliver casts Gateway (Right TWICE 180°)!',
+            '2 of 11 (U): Golden Glim #1 (Clock) — Top LEFT!',
+            '3 of 11 (R): Golden Glim #2 (Clock) — Right UP (wand raised high)!',
+            '4 of 11 (U): Golden Glim #3 (Clock) — Top LEFT (fully charged)!',
+            '5 of 11 (R\'): Mitey\'s Counter #1 — Right DOWN!',
+            '6 of 11 (U\'): Mitey\'s Counter #2 — Top RIGHT!',
+            '7 of 11 (R\'): Mitey\'s Counter #3 — Right DOWN!',
+            '8 of 11 (U\'): Mitey\'s Counter #4 — Top RIGHT!',
+            '9 of 11 (R\'): Mitey\'s Counter #5 — Right DOWN (final slam)!',
+            '10 of 11 (U): Cast Mornstar! (Clock) — Top LEFT (Give Heart spell)!',
+            '11 of 11 (R\'): Close the Gateway! (Counter) — Right DOWN — CUBE 100% SOLVED!! 🏆🎉',
           ],
           highlightCubies: ['0,1,1', '1,1,0', '-1,1,0'],
         }
@@ -1147,34 +1147,77 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
           createSolvedCube(),
           "R2 U R U R' U' R' U' R' U R' R2 U R U R' U' R' U' R' U R'",
         )
+        const oliverBeats = [
+          'Gateway FLIP! (R2 — Right TWICE 180°)',
+          'Golden Glim #1 (U — Top LEFT)',
+          'Golden Glim #2 (R — Right UP)',
+          'Golden Glim #3 (U — Top LEFT)',
+          'Mitey\'s Counter #1 (R\' — Right DOWN)',
+          'Mitey\'s Counter #2 (U\' — Top RIGHT)',
+          'Mitey\'s Counter #3 (R\' — Right DOWN)',
+          'Mitey\'s Counter #4 (U\' — Top RIGHT)',
+          'Mitey\'s Counter #5 (R\' — Right DOWN)',
+          'Cast Mornstar! (U — Top LEFT)',
+          'Close the Gateway! (R\' — Right DOWN)',
+        ]
+        const moveNotes = demoMoves.map((_, i) => {
+          const round = i < 11 ? 1 : 2
+          const beat = oliverBeats[i % 11]
+          return `Phase ${round}: ${beat}${i === 21 ? ' — CUBE SOLVED!! 🏆' : ''}`
+        })
         return {
           id: 'finish-2x',
-          title: '1 Solved Side in BACK (Needs 2× Finish Him!)',
-          subtitle: 'Didn\'t solve on #1? Keep solved side in BACK and do it once more!',
+          title: '1 Solved Side in BACK (Boss Phase 2 — Run 2×!)',
+          subtitle: 'Didn\'t solve on Try #1? Keep Ding Dong Dell in BACK & cast once more!',
           diagram: 'finish-one' as const,
           explanation:
-            'Half the time the 3 edges want to spin the other direction — so running "Finish Him!" once moves them 1 step closer, and keeping the solved side in BACK and running "Finish Him!" a SECOND time solves the whole cube!',
-          kidPhrase: 'Not solved after 1 try? Keep the solved side in BACK and run Finish Him! a 2nd time!',
-          algorithmLabel: 'Finish Him! × 2',
+            'Half the time the 3 edges want to spin the other direction — so Round 1 moves them 1 step closer (Boss Phase 2!). Keep Ding Dong Dell (your solved side) in the BACK and cast Oliver\'s Final Battle a SECOND time to solve the whole cube!',
+          kidPhrase: 'Boss Phase 2! Keep Ding Dong Dell in BACK and cast Oliver\'s Final Battle a 2nd time!',
+          algorithmLabel: "Oliver's Final Battle × 2",
           setupState,
           demoMoves,
+          moveNotes,
           highlightCubies: ['0,1,1', '1,1,0', '-1,1,0'],
         }
       })(),
       (() => {
         const zeroSolved = buildZeroSolvedSidesFinishHim()
+        const oliverBeats = [
+          'Gateway FLIP! (R2)',
+          'Golden Glim #1 (U)',
+          'Golden Glim #2 (R)',
+          'Golden Glim #3 (U)',
+          'Mitey\'s Counter #1 (R\')',
+          'Mitey\'s Counter #2 (U\')',
+          'Mitey\'s Counter #3 (R\')',
+          'Mitey\'s Counter #4 (U\')',
+          'Mitey\'s Counter #5 (R\')',
+          'Cast Mornstar! (U)',
+          'Close the Gateway! (R\')',
+        ]
+        const plan = solveBeginnerMethod(zeroSolved.setupState)
+        const stage8Steps = plan.steps.filter((st) => st.stage === 8)
+        const moveNotes = stage8Steps.flatMap((st, idx) => {
+          const algStart = Math.max(0, st.moves.length - 11)
+          return st.moves.map((mv, mIdx) => {
+            if (mIdx >= algStart) {
+              return `Round ${idx + 1}: ${oliverBeats[mIdx - algStart]}`
+            }
+            return `Round ${idx + 1} (Setup): ${MOVE_INFO[mv].kidCue}`
+          })
+        })
         return {
           id: 'finish-none',
           title: '0 Solved Sides Yet (All 4 Edges Mixed!)',
-          subtitle: 'Run Finish Him! once → creates 1 solved side → put in BACK → WIN!',
+          subtitle: 'Cast Oliver\'s spell ONCE → creates Ding Dong Dell → put in BACK → WIN!',
           diagram: 'finish-none' as const,
           explanation:
-            'All 4 sides have a mismatched middle edge on top? Just run "Finish Him!" ONCE from any side! That is guaranteed to create 1 completely solved side — put that solved side in the BACK and run Finish Him! to win!',
-          kidPhrase: 'No solved side yet? Finish Him! once → Solved side to BACK → Finish Him! to WIN!',
-          algorithmLabel: 'Create Solved Side → Finish Him!',
+            'All 4 sides have a mismatched middle edge on top? No Ding Dong Dell behind you yet! Cast Oliver\'s Final Battle ONCE from anywhere — it is guaranteed to build 1 completely solved side! Put that solved side in the BACK and cast it again to win!',
+          kidPhrase: 'No solved side yet? Cast once → Put Ding Dong Dell in BACK → Final Battle to WIN!',
+          algorithmLabel: "Build Solved Side → Oliver's Battle",
           setupState: zeroSolved.setupState,
           demoMoves: zeroSolved.demoMoves,
-          moveNotes: zeroSolved.moveNotes,
+          moveNotes,
           highlightCubies: ['0,1,1', '1,1,0', '0,1,-1', '-1,1,0'],
         }
       })(),

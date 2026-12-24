@@ -865,7 +865,7 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
                     <p>
                       {stageId < 8
                         ? `Ready to level up to Step ${stageId + 1}: ${CURRICULUM_STAGES[stageId].shortTitle}?`
-                        : 'You practiced Step 8 "Finish Him!" — you are a Rubik\'s Cube Champion!'}
+                        : 'You practiced Step 8 "Oliver\'s Final Battle" — Heart mended, you are a Rubik\'s Cube Champion!'}
                     </p>
                   </div>
                 </div>

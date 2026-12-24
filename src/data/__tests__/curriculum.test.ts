@@ -373,14 +373,28 @@ describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progressi
     expect(step4Text).toContain('Fix Your Whites')
     expect(step4Text).toContain('ALL 4 Front Edges Have Yellow')
 
-    // Verify Step 7 carries the complete 9-beat Mario's Bob-omb Warp Pipe story aligned 1:1 with Aa-Perm moves
+    // Verify Step 7 ("Mario's Pipe") carries the complete 9-beat Mario's Bob-omb story aligned 1:1 with Aa-Perm moves
     const step7 = CURRICULUM_STAGES[6]
+    expect(step7.title).toBe("Step 7: Mario's Pipe")
+    expect(step7.shortTitle).toBe("Mario's Pipe")
     const step7Text = JSON.stringify(step7.explanationGuide)
     expect(step7Text).toContain('Mario')
     expect(step7Text).toContain('Luigi')
     expect(step7Text).toContain('Toad')
     expect(step7Text).toContain('Bob-omb')
     for (const c of step7.cases) {
+      expect(c.moveNotes?.length, `${c.id} moveNotes must match demoMoves length`).toBe(c.demoMoves.length)
+    }
+
+    // Verify Step 8 ("Oliver's Final Battle") carries the Ni no Kuni story aligned 1:1 with Ub-Perm moves
+    const step8 = CURRICULUM_STAGES[7]
+    expect(step8.title).toBe("Step 8: Oliver's Final Battle")
+    const step8Text = JSON.stringify(step8.explanationGuide)
+    expect(step8Text).toContain('Oliver')
+    expect(step8Text).toContain('Drippy')
+    expect(step8Text).toContain('Mitey')
+    expect(step8Text).toContain('Mornstar')
+    for (const c of step8.cases) {
       expect(c.moveNotes?.length, `${c.id} moveNotes must match demoMoves length`).toBe(c.demoMoves.length)
     }
   })
