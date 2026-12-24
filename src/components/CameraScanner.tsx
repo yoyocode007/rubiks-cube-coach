@@ -549,7 +549,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     captureFaceNow(false)
   }, [captureFaceNow])
 
-  // Live preview color chips + Hands-Free Auto-Capture stability engine at 8 fps
+  // Live preview color chips + Hands-Free Auto-Capture stability engine at 10 fps
   useEffect(() => {
     if (cameraState !== 'ready' || reviewingFace !== null) return
     lastTickMsRef.current = performance.now()
@@ -557,7 +557,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
 
     const timer = window.setInterval(() => {
       const now = performance.now()
-      const dtMs = lastTickMsRef.current > 0 ? now - lastTickMsRef.current : 125
+      const dtMs = lastTickMsRef.current > 0 ? now - lastTickMsRef.current : 100
       lastTickMsRef.current = now
 
       const sampled = sampleCurrentFrame(false)
@@ -585,7 +585,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
           captureFaceNow(true)
         }
       }
-    }, 125)
+    }, 100)
 
     return () => window.clearInterval(timer)
   }, [
@@ -755,22 +755,22 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       return {
         kind: 'ready',
         text:
-          autoProgress >= 0.8
+          autoProgress >= 0.75
             ? 'Almost there — Auto-Snapping!'
-            : 'Great! Hold your cube steady for 1 second — Auto-Snapping…',
+            : 'Looking good! Keep it roughly steady — Auto-Snapping…',
       }
     }
     if (autoCaptureEnabled && autoStatus === 'moving' && detectedCenter === activeSpec.centerColor) {
       return {
         kind: 'ready',
-        text: 'Hold your cube still for 1 second to Auto-Snap — or tap anywhere on the camera!',
+        text: 'Keep the cube inside the box to Auto-Snap — or tap anywhere on the camera!',
       }
     }
     if (detectedCenter === activeSpec.centerColor) {
       return {
         kind: 'ready',
         text: autoCaptureEnabled
-          ? `${expectedCenterInfo.name} center lined up! Hold still 1 second to Auto-Snap, or tap the camera.`
+          ? `${expectedCenterInfo.name} center lined up! Hold steady to Auto-Snap, or tap the camera.`
           : `${expectedCenterInfo.name} center lined up! Hold steady and tap Capture.`,
       }
     }
@@ -952,7 +952,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
                           />
                         </svg>
                         <span className="auto-snap-hud-text">
-                          {autoProgress >= 0.8 ? 'Snapping!' : 'Hold still…'}
+                          {autoProgress >= 0.75 ? 'Snapping!' : 'Hold steady…'}
                         </span>
                       </div>
                     )}
@@ -961,7 +961,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
                     {cameraState === 'ready' && !showAutoRing && (
                       <div className="camera-tap-hint" aria-hidden="true">
                         {autoCaptureEnabled
-                          ? 'Hold still 1s to Auto-Snap · or tap camera'
+                          ? 'Hold steady to Auto-Snap · or tap camera'
                           : 'Tap anywhere on camera to snap'}
                       </div>
                     )}
@@ -1002,7 +1002,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
                     onClick={handleToggleAutoCapture}
                     aria-pressed={autoCaptureEnabled}
                     tabIndex={reviewingFace ? -1 : 0}
-                    title="Automatically snap when colors look steady for 1 second"
+                    title="Automatically snap once all 9 stickers are lined up (forgiving of shaky hands)"
                   >
                     <Zap size={15} />
                     <span>Auto-Snap: {autoCaptureEnabled ? 'ON' : 'OFF'}</span>
@@ -1061,9 +1061,9 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
                     <Camera size={28} />
                     <span>
                       {showAutoRing
-                        ? autoProgress >= 0.8
+                        ? autoProgress >= 0.75
                           ? 'Snapping…'
-                          : 'Hold Still — Auto-Snapping…'
+                          : 'Hold Steady — Auto-Snapping…'
                         : capturedFaces[activeSpec.face]
                           ? `Re-Scan ${expectedCenterInfo.name} Side`
                           : `Capture ${expectedCenterInfo.name} Side (${capturedCount}/6)`}
