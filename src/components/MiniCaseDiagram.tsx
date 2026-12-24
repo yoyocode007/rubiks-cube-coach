@@ -182,26 +182,36 @@ export const MiniCaseDiagram: React.FC<Props> = ({ kind }) => {
     case 'yellow-boomerang':
       return <TopGrid cells={[C.N, C.Y, C.N, C.Y, C.Y, C.N, C.N, C.N, C.N]} />
 
-    // Step 6: The Yellow Fish (Sune)
+    // Step 6: The Yellow Fish — 4 Ocean Friends (Fish, Turtle, Crab, Starfish)
     case 'fish-ready':
+      // 🐟 Fish: nose at Bottom-Left + optional "Fish Food" on Front-Right
       return (
         <TopGrid
           cells={[C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.Y, C.Y, C.N]}
           cornerMarkers={{ brBottom: C.Y }}
         />
       )
-    case 'fish-zero':
+    case 'fish-turtle':
+      // 🐢 Turtle: 2 adjacent Yellow corners in BACK (shell in back, head pointing toward you!)
       return (
         <TopGrid
-          cells={[C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.N]}
-          cornerMarkers={{ blLeft: C.Y, tlLeft: C.Y }}
+          cells={[C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.N, C.Y, C.N]}
         />
       )
-    case 'fish-two':
+    case 'fish-crab':
+      // 🦀 Crab: 2 diagonal Yellow corners (Back-Left & Front-Right) + Yellow sticker facing YOU at front-left!
       return (
         <TopGrid
           cells={[C.Y, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.Y]}
           cornerMarkers={{ blBottom: C.Y }}
+        />
+      )
+    case 'fish-starfish':
+      // ⭐ Starfish (Clean Plus): 0 Yellow corners on top + 2 Yellow corner stickers on the LEFT side!
+      return (
+        <TopGrid
+          cells={[C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.N]}
+          cornerMarkers={{ tlLeft: C.Y, blLeft: C.Y }}
         />
       )
 

@@ -952,14 +952,14 @@ function solveStage5FurryYellowPlus(ctx: SolverContext): void {
   }
 }
 
-// ---------- Stage 6: The Yellow Fish (Sune: R U R' U R U2 R' -> Solid Yellow Top!) ----------
+// ---------- Stage 6: The Yellow Fish — 4 Ocean Friends (Sune: R U R' U R U2 R' -> Solid Yellow Top!) ----------
 
 function solveStage6YellowFish(ctx: SolverContext): void {
   if (isYellowTopSolved(ctx.state)) return
   ensureYellowOnTop(
     ctx,
     6,
-    'Keep YELLOW on TOP so we can turn the Yellow Plus into the Yellow Fish and solve the entire Yellow top!',
+    'Keep YELLOW on TOP so we can match the Ocean Friend (Fish, Turtle, Crab, or Starfish) and solve the entire Yellow top!',
   )
 
   let guard = 0
@@ -968,10 +968,14 @@ function solveStage6YellowFish(ctx: SolverContext): void {
       throw new Error('Stage 6 (Yellow Fish) exceeded safety iteration limit')
     }
     const s = ctx.state
-    const yCount = [s[0], s[2], s[6], s[8]].filter((c) => c === 'Y').length
+    const u0 = s[0] === 'Y'
+    const u2 = s[2] === 'Y'
+    const u6 = s[6] === 'Y'
+    const u8 = s[8] === 'Y'
+    const yCount = Number(u0) + Number(u2) + Number(u6) + Number(u8)
 
     if (yCount === 1) {
-      // Yellow Fish! Point fish nose to bottom-left (U[6] === 'Y') -> Sune!
+      // 🐟 The Yellow Fish! Point fish nose to bottom-left (U[6] === 'Y') -> Sune!
       let alignU = 0
       for (let u = 0; u < 4; u++) {
         if (applyMoves(s, uTurns(u))[6] === 'Y') {
@@ -979,23 +983,33 @@ function solveStage6YellowFish(ctx: SolverContext): void {
           break
         }
       }
+      const aligned = applyMoves(s, uTurns(alignU))
+      const hasFishFood = aligned[20] === 'Y' // F[2] === 'Y' ("Fish Food" on front-right!)
       pushStep(ctx, {
         stage: 6,
         stageName: STAGE_NAMES[6],
-        title: 'Feed the Yellow Fish! (Point nose Bottom-Left)',
-        explanation:
-          'You spotted the Yellow Fish! Spin the Top layer so the fish\'s mouth points down to the BOTTOM-LEFT corner ("feed the fish!"), then do Right-Top-Right-Top-Right-Top-Right: Clock, Clock, Counter — Clock, Clock, FLIP, Counter!',
-        kidTip: 'Fish mouth points Bottom-Left! Chant: Clock, Clock, Counter — Clock, Clock, FLIP, Counter!',
-        voiceIntro: 'Point the yellow fish nose to the bottom left, then do the yellow fish move: right up, top left, right down, top left, right up, top twice, right down.',
+        title: hasFishFood
+          ? '🐟 Feed the Yellow Fish! (Fish Food Spotted — 1× to Win!)'
+          : '🐟 Feed the Yellow Fish! (Point Nose Bottom-Left)',
+        explanation: hasFishFood
+          ? 'You spotted the Yellow Fish WITH Fish Food on the front-right corner! Point the fish\'s mouth to the BOTTOM-LEFT, then do Right-Top-Right-Top-Right-Top-Right: "Clock, Clock, Counter — Clock, Clock, FLIP, Counter!" to solve the ENTIRE Yellow top!'
+          : 'You spotted the Yellow Fish! Spin the Top layer so the fish\'s mouth points to the BOTTOM-LEFT, then do "Clock, Clock, Counter — Clock, Clock, FLIP, Counter!" (No Fish Food yet — this round brings out the Fish Food so the next round finishes Yellow!)',
+        kidTip: hasFishFood
+          ? 'Fish mouth Bottom-Left + Fish Food on front-right! Clock, Clock, Counter — Clock, Clock, FLIP, Counter!'
+          : 'Fish mouth Bottom-Left! Clock, Clock, Counter — Clock, Clock, FLIP, Counter!',
+        voiceIntro: hasFishFood
+          ? 'Yellow fish with fish food! Point the fish nose to the bottom left and do clock, clock, counter, clock, clock, flip, counter to finish yellow!'
+          : 'Yellow fish! Point the fish nose to the bottom left, then do clock, clock, counter, clock, clock, flip, counter.',
         algorithmName: 'Yellow Fish (Sune)',
         moves: [...uTurns(alignU), ...YELLOW_FISH_SUNE],
         highlightCubies: ['-1,1,1', '1,1,1', '1,1,-1', '-1,1,-1'],
       })
     } else if (yCount === 0) {
-      // 0 yellow corners on top -> put a Yellow sticker facing LEFT on front-left (L[2] === 'Y', idx 38)
+      // ⭐ The Starfish (Clean Plus)! 0 yellow corners on top -> put BOTH Yellow corner stickers on the LEFT side (L[0]=36 & L[2]=38)
       let alignU = 0
       for (let u = 0; u < 4; u++) {
-        if (applyMoves(s, uTurns(u))[38] === 'Y') {
+        const cand = applyMoves(s, uTurns(u))
+        if (cand[36] === 'Y' && cand[38] === 'Y') {
           alignU = u
           break
         }
@@ -1003,20 +1017,43 @@ function solveStage6YellowFish(ctx: SolverContext): void {
       pushStep(ctx, {
         stage: 6,
         stageName: STAGE_NAMES[6],
-        title: 'No Fish Yet (0 Yellow corners) → Go Fishing!',
+        title: '⭐ The Starfish (Clean Plus) → 2 Yellows on the LEFT!',
         explanation:
-          'You have the Yellow Plus with 0 Yellow corners on top. Spin the Top layer until a Yellow corner sticker sits on the FRONT-LEFT facing LEFT, then run the Yellow Fish move to catch a Fish!',
-        kidTip: '0 corners on top? Put a Yellow corner sticker facing LEFT at front-left, then do the Fish move!',
-        voiceIntro: 'Zero yellow corners on top. Put a yellow corner sticker facing left on the front left, then do the yellow fish move.',
+          'You have the Starfish (Clean Plus — 0 Yellow corners on top)! Spin the Top layer until TWO Yellow corner stickers sit together on the LEFT side, then run the Yellow Fish move to catch a winning Fish!',
+        kidTip: 'Starfish (Clean Plus)? Put the 2 Yellow corner stickers on the LEFT side (not Front!), then do the Fish move!',
+        voiceIntro: 'You have the starfish, or clean plus. Spin the top until two yellow corner stickers are on the left side, then do the yellow fish move.',
         algorithmName: 'Yellow Fish (Sune)',
         moves: [...uTurns(alignU), ...YELLOW_FISH_SUNE],
-        highlightCubies: ['-1,1,1', '1,1,1', '1,1,-1', '-1,1,-1'],
+        highlightCubies: ['-1,1,1', '-1,1,-1', '0,1,1', '1,1,0', '0,1,-1', '-1,1,0'],
+      })
+    } else if ((u0 && u8) || (u2 && u6)) {
+      // 🦀 The Crab! 2 DIAGONAL yellow corners -> Back-Left (U[0]) & Front-Right (U[8]) with Yellow facing FRONT on front-left (F[0]=18)
+      let alignU = 0
+      for (let u = 0; u < 4; u++) {
+        const cand = applyMoves(s, uTurns(u))
+        if (cand[0] === 'Y' && cand[8] === 'Y' && cand[18] === 'Y') {
+          alignU = u
+          break
+        }
+      }
+      pushStep(ctx, {
+        stage: 6,
+        stageName: STAGE_NAMES[6],
+        title: '🦀 The Crab → Claws Back-Left & Front-Right (Yellow Facing You!)',
+        explanation:
+          'You spotted the Crab (2 diagonal Yellow corners)! Spin the Top layer so the two Yellow corners sit at BACK-LEFT and FRONT-RIGHT with a Yellow corner sticker facing YOU on the front-left, then run the Yellow Fish move!',
+        kidTip: 'Crab (2 diagonal corners)? Back-Left & Front-Right + Yellow facing YOU on front-left, then Fish move!',
+        voiceIntro: 'You spotted the crab! Spin top so yellow corners are at back left and front right with yellow facing you on front left, then do the yellow fish move.',
+        algorithmName: 'Yellow Fish (Sune)',
+        moves: [...uTurns(alignU), ...YELLOW_FISH_SUNE],
+        highlightCubies: ['-1,1,-1', '1,1,1', '-1,1,1', '1,1,-1'],
       })
     } else {
-      // 2 yellow corners on top -> put a Yellow sticker facing FRONT on front-left (F[0] === 'Y', idx 18)
+      // 🐢 The Turtle! 2 ADJACENT yellow corners -> put BOTH Yellow corners in the BACK (U[0] & U[2]), Turtle head pointing straight toward YOU!
       let alignU = 0
       for (let u = 0; u < 4; u++) {
-        if (applyMoves(s, uTurns(u))[18] === 'Y') {
+        const cand = applyMoves(s, uTurns(u))
+        if (cand[0] === 'Y' && cand[2] === 'Y') {
           alignU = u
           break
         }
@@ -1024,14 +1061,14 @@ function solveStage6YellowFish(ctx: SolverContext): void {
       pushStep(ctx, {
         stage: 6,
         stageName: STAGE_NAMES[6],
-        title: '2 Yellow Corners on Top → Turn into a Yellow Fish!',
+        title: '🐢 The Turtle → Put Shell in BACK (Head Pointing Toward You!)',
         explanation:
-          'You have 2 Yellow corners on top! Spin the Top layer until a Yellow corner sticker faces YOU on the FRONT-LEFT corner, then run the Yellow Fish move to turn it into a Fish!',
-        kidTip: '2 corners on top? Put a Yellow sticker facing YOU at front-left, then run the Fish move!',
-        voiceIntro: 'Two yellow corners on top. Put a yellow sticker facing you on the front left, then do the yellow fish move.',
+          'You spotted the Turtle (2 Yellow corners side-by-side forming a shell)! Spin the Top layer so BOTH Yellow corners sit in the BACK and the Turtle\'s head points straight toward YOU, then run the Yellow Fish move!',
+        kidTip: 'Turtle (2 side-by-side corners)? Put both Yellow corners in the BACK so the Turtle faces YOU, then Fish move!',
+        voiceIntro: 'You spotted the turtle! Spin top so the two yellow corners are in the back and the turtle faces you, then do the yellow fish move.',
         algorithmName: 'Yellow Fish (Sune)',
         moves: [...uTurns(alignU), ...YELLOW_FISH_SUNE],
-        highlightCubies: ['-1,1,1', '1,1,1', '1,1,-1', '-1,1,-1'],
+        highlightCubies: ['-1,1,-1', '1,1,-1', '0,1,1', '-1,1,1', '1,1,1'],
       })
     }
   }

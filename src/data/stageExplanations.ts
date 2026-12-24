@@ -32,8 +32,9 @@ export type ExplanationDiagramKind =
   | 'yellow-bar'
   | 'yellow-boomerang'
   | 'fish-ready'
-  | 'fish-zero'
-  | 'fish-two'
+  | 'fish-turtle'
+  | 'fish-crab'
+  | 'fish-starfish'
   | 'thumbs-one'
   | 'thumbs-none'
   | 'finish-one'
@@ -138,24 +139,40 @@ const S5_BOOM = undoSeq(BASE_YELLOW_PLUS, "F U R U' R' F'")
 const S5_BAR = undoSeq(BASE_YELLOW_PLUS, "F U R U' R' F' F U R U' R' F'")
 const S5_DOT = undoSeq(BASE_YELLOW_PLUS, "F U R U' R' F' U F U R U' R' F' F U R U' R' F'")
 
-function buildFishStateByCorners(target: 0 | 2): CubeState {
-  const targetIdx = target === 0 ? 38 : 18
-  for (let seed = 6100; seed < 6400; seed++) {
+function buildOceanFriendState(friend: 'turtle' | 'crab' | 'starfish'): CubeState {
+  for (let seed = 6100; seed < 6600; seed++) {
     let cube = generatePracticeCubeForStage(6, seed)
-    const yCount = [cube[0], cube[2], cube[6], cube[8]].filter((c) => c === 'Y').length
-    if (yCount === target) {
-      for (let u = 0; u < 4 && cube[targetIdx] !== 'Y'; u++) {
+    const u0 = cube[0] === 'Y'
+    const u2 = cube[2] === 'Y'
+    const u6 = cube[6] === 'Y'
+    const u8 = cube[8] === 'Y'
+    const yCount = Number(u0) + Number(u2) + Number(u6) + Number(u8)
+    const isDiag = (u0 && u8) || (u2 && u6)
+
+    if (friend === 'starfish' && yCount === 0) {
+      for (let u = 0; u < 4 && !(cube[36] === 'Y' && cube[38] === 'Y'); u++) {
         cube = applyMoves(cube, ['U'])
       }
-      if (cube[targetIdx] === 'Y') return cube
+      if (cube[36] === 'Y' && cube[38] === 'Y') return cube
+    } else if (friend === 'crab' && yCount === 2 && isDiag) {
+      for (let u = 0; u < 4 && !(cube[0] === 'Y' && cube[8] === 'Y' && cube[18] === 'Y'); u++) {
+        cube = applyMoves(cube, ['U'])
+      }
+      if (cube[0] === 'Y' && cube[8] === 'Y' && cube[18] === 'Y') return cube
+    } else if (friend === 'turtle' && yCount === 2 && !isDiag) {
+      for (let u = 0; u < 4 && !(cube[0] === 'Y' && cube[2] === 'Y'); u++) {
+        cube = applyMoves(cube, ['U'])
+      }
+      if (cube[0] === 'Y' && cube[2] === 'Y') return cube
     }
   }
   return BASE_YELLOW_PLUS
 }
 
 const S6_FISH = undoSeq(BASE_YELLOW_TOP, "R U R' U R U2 R'")
-const S6_ZERO = buildFishStateByCorners(0)
-const S6_TWO = buildFishStateByCorners(2)
+const S6_TURTLE = buildOceanFriendState('turtle')
+const S6_CRAB = buildOceanFriendState('crab')
+const S6_STARFISH = buildOceanFriendState('starfish')
 
 const S7_ONE = undoSeq(BASE_HEADLIGHTS, "R' F R' B2 R F' R' B2 R2")
 const S7_NONE = applyMoves(
@@ -643,70 +660,105 @@ export const STAGE_EXPLANATIONS: Record<BeginnerStageId, StageExplanation> = {
   },
 
   // ==========================================================================
-  // STEP 6 EXPLANATION: THE YELLOW FISH
+  // STEP 6 EXPLANATION: THE YELLOW FISH (4 OCEAN FRIENDS!)
   // ==========================================================================
   6: {
     intro:
-      'Now we turn the Yellow Plus into a SOLID 9-sticker Yellow top! First look at how many Yellow corners are ALREADY facing up on top — then "feed the Yellow Fish!"',
-    holdCard: 'Hold YELLOW on TOP! Count how many Yellow CORNERS are already on top.',
+      'Now we turn the Yellow Plus into a SOLID 9-sticker Yellow top! Meet the 4 Ocean Friends from the video — Fish, Turtle, Crab, and Starfish (Clean Plus). Spin ONLY the Top layer to match the creature you see, then run the 7-move chant!',
+    holdCard: 'Hold YELLOW on TOP! Spin ONLY Top to match Fish, Turtle, Crab, or Starfish.',
     blocks: [
-      {
-        id: 's6-spot-fish',
-        badge: '1 Corner = Fish!',
-        title: '1. Meet the "Yellow Fish" & "Feed the Fish!"',
-        tone: 'green',
-        body: 'When your Yellow Plus has EXACTLY 1 Yellow corner on top, those 6 Yellow stickers look just like a little swimming fish (square body + 2 tail fins)!',
-        bullets: [
-          'Find the corner sticking out by itself on the front/side — that\'s the Fish\'s NOSE / MOUTH!',
-          'Spin ONLY the Top layer until the Fish\'s mouth points to the BOTTOM-LEFT corner (nearest your left hand) so you can "feed the fish" with your right hand!',
-          'Run the Fish Move once (or twice if you see another Fish!) → entire Yellow top solved!',
-        ],
-        diagram: 'fish-ready',
-        cubePreview: {
-          label: 'Yellow Fish (Nose BL)',
-          caption: 'Fish mouth points BOTTOM-LEFT! Feed the fish once → all 9 top stickers turn Yellow!',
-          state: S6_FISH.setupState,
-          highlightCubies: ['-1,1,1', '0,1,0', '1,1,-1'],
-          previewMove: 'R',
-        },
-      },
-      {
-        id: 's6-zero-two',
-        badge: '0 or 2 Corners',
-        title: '2. What If You See 0 Yellow Corners or 2 Yellow Corners?',
-        tone: 'amber',
-        body: 'Don\'t see a Fish yet? Use the exact front-left corner sticker rule — one Fish Move turns ANY 0-corner or 2-corner shape into a Fish!',
-        bullets: [
-          '0 Yellow Corners (Just the Yellow Plus): Spin ONLY Top until a Yellow corner sticker on the front-left corner faces LEFT (pointing off to your left side). Run the Fish Move!',
-          '2 Yellow Corners on Top: Spin ONLY Top until a Yellow corner sticker on the front-left corner faces straight toward YOU! Run the Fish Move!',
-        ],
-        diagram: 'fish-zero',
-        cubePreview: {
-          label: '0 Corners (Face LEFT)',
-          caption: 'Only the Yellow Plus on top! Put a Yellow sticker facing LEFT on front-left, then run the Fish Move!',
-          state: S6_ZERO,
-          highlightCubies: ['-1,1,1', '0,1,1', '1,1,0', '0,1,-1', '-1,1,0'],
-          previewMove: 'R',
-        },
-      },
       {
         id: 's6-rhythm',
         badge: '7-Move Chant',
-        title: '3. The Fish Move Rhythm: Alternate RIGHT, TOP, RIGHT, TOP...',
+        title: '1. Alternate RIGHT, TOP, RIGHT, TOP... With One Catchy Chant!',
         tone: 'blue',
-        body: 'You ONLY touch two faces — Right, Top, Right, Top, Right, Top, Right — in this catchy rhythm:',
+        body: 'You ONLY touch two faces — Right, Top, Right, Top, Right, Top, Right — repeating this 7-word chant until ALL 9 top stickers are Yellow:',
         bullets: [
-          '"Clock, Clock, Counter — Clock, Clock, FLIP, Counter!"',
+          '"Clock, Clock, Counter — Clock, Clock, FLIP, Counter!" (R · U · R\' · U · R · U2 · R\')',
           '1. Right Clock (UP) · 2. Top Clock (LEFT) · 3. Right Counter (DOWN)',
           '4. Top Clock (LEFT) · 5. Right Clock (UP) · 6. Top FLIP (TWICE 180°!) · 7. Right Counter (DOWN).',
         ],
-        callout: 'Still see a Fish after 1 round? Totally normal! Aim its nose BOTTOM-LEFT again and feed it one more time!',
-        diagram: 'fish-two',
+        callout: 'Golden Rule: After every 7-move round, check which Ocean Friend appears on top, spin ONLY the Top layer to match its pose below, and repeat!',
+        diagram: 'fish-ready',
         cubePreview: {
-          label: '2 Corners (Face YOU)',
-          caption: '2 Yellow corners on top! Put a Yellow sticker facing YOU on front-left, then run the Fish Move!',
-          state: S6_TWO,
-          highlightCubies: ['-1,1,1', '1,1,1', '1,1,-1', '-1,1,-1'],
+          label: '🐟 Yellow Fish + Food',
+          caption: 'Fish mouth points BOTTOM-LEFT + Yellow "Fish Food" on front-right → 1× solves all 9 Yellows!',
+          state: S6_FISH.setupState,
+          highlightCubies: ['-1,1,1', '1,1,1', '0,1,0'],
+          previewMove: 'R',
+        },
+      },
+      {
+        id: 's6-spot-fish',
+        badge: '🐟 1 Corner',
+        title: '2. 🐟 The Yellow Fish (& Bonus "Fish Food" Clue!)',
+        tone: 'green',
+        body: 'See the Yellow Plus plus EXACTLY 1 Yellow corner? Those 6 Yellow stickers look just like a little swimming fish (square body + 2 tail fins)!',
+        bullets: [
+          'Spin ONLY Top until the Fish\'s nose/mouth points to the BOTTOM-LEFT corner ("feed the fish!").',
+          'Bonus "Fish Food" Clue: Peek at the FRONT-RIGHT corner facing you! If you see a Yellow sticker ("Fish Food"), this 1 round solves the ENTIRE Yellow top!',
+          'No Fish Food yet? Totally normal! Run the 7 moves once — you\'ll get a Fish WITH Fish Food, aim its nose Bottom-Left again, and solve Yellow on try #2!',
+        ],
+        diagram: 'fish-ready',
+        cubePreview: {
+          label: '🐟 Fish (Nose BL)',
+          caption: 'Point the Fish\'s nose BOTTOM-LEFT! Notice the Yellow "Fish Food" sticker right on front-right!',
+          state: S6_FISH.setupState,
+          highlightCubies: ['-1,1,1', '1,1,1', '0,1,0', '1,1,-1'],
+          previewMove: 'R',
+        },
+      },
+      {
+        id: 's6-turtle-crab',
+        badge: '🐢 & 🦀 2 Corners',
+        title: '3. 🐢 The Turtle & 🦀 The Crab (2 Yellow Corners on Top)',
+        tone: 'amber',
+        body: 'See 2 Yellow corners on top? Check whether those two Yellow corners sit side-by-side (Turtle!) or diagonally across from each other (Crab!):',
+        bullets: [
+          '🐢 The Turtle (2 side-by-side Yellow corners): Those 6 Yellow stickers form a big Turtle shell with a little head sticking out! Spin ONLY Top so BOTH Yellow corners sit in the BACK and the Turtle\'s head points straight toward YOU, then run the 7 moves!',
+          '🦀 The Crab (2 diagonal Yellow corners): Spin ONLY Top so the two Yellow claws sit at BACK-LEFT and FRONT-RIGHT AND a Yellow corner sticker faces straight toward YOU on the front-left corner, then run the 7 moves!',
+        ],
+        diagram: 'fish-turtle',
+        cubePreview: {
+          label: '🐢 Turtle (Shell in BACK)',
+          caption: 'Put BOTH Yellow corners in the BACK so the Turtle\'s head sticks out toward YOU, then run the 7 moves!',
+          state: S6_TURTLE,
+          highlightCubies: ['-1,1,-1', '1,1,-1', '0,1,1'],
+          previewMove: 'R',
+        },
+      },
+      {
+        id: 's6-crab-starfish',
+        badge: '🦀 & ⭐ 0 Corners',
+        title: '4. ⭐ The Starfish / Clean Plus (0 Yellow Corners — & Avoiding Loops!)',
+        tone: 'purple',
+        body: 'Only see the clean Yellow Plus (+) with 0 Yellow corners on top? That\'s the Starfish (Clean Plus)!',
+        bullets: [
+          '⭐ The Starfish (Clean Plus): Look around the top row of the 4 sides for TWO Yellow corner stickers sitting together ("headlights") and spin ONLY Top so BOTH Yellow stickers sit on the LEFT side (facing away to your left — NOT facing Front!), then run the 7 moves!',
+          'Stuck in "The Infinite Yellow" loop? Check two things: (1) Starfish\'s 2 Yellow side stickers MUST be on the LEFT side (not Front!), and (2) double-check your bottom 2 layers are still solved.',
+        ],
+        callout: 'Every single Ocean Friend solves the entire Yellow top in 1 to 3 rounds with ZERO loops when aimed like the 4 pictures!',
+        diagram: 'fish-starfish',
+        cubePreview: {
+          label: '⭐ Starfish (2 Yellows LEFT)',
+          caption: 'Put the Starfish\'s 2 Yellow corner stickers on the LEFT side (not Front!) → jumps straight to a winning Fish!',
+          state: S6_STARFISH,
+          highlightCubies: ['-1,1,1', '-1,1,-1', '0,1,1', '1,1,0', '0,1,-1', '-1,1,0'],
+          previewMove: 'R',
+        },
+      },
+      {
+        id: 's6-crab-preview',
+        badge: '🦀 Crab Pose',
+        title: '5. Quick Look at 🦀 The Crab Pose',
+        tone: 'amber',
+        body: 'Two Yellow corners sitting diagonally across from each other? That\'s the Crab! Rotate ONLY Top so the two Yellow corners are at Back-Left & Front-Right, with a Yellow sticker peeking straight at YOU on the front-left corner.',
+        diagram: 'fish-crab',
+        cubePreview: {
+          label: '🦀 Crab (Yellow Faces YOU)',
+          caption: 'Back-Left & Front-Right corners Yellow + Yellow facing YOU on front-left → run the 7 moves!',
+          state: S6_CRAB,
+          highlightCubies: ['-1,1,-1', '1,1,1', '-1,1,1'],
           previewMove: 'R',
         },
       },

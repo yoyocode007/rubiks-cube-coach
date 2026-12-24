@@ -46,8 +46,9 @@ export type MiniDiagramKind =
   | 'yellow-bar'
   | 'yellow-boomerang'
   | 'fish-ready'
-  | 'fish-zero'
-  | 'fish-two'
+  | 'fish-turtle'
+  | 'fish-crab'
+  | 'fish-starfish'
   | 'thumbs-one'
   | 'thumbs-none'
   | 'finish-one'
@@ -296,25 +297,45 @@ function buildOnePetalMatchAndFlip(): {
 }
 
 /**
- * Helper to build a Step 6 Yellow Fish setup with a specific number of Yellow top corners (0 or 2)
- * using our exact solver so it starts cleanly at Step 6 and finishes with solid Yellow Top!
+ * Helper to build a Step 6 Ocean Friend setup (Turtle, Crab, or Starfish / Clean Plus)
+ * pre-aligned to match EasiestSolve's exact Step 6 diagram and solved cleanly via our solver!
  */
-function buildYellowFishCaseByCornerCount(targetYellowCorners: 0 | 2): {
+function buildOceanFriendCase(friend: 'turtle' | 'crab' | 'starfish'): {
   setupState: CubeState
   demoMoves: Move[]
   moveNotes: string[]
 } {
-  for (let seed = 6100; seed < 6400; seed++) {
+  for (let seed = 6100; seed < 6600; seed++) {
     let cube = generatePracticeCubeForStage(6, seed)
-    const yCount = [cube[0], cube[2], cube[6], cube[8]].filter((c) => c === 'Y').length
-    if (yCount === targetYellowCorners) {
-      // Pre-align U so the 3D cube matches the MiniCaseDiagram right away:
-      // 0 corners -> Yellow sticker facing LEFT on front-left (L[2]=38);
-      // 2 corners -> Yellow sticker facing FRONT on front-left (F[0]=18).
-      const targetIdx = targetYellowCorners === 0 ? 38 : 18
-      for (let u = 0; u < 4 && cube[targetIdx] !== 'Y'; u++) {
+    const u0 = cube[0] === 'Y'
+    const u2 = cube[2] === 'Y'
+    const u6 = cube[6] === 'Y'
+    const u8 = cube[8] === 'Y'
+    const yCount = Number(u0) + Number(u2) + Number(u6) + Number(u8)
+    const isDiag = (u0 && u8) || (u2 && u6)
+
+    let matched = false
+    if (friend === 'starfish' && yCount === 0) {
+      // ⭐ Starfish (Clean Plus): 2 Yellow corner stickers on the LEFT side (L[0]=36 & L[2]=38)
+      for (let u = 0; u < 4 && !(cube[36] === 'Y' && cube[38] === 'Y'); u++) {
         cube = applyMove(cube, 'U')
       }
+      matched = cube[36] === 'Y' && cube[38] === 'Y'
+    } else if (friend === 'crab' && yCount === 2 && isDiag) {
+      // 🦀 Crab: Back-Left (U[0]) & Front-Right (U[8]) Yellow + Yellow facing FRONT on front-left (F[0]=18)
+      for (let u = 0; u < 4 && !(cube[0] === 'Y' && cube[8] === 'Y' && cube[18] === 'Y'); u++) {
+        cube = applyMove(cube, 'U')
+      }
+      matched = cube[0] === 'Y' && cube[8] === 'Y' && cube[18] === 'Y'
+    } else if (friend === 'turtle' && yCount === 2 && !isDiag) {
+      // 🐢 Turtle: 2 adjacent Yellow corners in BACK (U[0] & U[2]), Turtle head facing front!
+      for (let u = 0; u < 4 && !(cube[0] === 'Y' && cube[2] === 'Y'); u++) {
+        cube = applyMove(cube, 'U')
+      }
+      matched = cube[0] === 'Y' && cube[2] === 'Y'
+    }
+
+    if (matched) {
       const plan = solveBeginnerMethod(cube)
       const stage6Steps = plan.steps.filter((st) => st.stage === 6)
       const demoMoves: Move[] = []
@@ -917,17 +938,17 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
   },
 
   // ==========================================================================
-  // STEP 6: THE YELLOW FISH (Sune: R U R' U R U2 R' -> Solid Yellow Top!)
+  // STEP 6: THE YELLOW FISH — 4 OCEAN FRIENDS (Sune: R U R' U R U2 R' -> Solid Yellow Top!)
   // ==========================================================================
   {
     id: 6,
     title: 'Step 6: The Yellow Fish',
     shortTitle: 'Yellow Fish',
     accentHex: '#14B8A6',
-    goalTitle: 'Feed the Yellow Fish until the ENTIRE Yellow top is solid Yellow!',
+    goalTitle: 'Match the Ocean Friend (Fish, Turtle, Crab, or Starfish) until Yellow is solid!',
     goalSummary:
-      'Keep YELLOW on TOP! Look for the "Yellow Fish" shape (the Yellow Plus plus ONE Yellow corner). Point the Fish\'s mouth to the BOTTOM-LEFT ("feed the fish!"), then alternate Right & Top with the chant: "Clock, Clock, Counter — Clock, Clock, FLIP, Counter!"',
-    holdCue: 'Yellow on TOP · Point Fish Nose to BOTTOM-LEFT!',
+      'Keep YELLOW on TOP! Match whichever of the 4 Ocean Friends appears on top — Fish (nose Bottom-Left), Turtle (shell in Back), Crab (claws Back-Left & Front-Right + Yellow facing you), or Starfish (2 Yellows on Left) — then alternate Right & Top: "Clock, Clock, Counter — Clock, Clock, FLIP, Counter!"',
+    holdCue: 'Yellow on TOP · Match Fish, Turtle, Crab, or Starfish!',
     magicPhrase: 'Alternate Right, Top, Right, Top... Chant: "Clock, Clock, Counter — Clock, Clock, FLIP, Counter!"',
     explanationGuide: STAGE_EXPLANATIONS[6],
     videoUrl: 'https://youtu.be/-68cyV1f5nQ',
@@ -938,12 +959,12 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
         const { setupState, demoMoves } = undoFromBase(REAL_YELLOW_TOP_BASE, "R U R' U R U2 R'")
         return {
           id: 'fish-1x',
-          title: 'The Yellow Fish! (Point Nose Bottom-Left)',
-          subtitle: 'Feed the fish → 1× Fish Move solves the whole Yellow top!',
+          title: '🐟 The Yellow Fish! (Point Nose Bottom-Left)',
+          subtitle: 'Nose Bottom-Left + "Fish Food" on Front-Right → 1× solves Yellow!',
           diagram: 'fish-ready' as const,
           explanation:
-            'Look at the Yellow Fish swimming on top! Spin the Top layer so the fish\'s nose points to the BOTTOM-LEFT corner ("feed the fish!"), then alternate Right, Top, Right, Top, Right, Top, Right: Clock, Clock, Counter, Clock, Clock, FLIP, Counter!',
-          kidPhrase: 'Fish mouth at Bottom-Left! Clock, Clock, Counter — Clock, Clock, FLIP, Counter!',
+            'Look at the Yellow Fish swimming on top (1 Yellow corner)! Spin Top so the fish\'s nose points BOTTOM-LEFT ("feed the fish!"). Bonus clue: see that Yellow "Fish Food" sticker on front-right? That means 1 round solves the ENTIRE Yellow top! (No Fish Food yet? Do it twice!)',
+          kidPhrase: 'Fish mouth Bottom-Left! Clock, Clock, Counter — Clock, Clock, FLIP, Counter!',
           algorithmLabel: 'Yellow Fish (Sune)',
           setupState,
           demoMoves,
@@ -960,37 +981,54 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
         }
       })(),
       (() => {
-        const zeroCase = buildYellowFishCaseByCornerCount(0)
+        const turtleCase = buildOceanFriendCase('turtle')
         return {
-          id: 'fish-zero',
-          title: '0 Yellow Corners on Top (Go Fishing!)',
-          subtitle: 'Put a Yellow sticker facing LEFT on front-left → Fish Move!',
-          diagram: 'fish-zero' as const,
+          id: 'fish-turtle',
+          title: '🐢 The Turtle (2 Side-by-Side Corners)',
+          subtitle: 'Put BOTH Yellow corners in the BACK (Turtle head faces you!) → Fish Move!',
+          diagram: 'fish-turtle' as const,
           explanation:
-            'Only the Yellow Plus is on top (0 Yellow corners)? No problem! Spin Top until a Yellow corner sticker sits on the FRONT-LEFT facing LEFT, then run the Yellow Fish move — you\'ll catch a Yellow Fish!',
-          kidPhrase: '0 corners on top? Put a Yellow sticker facing LEFT at front-left, then go fishing!',
-          algorithmLabel: '0 Corners → Yellow Fish',
-          setupState: zeroCase.setupState,
-          demoMoves: zeroCase.demoMoves,
-          moveNotes: zeroCase.moveNotes,
-          highlightCubies: ['-1,1,1', '1,1,1', '1,1,-1', '-1,1,-1'],
+            'See 2 Yellow corners right next to each other (looks like a Turtle shell with a little head sticking out)? Spin Top so BOTH Yellow corners sit in the BACK and the Turtle\'s head points straight toward YOU, then run the 7-move Fish chant!',
+          kidPhrase: 'Turtle! Put both Yellow corners in the BACK so the head points toward YOU, then Fish move!',
+          algorithmLabel: 'Turtle → Yellow Fish',
+          setupState: turtleCase.setupState,
+          demoMoves: turtleCase.demoMoves,
+          moveNotes: turtleCase.moveNotes,
+          highlightCubies: ['-1,1,-1', '1,1,-1', '0,1,1', '-1,1,1', '1,1,1'],
         }
       })(),
       (() => {
-        const twoCase = buildYellowFishCaseByCornerCount(2)
+        const crabCase = buildOceanFriendCase('crab')
         return {
-          id: 'fish-two',
-          title: '2 Yellow Corners on Top (Catch the Fish!)',
-          subtitle: 'Put a Yellow sticker facing YOU on front-left → Fish Move!',
-          diagram: 'fish-two' as const,
+          id: 'fish-crab',
+          title: '🦀 The Crab (2 Diagonal Corners)',
+          subtitle: 'Claws Back-Left & Front-Right + Yellow facing YOU on front-left → Fish Move!',
+          diagram: 'fish-crab' as const,
           explanation:
-            'See 2 Yellow corners on top (looks like headlights or a bowtie)? Spin Top until a Yellow corner sticker faces YOU at the FRONT-LEFT corner, then run the Yellow Fish move to turn it into a Fish!',
-          kidPhrase: '2 corners on top? Yellow sticker facing YOU at front-left → Fish Move!',
-          algorithmLabel: '2 Corners → Yellow Fish',
-          setupState: twoCase.setupState,
-          demoMoves: twoCase.demoMoves,
-          moveNotes: twoCase.moveNotes,
-          highlightCubies: ['-1,1,1', '1,1,1', '1,1,-1', '-1,1,-1'],
+            'See 2 Yellow corners diagonally across from each other (looks like Crab claws)? Spin Top so the Yellow corners sit at BACK-LEFT and FRONT-RIGHT AND a Yellow sticker faces straight toward YOU on the front-left corner, then run the 7-move Fish chant!',
+          kidPhrase: 'Crab! Back-Left & Front-Right corners + Yellow facing YOU on front-left → Fish move!',
+          algorithmLabel: 'Crab → Yellow Fish',
+          setupState: crabCase.setupState,
+          demoMoves: crabCase.demoMoves,
+          moveNotes: crabCase.moveNotes,
+          highlightCubies: ['-1,1,-1', '1,1,1', '-1,1,1', '1,1,-1'],
+        }
+      })(),
+      (() => {
+        const starfishCase = buildOceanFriendCase('starfish')
+        return {
+          id: 'fish-starfish',
+          title: '⭐ The Starfish / Clean Plus (0 Corners)',
+          subtitle: 'Put 2 Yellow corner stickers on the LEFT side → jumps straight to winning Fish!',
+          diagram: 'fish-starfish' as const,
+          explanation:
+            'Only see the clean Yellow Plus (+) with 0 Yellow corners on top? That\'s the Starfish! Spin Top until TWO Yellow corner stickers sit together on the LEFT side (not Front!), then run the 7-move Fish chant — it turns straight into a winning Fish with Fish Food!',
+          kidPhrase: 'Starfish (Clean Plus)! Put 2 Yellow stickers on the LEFT side, then go fishing!',
+          algorithmLabel: 'Starfish → Winning Fish',
+          setupState: starfishCase.setupState,
+          demoMoves: starfishCase.demoMoves,
+          moveNotes: starfishCase.moveNotes,
+          highlightCubies: ['-1,1,1', '-1,1,-1', '0,1,1', '1,1,0', '0,1,-1', '-1,1,0'],
         }
       })(),
     ],

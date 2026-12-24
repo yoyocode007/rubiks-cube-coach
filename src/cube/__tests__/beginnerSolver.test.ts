@@ -146,4 +146,42 @@ describe('Deterministic 8-Step EasiestSolve Beginner Solver', () => {
     expect(plan.steps[0].stage).toBe(2)
     assertPlanSolvesCleanly(halfCross)
   })
+
+  it('solves all 7 Yellow-Plus states via EasiestSolve 4 Ocean Friends (Fish, Turtle, Crab, Starfish) in 1–3 rounds without looping', () => {
+    // Generate all 7 non-solved Yellow-Plus OLL cases reachable from solved via U and Sune
+    const sune = parseMoveSequence("R U R' U R U2 R'")
+    const visited = new Map<string, CubeState>()
+    const queue: CubeState[] = [createSolvedCube()]
+    const keyOf = (s: CubeState) => [0, 2, 6, 8, 9, 11, 18, 20, 36, 38, 45, 47].map((i) => (s[i] === 'Y' ? 'Y' : '.')).join('')
+    visited.set(keyOf(queue[0]), queue[0])
+    while (queue.length > 0) {
+      const cur = queue.shift()!
+      for (const seq of [['U'] as Move[], sune]) {
+        const nxt = applyMoves(cur, seq)
+        const k = keyOf(nxt)
+        if (!visited.has(k)) {
+          visited.set(k, nxt)
+          queue.push(nxt)
+        }
+      }
+    }
+
+    const seenCreatures = new Set<string>()
+    for (const st of visited.values()) {
+      const yCorners = [st[0], st[2], st[6], st[8]].filter((c) => c === 'Y').length
+      if (yCorners === 4) continue
+      const plan = solveBeginnerMethod(st)
+      const s6Steps = plan.steps.filter((step) => step.stage === 6)
+      expect(s6Steps.length).toBeGreaterThanOrEqual(1)
+      expect(s6Steps.length).toBeLessThanOrEqual(3)
+      const firstTitle = s6Steps[0].title
+      if (firstTitle.includes('Fish')) seenCreatures.add('Fish')
+      if (firstTitle.includes('Turtle')) seenCreatures.add('Turtle')
+      if (firstTitle.includes('Crab')) seenCreatures.add('Crab')
+      if (firstTitle.includes('Starfish')) seenCreatures.add('Starfish')
+      assertPlanSolvesCleanly(st)
+    }
+
+    expect([...seenCreatures].sort()).toEqual(['Crab', 'Fish', 'Starfish', 'Turtle'])
+  })
 })

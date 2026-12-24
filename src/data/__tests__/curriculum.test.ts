@@ -207,20 +207,35 @@ describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progressi
     expect(isYellowCrossSolved(applyMoves(dot.setupState, dot.demoMoves))).toBe(true)
   })
 
-  it('Stage 6 (The Yellow Fish): matches 1-corner Fish (nose U[6]), 0-corner (L[2]=Y), and 2-corner (F[0]=Y) cases and solves solid Yellow Top only', () => {
+  it('Stage 6 (The Yellow Fish): matches all 4 EasiestSolve Ocean Friends (Fish, Turtle, Crab, Starfish) and solves solid Yellow Top only', () => {
     const stage6 = CURRICULUM_STAGES[5]
-    const fish1 = stage6.cases.find((c) => c.id === 'fish-1x')!
-    const fish0 = stage6.cases.find((c) => c.id === 'fish-zero')!
-    const fish2 = stage6.cases.find((c) => c.id === 'fish-two')!
+    const fish = stage6.cases.find((c) => c.id === 'fish-1x')!
+    const turtle = stage6.cases.find((c) => c.id === 'fish-turtle')!
+    const crab = stage6.cases.find((c) => c.id === 'fish-crab')!
+    const starfish = stage6.cases.find((c) => c.id === 'fish-starfish')!
 
     const countTopYCorners = (s: readonly string[]) => [s[0], s[2], s[6], s[8]].filter((c) => c === 'Y').length
 
-    expect(countTopYCorners(fish1.setupState)).toBe(1)
-    expect(fish1.setupState[6]).toBe('Y') // Fish nose pointing Bottom-Left!
-    expect(countTopYCorners(fish0.setupState)).toBe(0)
-    expect(fish0.setupState[38]).toBe('Y') // Pre-aligned Yellow sticker facing LEFT on front-left!
-    expect(countTopYCorners(fish2.setupState)).toBe(2)
-    expect(fish2.setupState[18]).toBe('Y') // Pre-aligned Yellow sticker facing FRONT on front-left!
+    // 🐟 Fish: 1 corner at Bottom-Left (U[6]) + Fish Food at Front-Right (F[2]=20)
+    expect(countTopYCorners(fish.setupState)).toBe(1)
+    expect(fish.setupState[6]).toBe('Y')
+    expect(fish.setupState[20]).toBe('Y')
+
+    // 🐢 Turtle: 2 adjacent corners in BACK (U[0] & U[2])
+    expect(countTopYCorners(turtle.setupState)).toBe(2)
+    expect(turtle.setupState[0]).toBe('Y')
+    expect(turtle.setupState[2]).toBe('Y')
+
+    // 🦀 Crab: 2 diagonal corners (U[0] & U[8]) + Yellow facing YOU on Front-Left (F[0]=18)
+    expect(countTopYCorners(crab.setupState)).toBe(2)
+    expect(crab.setupState[0]).toBe('Y')
+    expect(crab.setupState[8]).toBe('Y')
+    expect(crab.setupState[18]).toBe('Y')
+
+    // ⭐ Starfish (Clean Plus): 0 corners on top + 2 Yellow stickers on the LEFT side (L[0]=36 & L[2]=38)
+    expect(countTopYCorners(starfish.setupState)).toBe(0)
+    expect(starfish.setupState[36]).toBe('Y')
+    expect(starfish.setupState[38]).toBe('Y')
 
     for (const c of stage6.cases) {
       expect(isYellowCrossSolved(c.setupState)).toBe(true)

@@ -1053,37 +1053,44 @@ function buildHtml(): string {
     </section>
   `
 
-  // ---------------- PAGE 7: STEP 6 — THE YELLOW FISH ----------------
+  // ---------------- PAGE 7: STEP 6 — THE YELLOW FISH (4 OCEAN FRIENDS!) ----------------
   const page7 = `
     <section class="sheet">
-      ${pageHeader(6, s6.accentHex, s6.title + ' — Feed the Fish!', s6.holdCue, s6.videoUrl)}
+      ${pageHeader(6, s6.accentHex, s6.title + ' — Meet the 4 Ocean Friends!', s6.holdCue, s6.videoUrl)}
 
-      <div class="chant-hero" style="background: #F0FDFA; border-color: #14B8A6;">
+      <div class="chant-hero" style="background: #F0FDFA; border-color: #14B8A6; margin-bottom: 9px; padding: 8px 12px;">
         <div class="chant-kicker" style="color: #0F766E;">ALTERNATE: RIGHT · TOP · RIGHT · TOP · RIGHT · TOP · RIGHT</div>
         <div class="chant-hero-line">&ldquo;Clock, Clock, Counter — Clock, Clock, FLIP, Counter!&rdquo;</div>
-        <div class="chant-hero-sub"><code>R &nbsp; U &nbsp; R&apos; &nbsp; U &nbsp; R &nbsp; U2 &nbsp; R&apos;</code> &nbsp;·&nbsp; Repeat until ALL 9 Top Stickers Are Yellow!</div>
+        <div class="chant-hero-sub"><code>R &nbsp; U &nbsp; R&apos; &nbsp; U &nbsp; R &nbsp; U2 &nbsp; R&apos;</code> &nbsp;·&nbsp; Spin ONLY Top to Match Your Ocean Friend, Then Repeat!</div>
       </div>
 
-      <div class="three-col-cases">
+      <div class="ocean-grid">
         <div class="mini-shape-card mini-shape-star">
-          ${renderTopGridSvg({ size: 62, cells: [C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.Y, C.Y, C.N], cornerMarkers: { brBottom: C.Y } })}
+          ${renderTopGridSvg({ size: 58, cells: [C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.Y, C.Y, C.N], cornerMarkers: { brBottom: C.Y } })}
           <div>
-            <div class="shape-title">1. The Yellow Fish! (1 Corner)</div>
-            <p>Spin Top so the fish&apos;s mouth points <strong>BOTTOM-LEFT</strong> (&ldquo;feed the fish!&rdquo;). Run the Fish move 1× or 2× → whole Yellow top solved!</p>
+            <div class="shape-title">1. 🐟 The Fish (1 Yellow Corner)</div>
+            <p>Point nose <strong>BOTTOM-LEFT</strong> (&ldquo;feed the fish!&rdquo;). See Yellow <strong>Fish Food</strong> on front-right? <strong>1×</strong> solves Yellow! (No food yet? Do it <strong>2×</strong>!)</p>
           </div>
         </div>
         <div class="mini-shape-card">
-          ${renderTopGridSvg({ size: 62, cells: [C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.N], cornerMarkers: { blLeft: C.Y, tlLeft: C.Y } })}
+          ${renderTopGridSvg({ size: 58, cells: [C.Y, C.Y, C.Y, C.Y, C.Y, C.Y, C.N, C.Y, C.N] })}
           <div>
-            <div class="shape-title">2. Zero Corners (Go Fishing!)</div>
-            <p>Only the Plus on top? Spin Top until a Yellow corner sticker faces <strong>LEFT</strong> on front-left, then run the Fish move!</p>
+            <div class="shape-title">2. 🐢 The Turtle (2 Side-by-Side)</div>
+            <p>Put <strong>BOTH</strong> Yellow corners in the <strong>BACK</strong> so the Turtle&apos;s head sticks out straight toward <strong>YOU</strong>, then run the 7 moves!</p>
           </div>
         </div>
         <div class="mini-shape-card">
-          ${renderTopGridSvg({ size: 62, cells: [C.Y, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.Y], cornerMarkers: { blBottom: C.Y } })}
+          ${renderTopGridSvg({ size: 58, cells: [C.Y, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.Y], cornerMarkers: { blBottom: C.Y } })}
           <div>
-            <div class="shape-title">3. Two Corners (Catch a Fish!)</div>
-            <p>2 Yellow corners on top? Spin Top until a Yellow sticker faces <strong>YOU</strong> at front-left, then run the Fish move!</p>
+            <div class="shape-title">3. 🦀 The Crab (2 Diagonal)</div>
+            <p>Put claws at <strong>BACK-LEFT &amp; FRONT-RIGHT</strong> with a Yellow sticker facing <strong>YOU</strong> on front-left, then run the 7 moves!</p>
+          </div>
+        </div>
+        <div class="mini-shape-card">
+          ${renderTopGridSvg({ size: 58, cells: [C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.N, C.Y, C.N], cornerMarkers: { tlLeft: C.Y, blLeft: C.Y } })}
+          <div>
+            <div class="shape-title">4. ⭐ The Starfish / Clean Plus (0)</div>
+            <p>Only the clean Yellow Plus? Put <strong>BOTH</strong> Yellow side stickers on the <strong>LEFT</strong> side (not Front!) → jumps straight to a winning Fish!</p>
           </div>
         </div>
       </div>
@@ -1091,7 +1098,7 @@ function buildHtml(): string {
       <div class="case-panel">
         <div class="case-panel-head">
           <span class="case-num">7 Moves</span>
-          <h3>Move-by-Move: Feed the Yellow Fish (Nose at Bottom-Left → Solid Yellow Top!)</h3>
+          <h3>Move-by-Move: Feed the Yellow Fish (Nose Bottom-Left + Fish Food → Solid Yellow Top!)</h3>
         </div>
         <div class="case-panel-body">
           ${renderMoveStrip({
@@ -1099,15 +1106,15 @@ function buildHtml(): string {
             moves: fish1x.demoMoves,
             labels: ['1. Clock (R)', '2. Clock (U)', '3. Counter (R\')', '4. Clock (U)', '5. Clock (R)', '6. FLIP! (U2)', '7. Counter (R\')'],
             stageMask: 6,
-            cubeSize: 92,
+            cubeSize: 82,
             cols: 4,
             includeFinal: { label: 'All Yellow!', sub: '9/9 Yellow on top' },
           })}
         </div>
       </div>
 
-      <div class="tip-strip" style="margin-top: 10px;">
-        <strong>Hungry Fish Tip!</strong> Still see a Yellow Fish after 1 round? Totally normal! Spin <strong>ONLY the Top layer</strong> so the fish&apos;s mouth points <strong>BOTTOM-LEFT</strong> again, then feed it one more time → all 9 Yellows snap into place!
+      <div class="tip-strip" style="margin-top: 8px;">
+        <strong>Fish Food &amp; &ldquo;Infinite Yellow&rdquo; Tip:</strong> After each 7-move round, spin <strong>ONLY Top</strong> to match your Ocean Friend! If you ever feel stuck looping, double-check that the <strong>Starfish&apos;s 2 Yellow side stickers sit on the LEFT side</strong> (not Front!) and your bottom 2 layers are still solved.
       </div>
 
       ${pageFooter(7)}
@@ -1351,12 +1358,12 @@ function buildHtml(): string {
       step: 6,
       accent: s6.accentHex,
       title: '6. The Yellow Fish',
-      hold: 'Yellow on TOP · Fish nose Bottom-Left',
+      hold: 'Yellow on TOP · Match Ocean Friend!',
       icon: renderTopGridSvg({ size: 56, cells: [C.N, C.Y, C.N, C.Y, C.Y, C.Y, C.Y, C.Y, C.N], cornerMarkers: { brBottom: C.Y } }),
       lines: [
-        '1 corner (Fish): Point nose BOTTOM-LEFT & feed the fish 1× or 2×!',
-        '0 corners: Yellow facing LEFT at front-left · 2 corners: facing YOU.',
-        'Alternate Right & Top: R, U, R, U, R, U, R!',
+        '🐟 Fish (1): Nose BOTTOM-LEFT (+ Fish Food front-right = 1× win!).',
+        '🐢 Turtle (2 adj): Both in BACK · 🦀 Crab (2 diag): Yellow facing YOU.',
+        '⭐ Starfish (0): 2 Yellows on LEFT! Alternate Right & Top (R, U...).',
       ],
       chant: "Clock, Clock, Counter — Clock, Clock, FLIP, Counter (R U R' U R U2 R')",
     },
@@ -1932,6 +1939,12 @@ function buildHtml(): string {
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
     margin-bottom: 10px;
+  }
+  .ocean-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 9px;
   }
   .mini-shape-card {
     display: flex;
