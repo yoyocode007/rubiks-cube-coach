@@ -940,7 +940,7 @@ function buildHtml(): string {
               <div class="move-tile-top"><span class="move-badge">F1</span><span class="move-code">U</span></div>
               <div class="move-tile-cube">${renderIsoCubeSvg({ state: abcLeftAfterAE, size: 78, stageMask: 4, moveArrow: 'U' })}</div>
               <div class="move-tile-label">3 + 5 = 8!</div>
-              <div class="move-tile-sub">Merge on Back</div>
+              <div class="move-tile-sub">Merge on Right</div>
             </div>
             <div class="move-tile">
               <div class="move-tile-top"><span class="move-badge">F2</span><span class="move-code">Hold</span></div>
@@ -1462,10 +1462,10 @@ function buildHtml(): string {
   code {
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     background: #F1F5F9;
-    padding: 1px 4px;
+    padding: 1px 5px;
     border-radius: 4px;
-    font-size: 0.92em;
-    font-weight: 800;
+    font-size: 1em;
+    font-weight: 900;
     color: #0F172A;
   }
   .sheet {
@@ -1787,9 +1787,13 @@ function buildHtml(): string {
   .move-badge-done { background: #16A34A; }
   .move-code {
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
-    font-size: 9.5px;
+    font-size: 10.5px;
     font-weight: 900;
-    color: #334155;
+    color: #0F172A;
+    background: #E2E8F0;
+    padding: 0.5px 5px;
+    border-radius: 5px;
+    line-height: 1.3;
   }
   .move-tile-cube {
     display: flex;
