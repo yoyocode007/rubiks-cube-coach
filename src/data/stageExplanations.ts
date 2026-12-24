@@ -718,27 +718,27 @@ export const STAGE_EXPLANATIONS: Record<BeginnerStageId, StageExplanation> = {
   },
 
   // ==========================================================================
-  // STEP 7 EXPLANATION: THUMBS UP CORNERS
+  // STEP 7 EXPLANATION: THUMBS UP CORNERS (MARIO'S BOB-OMB WARP PIPE!)
   // ==========================================================================
   7: {
     intro:
-      'Your whole Yellow roof is solid! Now check the top row around the 4 sides for matching corner pairs ("headlights"). One anchor with your Left Thumb solves ALL 4 corner pairs!',
-    holdCard: 'Hold solid YELLOW on TOP! Put a matching corner pair ("headlights") in the BACK.',
+      'Your whole Yellow roof is solid! Now check the top row around the 4 sides for matching corner pairs ("headlights"). Anchor your Left Thumb and tell Mario\'s Bob-omb Warp Pipe story — all 4 corner pairs snap right into place!',
+    holdCard: 'Hold solid YELLOW on TOP · Matching corners ("headlights") in BACK · Left Thumb on top-left!',
     blocks: [
       {
         id: 's7-headlights',
         badge: 'Setup',
-        title: '1. Look for Matching Corners ("Headlights") & Put Them in BACK!',
+        title: '1. Put Matching Corners ("Headlights") in the BACK!',
         tone: 'blue',
         body: 'Look at the top-left and top-right corners on each of the 4 sides (ignore the middle edge between them for now!).',
         bullets: [
           'Spot 1 side where BOTH top corners are the exact same color (like two Blue "headlights")? Spin Top to line them up with their side center if you want, then turn the whole cube so that matching pair sits in the BACK (facing away from you)!',
-          'Check all 4 sides and NONE have matching corners yet? Run the Thumbs Up move ONCE from anywhere — it instantly creates 1 matching pair! Put that pair in the BACK and run Thumbs Up one more time!',
+          'Check all 4 sides and NONE have matching corners yet? Run Mario\'s Bob-omb story ONCE from anywhere — it instantly creates 1 matching pair! Put that pair in the BACK and run the story one more time!',
         ],
         diagram: 'thumbs-one',
         cubePreview: {
           label: 'Matching Pair in BACK',
-          caption: 'Here a matching corner pair sits in the BACK! Put your LEFT THUMB on top-left of Yellow and run Thumbs Up!',
+          caption: 'Here a matching corner pair sits in the BACK! Put your LEFT THUMB on top-left of Yellow and start Mario\'s Bob-omb story!',
           state: S7_ONE.setupState,
           highlightCubies: ['1,1,-1', '-1,1,-1', '1,1,1', '-1,1,1'],
           previewMove: "R'",
@@ -748,17 +748,18 @@ export const STAGE_EXPLANATIONS: Record<BeginnerStageId, StageExplanation> = {
       {
         id: 's7-thumb-anchor',
         badge: 'Left Thumb!',
-        title: '2. Why Is It Called "Thumbs Up"? (Left Thumb Anchor!)',
+        title: '2. Anchor Your Left Thumb & Spot the Two Warp Pipes!',
         tone: 'amber',
-        body: 'Rest your LEFT THUMB gently right on the top-left Yellow corner and keep it parked there while your right hand turns ONLY the faces around your thumb:',
+        body: 'Rest your LEFT THUMB gently on the top-left Yellow corner so Left & Top NEVER move! Your right hand turns every move using two Warp Pipes on the right side of the cube:',
         bullets: [
-          'Face order around your thumb: Right · Front · Right · Back · Right · Front · Right · Back · Right (R F R B R F R B R)!',
-          'Notice how every letter alternates around your thumb — you NEVER turn Top (U) or Left (L)!',
+          'Right Pipe (R\' / R): Pull the Right side DOWN to jump down the pipe, push Right UP to blast back up.',
+          'Front Pipe (F / F\'): Always watch the RIGHT side of the Front face! Clockwise (F) pulls that right side DOWN into the pipe; Counter-Clockwise (F\') lifts it back UP out of the pipe!',
+          'That\'s why all 3 "going down" moves (R\', F, R\') feel like going DOWN on the right side — and you NEVER turn Top (U) or Left (L)!',
         ],
         diagram: 'thumbs-none',
         cubePreview: {
           label: '0 Pairs? Run Once!',
-          caption: 'Zero matching pairs on any side yet? Run Thumbs Up ONCE from anywhere to create 1 matching pair!',
+          caption: 'Zero matching pairs on any side yet? Run Mario\'s Bob-omb story ONCE from anywhere to create 1 matching pair!',
           state: S7_NONE,
           highlightCubies: ['1,1,1', '-1,1,1', '1,1,-1', '-1,1,-1'],
           previewMove: "R'",
@@ -767,15 +768,22 @@ export const STAGE_EXPLANATIONS: Record<BeginnerStageId, StageExplanation> = {
       },
       {
         id: 's7-chant',
-        badge: '9-Move Chant',
-        title: '3. The Thumbs Up Chant',
+        badge: '9-Move Story',
+        title: '3. Mario\'s Bob-omb Warp Pipe Story (9 Beats = 9 Moves!)',
         tone: 'green',
-        body: 'Say the clock directions while stepping through R, F, R, B, R, F, R, B, R:',
+        body: 'Meet your 3 heroes: Mario, Luigi, and Toad! Follow all 9 beats in order:',
         bullets: [
-          '"Counter, Clock, Counter, Flip, Clock — Counter, Counter, Flip, Flip!"',
-          '1. Right Counter (DOWN) · 2. Front Clock (CW) · 3. Right Counter (DOWN) · 4. Back FLIP (180°) · 5. Right Clock (UP)',
-          '6. Front Counter (CCW) · 7. Right Counter (DOWN) · 8. Back FLIP (180°) · 9. Right FLIP (180°)!',
+          '1. Right DOWN (R\'): Mario jumps DOWN the Right pipe.',
+          '2. Front CW (F — right side drops DOWN): Luigi jumps DOWN the Front pipe right after him.',
+          '3. Right DOWN (R\'): Toad jumps DOWN the Right pipe last.',
+          '4. Back FLIP 180° (B2): KABOOM!! A Bob-omb explodes in the BACK and flips the room upside down!',
+          '5. Right UP (R): Mario blasts back UP the Right pipe!',
+          '6. Front CCW (F\' — right side lifts UP): Luigi blasts back UP the Front pipe!',
+          '7. Right DOWN (R\'): "WAIT — where\'s Toad?!" Toad got knocked dizzy by the Bob-omb! Mario jumps back DOWN the Right pipe to rescue him.',
+          '8. Back FLIP 180° (B2): Together they flip the BACK right-side up to fix the Bob-omb blast!',
+          '9. Right FLIP 180° (R2): Mario & Toad double-flip up the Right side to escape and fix the pipe!',
         ],
+        callout: '1-Breath Chant: "Mario down, Luigi down, Toad down — Bob-omb BOOM! Mario up, Luigi up — wait, Toad! Mario back down! Fix the boom, flip the pipe!"',
         cubePreview: {
           label: 'All 4 Corner Pairs Done',
           caption: 'Every side now has matching top-left & top-right corners! Ready for the Grand Finale!',

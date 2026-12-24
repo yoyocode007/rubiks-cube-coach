@@ -1101,11 +1101,11 @@ function solveStage7ThumbsUp(ctx: SolverContext): void {
       pushStep(ctx, {
         stage: 7,
         stageName: STAGE_NAMES[7],
-        title: 'Put Matching Corners in BACK → Thumbs Up Move!',
-        explanation: `Match the two ${COLOR_INFO[targetColor].name} top corners to their ${COLOR_INFO[targetColor].name} side, turn that side to the BACK, put your Left Thumb on the top-left of Yellow, and chant: "Counter, Clock, Counter, Flip, Clock — Counter, Counter, Flip, Flip!"`,
-        kidTip: 'Left Thumb on top-left! Pattern: R, F, R, B, R, F, R, B, R — Counter, Clock, Counter, Flip, Clock, Counter, Counter, Flip, Flip!',
-        voiceIntro: `Put the matching ${COLOR_INFO[targetColor].name} corners in the back, put your left thumb on top left, and do the Thumbs Up move.`,
-        algorithmName: 'Thumbs Up (Aa-Perm)',
+        title: 'Put Matching Corners in BACK → Mario\'s Bob-omb Story!',
+        explanation: `Match the two ${COLOR_INFO[targetColor].name} top corners to their ${COLOR_INFO[targetColor].name} side, turn that side to the BACK, put your Left Thumb on top-left of Yellow, and tell Mario's Bob-omb story: "Mario down, Luigi down, Toad down — Bob-omb BOOM! Mario up, Luigi up — wait, Toad! Mario back down! Fix the boom, flip the pipe!"`,
+        kidTip: 'Left Thumb on top-left! Mario down (R\'), Luigi down (F), Toad down (R\'), Bob-omb BOOM (B2), Mario up (R), Luigi up (F\'), Save Toad (R\'), Fix boom (B2), Flip pipe (R2)!',
+        voiceIntro: `Put the matching ${COLOR_INFO[targetColor].name} corners in the back, put your left thumb on top left, and do Mario's Bob-omb warp pipe story.`,
+        algorithmName: 'Mario\'s Bob-omb (Aa-Perm)',
         moves: [...uSeq, ...yTurns(backY), ...THUMBS_UP_AA_PERM],
         highlightCubies: ['1,1,1', '-1,1,1', '1,1,-1', '-1,1,-1'],
       })
@@ -1114,12 +1114,12 @@ function solveStage7ThumbsUp(ctx: SolverContext): void {
       pushStep(ctx, {
         stage: 7,
         stageName: STAGE_NAMES[7],
-        title: 'No Matching Corner Pairs Yet → Thumbs Up Once!',
+        title: 'No Matching Corner Pairs Yet → Mario\'s Story Once!',
         explanation:
-          'None of the 4 sides have matching top corners yet — no problem! Put your Left Thumb on top-left of Yellow and run the Thumbs Up move ONCE from here. That instantly creates a matching corner pair!',
-        kidTip: 'No matching pairs? Do Thumbs Up once → then put the new matching pair in BACK and do it once more!',
-        voiceIntro: 'No sides have matching top corners yet. Do the Thumbs Up move once from here to make a matching pair.',
-        algorithmName: 'Thumbs Up (Aa-Perm)',
+          'None of the 4 sides have matching top corners yet — no problem! Put your Left Thumb on top-left of Yellow and run Mario\'s Bob-omb Warp Pipe story ONCE from here. That instantly creates a matching corner pair!',
+        kidTip: 'No matching pairs? Do Mario\'s Bob-omb story once → then put the new matching pair in BACK and do it once more!',
+        voiceIntro: 'No sides have matching top corners yet. Put your left thumb on top left and do Mario\'s Bob-omb story once from here to make a matching pair.',
+        algorithmName: 'Mario\'s Bob-omb (Aa-Perm)',
         moves: THUMBS_UP_AA_PERM,
         highlightCubies: ['1,1,1', '-1,1,1', '1,1,-1', '-1,1,-1'],
       })

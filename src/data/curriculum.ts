@@ -1006,9 +1006,9 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
     accentHex: '#3B82F6',
     goalTitle: 'Match all 4 top corner pairs ("headlights") around the sides!',
     goalSummary:
-      'Your whole Yellow top is solid Yellow! Check the 4 sides for a matching top-left & top-right corner pair. Line those two corners up with their matching side color, put that side in the BACK, put your LEFT THUMB on top-left of Yellow, and do the Thumbs Up chant!',
+      'Your whole Yellow top is solid Yellow! Check the 4 sides for a matching top-left & top-right corner pair. Put that side in the BACK, anchor your LEFT THUMB on top-left of Yellow, and step through Mario\'s Bob-omb Warp Pipe story!',
     holdCue: 'Yellow on TOP · Matching Corners in BACK · Left Thumb on Top-Left!',
-    magicPhrase: 'R, F, R, B, R, F, R, B, R → "Counter, Clock, Counter, Flip, Clock — Counter, Counter, Flip, Flip!"',
+    magicPhrase: 'Mario down (R\'), Luigi down (F), Toad down (R\') — Bob-omb BOOM (B2)! Mario up (R), Luigi up (F\') — wait, Toad! Mario back down (R\')! Fix boom (B2), flip pipe (R2)!',
     explanationGuide: STAGE_EXPLANATIONS[7],
     videoUrl: 'https://youtu.be/cmZH9tEBImY',
     videoLabel: 'Watch Step 7 Video: Thumbs Up Corners',
@@ -1022,24 +1022,24 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
         return {
           id: 'thumbs-one',
           title: '1 Side Has Matching Top Corners (Put in BACK!)',
-          subtitle: 'Left Thumb on top-left → 1× Thumbs Up matches ALL 4 sides!',
+          subtitle: 'Left Thumb on top-left → 1× Mario\'s Bob-omb story matches ALL 4 sides!',
           diagram: 'thumbs-one' as const,
           explanation:
-            'One side already has matching top-left & top-right corners ("headlights")! Turn that matching side to the BACK, rest your Left Thumb on the top-left of Yellow, and run the 9-move Thumbs Up pattern around your thumb!',
-          kidPhrase: 'Matching corners in BACK! Counter, Clock, Counter, Flip, Clock — Counter, Counter, Flip, Flip!',
-          algorithmLabel: 'Thumbs Up (Aa-Perm)',
+            'One side already has matching top-left & top-right corners ("headlights")! Turn that matching side to the BACK, rest your Left Thumb on the top-left of Yellow, and follow Mario, Luigi & Toad through the 9-move Bob-omb Warp Pipe story!',
+          kidPhrase: 'Mario down · Luigi down · Toad down · Bob-omb BOOM! · Mario up · Luigi up · Save Toad! · Fix boom · Flip pipe!',
+          algorithmLabel: 'Mario\'s Bob-omb (Aa-Perm)',
           setupState,
           demoMoves,
           moveNotes: [
-            '1 of 9 (R\'): Right COUNTER (Right DOWN)',
-            '2 of 9 (F): Front CLOCK (Front CW)',
-            '3 of 9 (R\'): Right COUNTER (Right DOWN)',
-            '4 of 9 (B2): Back FLIP (Back TWICE 180°)',
-            '5 of 9 (R): Right CLOCK (Right UP)',
-            '6 of 9 (F\'): Front COUNTER (Front CCW)',
-            '7 of 9 (R\'): Right COUNTER (Right DOWN)',
-            '8 of 9 (B2): Back FLIP (Back TWICE 180°)',
-            '9 of 9 (R2): Right FLIP (Right TWICE 180°) — ALL 4 corner pairs now match!',
+            '1 of 9 (R\'): Right DOWN — Mario jumps DOWN the Right pipe!',
+            '2 of 9 (F): Front CW (right side drops DOWN) — Luigi jumps DOWN the Front pipe!',
+            '3 of 9 (R\'): Right DOWN — Toad jumps DOWN the Right pipe!',
+            '4 of 9 (B2): Back FLIP (180°) — KABOOM!! A Bob-omb flips the Back upside down!',
+            '5 of 9 (R): Right UP — Mario blasts back UP the Right pipe!',
+            '6 of 9 (F\'): Front CCW (right side lifts UP) — Luigi blasts back UP the Front pipe!',
+            '7 of 9 (R\'): Right DOWN — Wait, Toad\'s dizzy! Mario jumps back DOWN the Right pipe to rescue him!',
+            '8 of 9 (B2): Back FLIP (180°) — Flip the Back right-side up to fix the Bob-omb blast!',
+            '9 of 9 (R2): Right FLIP (180°) — Mario & Toad double-flip out to fix the pipe — ALL 4 corner pairs match!',
           ],
           highlightCubies: ['1,1,1', '-1,1,1', '1,1,-1', '-1,1,-1'],
         }
@@ -1052,19 +1052,37 @@ export const CURRICULUM_STAGES: readonly StageLesson[] = [
         )
         const plan = solveBeginnerMethod(diagSetup)
         const stage7Steps = plan.steps.filter((st) => st.stage === 7)
+        const marioStoryBeats = [
+          'Mario down Right (R\')',
+          'Luigi down Front (F — right side drops down)',
+          'Toad down Right (R\')',
+          'Bob-omb KABOOM! Flip Back (B2)',
+          'Mario up Right (R)',
+          'Luigi up Front (F\' — right side lifts up)',
+          'Wait, Toad! Mario back down Right (R\')',
+          'Fix the boom! Flip Back (B2)',
+          'Double-flip out & fix the pipe! (R2)',
+        ]
         const demoMoves = stage7Steps.flatMap((st) => st.moves)
-        const moveNotes = stage7Steps.flatMap((st, idx) =>
-          st.moves.map((mv) => `Round ${idx + 1} (${st.title}): ${MOVE_INFO[mv].kidCue}`),
-        )
+        const moveNotes = stage7Steps.flatMap((st, idx) => {
+          const algStart = Math.max(0, st.moves.length - 9)
+          return st.moves.map((mv, mIdx) => {
+            if (mIdx >= algStart) {
+              const beat = marioStoryBeats[mIdx - algStart]
+              return `Round ${idx + 1}: ${beat}`
+            }
+            return `Round ${idx + 1} (Setup): ${MOVE_INFO[mv].kidCue}`
+          })
+        })
         return {
           id: 'thumbs-none',
           title: '0 Sides Have Matching Corners Yet',
-          subtitle: 'Run Thumbs Up ONCE → creates a matching pair → put in BACK!',
+          subtitle: 'Run Mario\'s story ONCE → creates a matching pair → put in BACK!',
           diagram: 'thumbs-none' as const,
           explanation:
-            'Checked all 4 sides and NONE have matching top corners? No worries! Run the Thumbs Up move ONCE from anywhere — it instantly creates 1 matching corner pair! Put that new pair in the BACK and run Thumbs Up one last time!',
-          kidPhrase: 'No matching pairs? Thumbs Up once → Put new pair in BACK → Thumbs Up again!',
-          algorithmLabel: 'Thumbs Up × 2',
+            'Checked all 4 sides and NONE have matching top corners? No worries! Run Mario\'s Bob-omb story ONCE from anywhere — it instantly creates 1 matching corner pair! Put that new pair in the BACK and run the story one last time!',
+          kidPhrase: 'No matching pairs? Mario\'s story once → Put new pair in BACK → Run it one last time!',
+          algorithmLabel: 'Mario\'s Bob-omb × 2',
           setupState: diagSetup,
           demoMoves,
           moveNotes,

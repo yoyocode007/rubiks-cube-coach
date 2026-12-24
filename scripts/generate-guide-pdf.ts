@@ -1139,36 +1139,36 @@ function buildHtml(): string {
           })}
           <div>
             <h3>No Side Has Matching Corners Yet?</h3>
-            <p>No worries! Run the Thumbs Up move <strong>ONCE</strong> from anywhere — it instantly creates 1 matching corner pair! Put that new pair in the <strong>BACK</strong> and run Thumbs Up one more time!</p>
+            <p>No worries! Run Mario&apos;s Bob-omb story <strong>ONCE</strong> from anywhere — it instantly creates 1 matching corner pair! Put that new pair in the <strong>BACK</strong> and run the story one more time!</p>
           </div>
         </div>
       </div>
 
       <div class="chant-hero" style="background: #EFF6FF; border-color: #3B82F6; margin-bottom: 9px;">
-        <div class="chant-kicker" style="color: #1D4ED8;">FACES AROUND LEFT THUMB: R · F · R · B · R · F · R · B · R</div>
-        <div class="chant-hero-line">&ldquo;Counter, Clock, Counter, Flip, Clock — Counter, Counter, Flip, Flip!&rdquo;</div>
+        <div class="chant-kicker" style="color: #1D4ED8;">MARIO&apos;S BOB-OMB WARP PIPE (LEFT THUMB TOP-LEFT · WATCH RIGHT SIDE OF FRONT!)</div>
+        <div class="chant-hero-line" style="font-size: 13.5px;">&ldquo;Mario down, Luigi down, Toad down — Bob-omb BOOM! Mario up, Luigi up — wait, Toad! Mario back down! Fix boom, flip pipe!&rdquo;</div>
         <div class="chant-hero-sub"><code>R&apos; &nbsp; F &nbsp; R&apos; &nbsp; B2 &nbsp; R &nbsp; F&apos; &nbsp; R&apos; &nbsp; B2 &nbsp; R2</code></div>
       </div>
 
       <div class="case-panel" style="margin-bottom: 10px;">
         <div class="case-panel-head">
           <span class="case-num">9 Moves</span>
-          <h3>Move-by-Move: Watch All 4 Corner Pairs Snap Into Place!</h3>
+          <h3>Move-by-Move: Mario, Luigi &amp; Toad Snap All 4 Corner Pairs Into Place!</h3>
         </div>
         <div class="case-panel-body">
           ${renderMoveStrip({
             startState: thumbsOne.setupState,
             moves: thumbsOne.demoMoves,
             labels: [
-              '1. Counter (R\')',
-              '2. Clock (F)',
-              '3. Counter (R\')',
-              '4. Flip (B2)',
-              '5. Clock (R)',
-              '6. Counter (F\')',
-              '7. Counter (R\')',
-              '8. Flip (B2)',
-              '9. Flip (R2)',
+              '1. Mario ↓ (R\')',
+              '2. Luigi ↓ (F)',
+              '3. Toad ↓ (R\')',
+              '4. Bob-omb! (B2)',
+              '5. Mario ↑ (R)',
+              '6. Luigi ↑ (F\')',
+              '7. Save Toad! (R\')',
+              '8. Fix Boom (B2)',
+              '9. Flip Pipe! (R2)',
             ],
             stageMask: null,
             cubeSize: 82,
@@ -1179,7 +1179,7 @@ function buildHtml(): string {
       </div>
 
       <div class="tip-strip">
-        <strong>Quick Check Before the Grand Finale!</strong> Spin Top so all 4 matching corner pairs line up with their side centers. If <strong>1 whole side is completely solved</strong>, put it in the <strong>BACK</strong> for Step 8! (If 0 sides are completely solved yet, Step 8 shows the quick trick!)
+        <strong>Front Pipe Tip &amp; Finale Check!</strong> For <strong>Luigi</strong> (<code>F</code>/<code>F&apos;</code>), watch the <strong>right side</strong> of Front: clockwise drops it <strong>DOWN</strong>, counter-clockwise lifts it <strong>UP</strong>! When done, spin Top to match all 4 corner pairs and put any completely solved side in the <strong>BACK</strong> for Step 8!
       </div>
 
       ${pageFooter(8)}
@@ -1364,10 +1364,10 @@ function buildHtml(): string {
       icon: renderTopGridSvg({ size: 56, cells: Array(9).fill(C.Y), cornerMarkers: { tlTop: C.B, trTop: C.B, blBottom: C.G, brBottom: C.O } }),
       lines: [
         'Put matching corner pair in BACK (0 pairs? Run once first!).',
-        'Keep LEFT THUMB on top-left of Yellow; faces: R, F, R, B, R, F, R, B, R.',
+        'Left Thumb on top-left; Luigi (F/F\') watches right side of Front ↓/↑.',
         'Result: All 4 sides get matching corner pairs!',
       ],
-      chant: "Counter, Clock, Counter, Flip, Clock — Counter, Counter, Flip, Flip!",
+      chant: "Mario ↓, Luigi ↓, Toad ↓ — Bob-omb BOOM (B2)! Mario ↑, Luigi ↑ — Save Toad ↓! Fix boom (B2), flip pipe (R2)!",
     },
     {
       step: 8,

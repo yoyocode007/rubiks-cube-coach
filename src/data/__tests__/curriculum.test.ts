@@ -372,5 +372,16 @@ describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progressi
     expect(step4Text).toContain('Delicious Sandwich')
     expect(step4Text).toContain('Fix Your Whites')
     expect(step4Text).toContain('ALL 4 Front Edges Have Yellow')
+
+    // Verify Step 7 carries the complete 9-beat Mario's Bob-omb Warp Pipe story aligned 1:1 with Aa-Perm moves
+    const step7 = CURRICULUM_STAGES[6]
+    const step7Text = JSON.stringify(step7.explanationGuide)
+    expect(step7Text).toContain('Mario')
+    expect(step7Text).toContain('Luigi')
+    expect(step7Text).toContain('Toad')
+    expect(step7Text).toContain('Bob-omb')
+    for (const c of step7.cases) {
+      expect(c.moveNotes?.length, `${c.id} moveNotes must match demoMoves length`).toBe(c.demoMoves.length)
+    }
   })
 })
