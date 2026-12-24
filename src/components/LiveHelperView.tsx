@@ -27,6 +27,7 @@ import {
   stopSpeaking,
   type VoiceCommandController,
 } from '../utils/voiceCoach'
+import { unlockCaptureAudio } from '../utils/autoCapture'
 import { CameraScanner } from './CameraScanner'
 import { ManualPainter } from './ManualPainter'
 import { RubiksCube3D } from './RubiksCube3D'
@@ -324,7 +325,10 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
         lowConfidenceIndices={lowConfIndices}
         fromCamera={cameFromCamera}
         onConfirmSolve={startCoaching}
-        onOpenCamera={() => transitionMode('scan')}
+        onOpenCamera={() => {
+          unlockCaptureAudio()
+          transitionMode('scan')
+        }}
         onBack={() => transitionMode('choose')}
       />
     )
@@ -347,7 +351,10 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
               type="button"
               id="btn-open-camera-scanner"
               className="action-tile action-tile-orange"
-              onClick={() => transitionMode('scan')}
+              onClick={() => {
+                unlockCaptureAudio()
+                transitionMode('scan')
+              }}
             >
               <div className="action-tile-icon">
                 <Camera size={32} />
@@ -355,7 +362,7 @@ export const LiveHelperView: React.FC<LiveHelperViewProps> = ({
               <div className="action-tile-body">
                 <span className="action-tile-title">Scan with iPad Camera</span>
                 <span className="action-tile-desc">
-                  Guided 6-side scanner with a 3×3 grid, lighting-smart colors &amp; 1-tap fixes
+                  Hands-free 1-second Auto-Snap, lighting-smart colors &amp; 1-tap fixes
                 </span>
               </div>
             </button>

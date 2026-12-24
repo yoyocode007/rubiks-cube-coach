@@ -166,9 +166,9 @@ export function deltaE2000(lab1: Lab, lab2: Lab, kL = 1, kC = 1, kH = 1): number
  * classic matte Rubik's cubes, bright fluorescent stickerless speedcubes, and
  * heavy per-face tilt lighting shifts (bright U vs. shaded D).
  */
-const CUBE_KL = 1.65
-const CUBE_KC = 0.9
-const CUBE_KH = 0.7
+const CUBE_KL = 1.9
+const CUBE_KC = 0.88
+const CUBE_KH = 0.66
 
 /**
  * Normalize a Lab sample relative to the scanned White center tile so warm
@@ -405,7 +405,34 @@ export function classifyCubeFromRgbSamples(
     }
   }
 
-  const { whiteRawLab, adaptedProtos } = buildAdaptedMultiPrototypes(protoLists, whiteCenterRgb)
+  const { whiteRawLab, adaptedProtos: initialProtos } = buildAdaptedMultiPrototypes(
+    protoLists,
+    whiteCenterRgb,
+  )
+
+  // Pass 1: Collect high-confidence non-center matches across all 6 faces so per-face iPad
+  // auto-exposure / AWB variation is captured in each color's prototype cloud before Pass 2.
+  const confidentBucket: Record<Color, RGB[]> = { W: [], Y: [], G: [], B: [], R: [], O: [] }
+  for (let i = 0; i < 54; i++) {
+    if (centerIndexSet.has(i) || manualOverrides[i]) continue
+    const d1 = computeDistancesToMultiPrototypes(samples54[i], initialProtos, whiteRawLab)
+    const s1 = scoreDistances(d1)
+    if (s1.confidence >= 0.36 && s1.deltaE <= 15) {
+      confidentBucket[s1.color].push(samples54[i])
+    }
+  }
+  for (const color of ALL_COLORS) {
+    const bucket = confidentBucket[color]
+    if (bucket.length >= 2) {
+      const mid = Math.floor(bucket.length / 2)
+      const rs = bucket.map((p) => p.r).sort((a, b) => a - b)
+      const gs = bucket.map((p) => p.g).sort((a, b) => a - b)
+      const bs = bucket.map((p) => p.b).sort((a, b) => a - b)
+      protoLists[color].push({ r: rs[mid], g: gs[mid], b: bs[mid] })
+    }
+  }
+
+  const { adaptedProtos } = buildAdaptedMultiPrototypes(protoLists, whiteCenterRgb)
 
   const stickers: Color[] = new Array(54)
   const details: StickerClassification[] = new Array(54)
@@ -483,7 +510,7 @@ export function classifyCubeFromRgbSamples(
     }
 
     // Apply balanced assignment only when adjustments are plausible lighting ties
-    if (changedCount > 0 && changedCount <= 10 && maxPenalty <= 22 && maxNewCost <= 36) {
+    if (changedCount > 0 && changedCount <= 12 && maxPenalty <= 25 && maxNewCost <= 40) {
       for (let k = 0; k < freeIndices.length; k++) {
         const idx = freeIndices[k]
         const assignedColor = ALL_COLORS[balancedColorIdxs[k]]
@@ -522,8 +549,9 @@ export function classifyCubeFromRgbSamples(
  */
 const DEFAULT_PREVIEW_PROTOTYPES_MULTI: Record<Color, readonly RGB[]> = {
   W: [
-    { r: 235, g: 238, b: 242 },
-    { r: 210, g: 212, b: 216 },
+    { r: 235, g: 238, b: 242 }, // Neutral daylight White
+    { r: 204, g: 206, b: 210 }, // Shaded indoor White
+    { r: 222, g: 204, b: 164 }, // Warm tungsten lamp indoor White (prevents W -> Y before Face 1!)
   ],
   Y: [
     { r: 242, g: 212, b: 36 }, // Classic gold Yellow
@@ -549,24 +577,76 @@ const DEFAULT_PREVIEW_PROTOTYPES_MULTI: Record<Color, readonly RGB[]> = {
 
 export type PartialColorCalibration = Partial<Record<Color, RGB | readonly RGB[]>>
 
+function clampByte(v: number): number {
+  return Math.max(0, Math.min(255, Math.round(v)))
+}
+
+function scaleRgb(rgb: RGB, rMul: number, gMul: number, bMul: number): RGB {
+  return {
+    r: clampByte(rgb.r * rMul),
+    g: clampByte(rgb.g * gMul),
+    b: clampByte(rgb.b * bMul),
+  }
+}
+
 function mergeCalibrationPrototypes(
   partialSamples?: PartialColorCalibration,
 ): { lists: Record<Color, readonly RGB[]>; whiteRef: RGB } {
-  const lists = {} as Record<Color, readonly RGB[]>
+  const scannedEntries: Partial<Record<Color, readonly RGB[]>> = {}
   for (const c of ALL_COLORS) {
     const entry = partialSamples?.[c]
-    if (!entry) {
-      lists[c] = DEFAULT_PREVIEW_PROTOTYPES_MULTI[c]
-    } else if (Array.isArray(entry)) {
-      lists[c] = entry.length > 0 ? entry : DEFAULT_PREVIEW_PROTOTYPES_MULTI[c]
+    if (!entry) continue
+    if (Array.isArray(entry)) {
+      if (entry.length > 0) scannedEntries[c] = entry
     } else {
-      lists[c] = [entry as RGB]
+      scannedEntries[c] = [entry as RGB]
     }
   }
-  const whiteEntry = partialSamples?.W
-  const whiteRef: RGB = Array.isArray(whiteEntry)
-    ? (whiteEntry[0] ?? DEFAULT_PREVIEW_PROTOTYPES_MULTI.W[0])
-    : ((whiteEntry as RGB | undefined) ?? DEFAULT_PREVIEW_PROTOTYPES_MULTI.W[0])
+
+  // Estimate room brightness & white-point tint from scanned samples so unscanned defaults
+  // match the exact iPad exposure and indoor color temperature instead of bright lab daylight!
+  let rMul = 1
+  let gMul = 1
+  let bMul = 1
+  const scannedW = scannedEntries.W?.[0]
+  if (scannedW) {
+    rMul = Math.max(0.48, Math.min(1.18, scannedW.r / 235))
+    gMul = Math.max(0.48, Math.min(1.18, scannedW.g / 238))
+    bMul = Math.max(0.45, Math.min(1.18, scannedW.b / 242))
+  } else {
+    // No White scanned yet: estimate uniform brightness gain from whichever colors ARE scanned
+    let gainSum = 0
+    let gainCount = 0
+    for (const c of ALL_COLORS) {
+      const arr = scannedEntries[c]
+      if (!arr || arr.length === 0) continue
+      const measuredL = rgbToLab(arr[0]).L
+      const defAvgL =
+        DEFAULT_PREVIEW_PROTOTYPES_MULTI[c].reduce((acc, p) => acc + rgbToLab(p).L, 0) /
+        DEFAULT_PREVIEW_PROTOTYPES_MULTI[c].length
+      if (defAvgL > 15) {
+        gainSum += measuredL / defAvgL
+        gainCount++
+      }
+    }
+    if (gainCount > 0) {
+      const g = Math.max(0.52, Math.min(1.12, gainSum / gainCount))
+      rMul = g
+      gMul = g
+      bMul = g
+    }
+  }
+
+  const lists = {} as Record<Color, readonly RGB[]>
+  for (const c of ALL_COLORS) {
+    if (scannedEntries[c]) {
+      lists[c] = scannedEntries[c]!
+    } else {
+      lists[c] = DEFAULT_PREVIEW_PROTOTYPES_MULTI[c].map((p) => scaleRgb(p, rMul, gMul, bMul))
+    }
+  }
+
+  const whiteRef: RGB = scannedW ?? DEFAULT_PREVIEW_PROTOTYPES_MULTI.W[0]
   return { lists, whiteRef }
 }
 
@@ -591,8 +671,8 @@ export function classifyLivePreviewCell(
   const rawLab = rgbToLab(sampleRgb)
   const rawChroma = Math.hypot(rawLab.a, rawLab.b)
 
-  // Very dark patch or dull low-chroma gray/shadow background -> never guess a cube color
-  if (rawLab.L < 14 || (rawLab.L < 48 && rawChroma < 16)) {
+  // Very dark patch or dull dark-gray shadow background -> never guess a cube color
+  if (rawLab.L < 14 || (rawLab.L < 38 && rawChroma < 14)) {
     return { color: null, confidence: 0, deltaE: 99 }
   }
 
@@ -615,7 +695,7 @@ export function classifyLivePreviewCell(
 
 /**
  * Sample robust sticker RGB from a square cell patch of ImageData while actively
- * rejecting black plastic borders/gaps and harsh specular white lamp glare spots!
+ * rejecting black plastic borders/gaps and harsh specular white/glossy lamp glare!
  */
 export function sampleRobustCellRgb(
   data: Uint8ClampedArray,
@@ -656,15 +736,19 @@ export function sampleRobustCellRgb(
 
   const sortedLums = pixels.map((p) => p.lum).sort((a, b) => a - b)
   const sortedSats = pixels.map((p) => p.sat).sort((a, b) => a - b)
-  const p75Lum = sortedLums[Math.min(sortedLums.length - 1, Math.floor(sortedLums.length * 0.75))]
+  const p50Lum = sortedLums[Math.floor(sortedLums.length * 0.5)]
   const p75Sat = sortedSats[Math.min(sortedSats.length - 1, Math.floor(sortedSats.length * 0.75))]
 
-  const darkBorderFloor = p75Lum >= 55 ? Math.max(30, p75Lum * 0.42) : -1
-  const rejectGlare = p75Sat >= 38
+  // Use median luminance (immune to 25-40% glare patches) and require low saturation so deep
+  // saturated Red/Blue plastic is never misidentified as a black plastic cube border.
+  const darkBorderFloor = p50Lum >= 48 ? Math.max(26, p50Lum * 0.42) : -1
+  const rejectGlare = p75Sat >= 35
 
   let filtered = pixels.filter((p) => {
-    if (p.lum < darkBorderFloor) return false
-    if (rejectGlare && p.lum > 235 && p.sat < 24) return false
+    if (p.lum < darkBorderFloor && p.sat < 45) return false
+    if (rejectGlare && p.lum > 232 && p.sat < 28) return false
+    // Strip glossy overhead lamp sheen (brighter & notably less saturated than the true plastic color)
+    if (rejectGlare && p.lum > p50Lum + 18 && p.sat < p75Sat * 0.62) return false
     return true
   })
 

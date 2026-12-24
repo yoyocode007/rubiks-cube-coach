@@ -287,4 +287,86 @@ describe('CIELAB relative color classifier', () => {
     const med = medianRgbFrames([[clean], [spike], [clean]])
     expect(med[0]).toEqual(clean)
   })
+
+  it('recognizes warm tungsten indoor White (not Yellow) on Face 1 before any calibration', () => {
+    const warmIndoorWhite: RGB = { r: 222, g: 204, b: 164 }
+    const dimWarmWhite: RGB = { r: 168, g: 152, b: 124 }
+    expect(classifyLivePreviewCell(warmIndoorWhite).color).toBe('W')
+    expect(classifyLivePreviewCell(dimWarmWhite).color).toBe('W')
+    // True yellow under the same warm room still classifies as Yellow!
+    const warmYellow = applyLighting(BASE_STICKER_RGB.Y, 1.0, 0.92, 0.72)
+    expect(classifyLivePreviewCell(warmYellow).color).toBe('Y')
+  })
+
+  it('uses White-first calibration to adapt unscanned defaults to dim warm indoor rooms', () => {
+    // Dim warm room (~68% brightness, warm bulb cast)
+    const dimWarm = (rgb: RGB) => applyLighting(rgb, 0.72, 0.66, 0.56)
+
+    // Face 1 (White) + Face 2 (Green) scanned; Yellow not scanned yet!
+    const cal: PartialColorCalibration = {
+      W: [dimWarm(SPEED_CUBE_RGB.W)],
+      G: [dimWarm(SPEED_CUBE_RGB.G)],
+    }
+
+    expect(classifyLivePreviewCell(dimWarm(SPEED_CUBE_RGB.W), cal).color).toBe('W')
+    expect(classifyLivePreviewCell(dimWarm(SPEED_CUBE_RGB.G), cal).color).toBe('G')
+    expect(classifyLivePreviewCell(dimWarm(SPEED_CUBE_RGB.Y), cal).color).toBe('Y')
+    expect(classifyLivePreviewCell(dimWarm(SPEED_CUBE_RGB.R), cal).color).toBe('R')
+    expect(classifyLivePreviewCell(dimWarm(SPEED_CUBE_RGB.O), cal).color).toBe('O')
+    expect(classifyLivePreviewCell(dimWarm(SPEED_CUBE_RGB.B), cal).color).toBe('B')
+  })
+
+  it('sampleRobustCellRgb rejects overhead glossy lamp sheen washout on red stickers', () => {
+    const w = 30
+    const h = 30
+    const data = new Uint8ClampedArray(w * h * 4)
+    // Solid crimson red sticker (186, 16, 28)
+    for (let i = 0; i < w * h; i++) {
+      data[i * 4] = 186
+      data[i * 4 + 1] = 16
+      data[i * 4 + 2] = 28
+      data[i * 4 + 3] = 255
+    }
+    // Overhead glossy sheen band (bright, desaturated pinkish-white reflection across ~35% of the cell)
+    for (let y = 7; y <= 12; y++) {
+      for (let x = 7; x <= 23; x++) {
+        const idx = (y * w + x) * 4
+        data[idx] = 238
+        data[idx + 1] = 172
+        data[idx + 2] = 178
+      }
+    }
+
+    const sampled = sampleRobustCellRgb(data, w, h, 15, 15, 8)
+    expect(classifyLivePreviewCell(sampled).color).toBe('R')
+    expect(sampled.g).toBeLessThan(40)
+  })
+
+  it('handles per-face iPad auto-white-balance color temperature drift across all 54 stickers', () => {
+    const rng = createRng(404)
+    const { state } = createScrambledCube(22, rng)
+    // Each face gets a different iPad AWB color shift (warm on blue face, cool on orange/red, dimmer on green)
+    const faceAwb: [number, number, number][] = [
+      [0.98, 0.96, 0.90], // U (Yellow)
+      [0.94, 0.95, 1.04], // R (Red - iPad cools scene slightly)
+      [0.86, 0.90, 0.88], // F (Green - slightly dimmer)
+      [1.04, 0.98, 0.84], // D (White - warm bulb)
+      [0.96, 0.92, 0.94], // L (Orange)
+      [1.06, 0.98, 0.88], // B (Blue - iPad warms scene slightly)
+    ]
+
+    const samples54: RGB[] = state.map((color, idx) => {
+      const [rm, gm, bm] = faceAwb[Math.floor(idx / 9)]
+      const j: [number, number, number] = [
+        (rng() - 0.5) * 10,
+        (rng() - 0.5) * 10,
+        (rng() - 0.5) * 10,
+      ]
+      return applyLighting(SPEED_CUBE_RGB[color], rm, gm, bm, j)
+    })
+
+    const res = classifyCubeFromRgbSamples(samples54, DEFAULT_FACE_COLORS)
+    expect(res.stickers).toEqual([...state])
+  })
 })
+

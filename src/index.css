@@ -373,10 +373,36 @@ h1, h2, h3, p {
 }
 
 .btn-capture-big {
-  min-height: 58px;
+  position: relative;
+  overflow: hidden;
+  min-height: 70px;
   width: 100%;
-  font-size: 1.12rem;
-  border-radius: 18px;
+  padding: 14px 20px;
+  font-size: 1.2rem;
+  font-weight: 900;
+  border-radius: 20px;
+  letter-spacing: 0.01em;
+}
+
+.btn-capture-holding {
+  box-shadow: 0 4px 0 var(--green-dark), 0 0 0 4px rgba(74, 222, 128, 0.35);
+}
+
+.btn-capture-progress {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+  transition: width 0.11s linear;
+}
+
+.btn-capture-content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
 }
 
 .segmented-control {
@@ -2051,8 +2077,28 @@ h1, h2, h3, p {
   display: none;
 }
 
+.camera-tap-shutter {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.camera-tap-shutter:focus-visible {
+  outline: 3px solid #38BDF8;
+  outline-offset: -3px;
+}
+
 .camera-reticle {
   position: absolute;
+  z-index: 3;
   aspect-ratio: 1 / 1;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2062,6 +2108,85 @@ h1, h2, h3, p {
   border-radius: 14px;
   box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.44);
   pointer-events: none;
+  transition: box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.camera-reticle-holding {
+  box-shadow:
+    0 0 0 9999px rgba(15, 23, 42, 0.44),
+    0 0 0 4px #4ADE80,
+    0 0 22px rgba(74, 222, 128, 0.72);
+}
+
+.camera-reticle-locked {
+  box-shadow:
+    0 0 0 9999px rgba(15, 23, 42, 0.44),
+    0 0 0 6px #22C55E,
+    0 0 30px rgba(34, 197, 94, 0.9);
+  transform: scale(1.015);
+}
+
+.auto-snap-hud {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 2px solid #4ADE80;
+  color: #FFFFFF;
+  font-size: 0.82rem;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
+}
+
+.auto-snap-ring {
+  transform: rotate(-90deg);
+  flex-shrink: 0;
+}
+
+.auto-snap-ring-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.25);
+  stroke-width: 3.5;
+}
+
+.auto-snap-ring-fill {
+  fill: none;
+  stroke: #4ADE80;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.11s linear;
+}
+
+.auto-snap-hud-text {
+  letter-spacing: 0.01em;
+}
+
+.camera-tap-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  pointer-events: none;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #F8FAFC;
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .camera-reticle-small {
@@ -2131,6 +2256,13 @@ h1, h2, h3, p {
   flex-wrap: wrap;
 }
 
+.scanner-tools-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .grid-size-group {
   display: inline-flex;
   align-items: center;
@@ -2162,6 +2294,18 @@ h1, h2, h3, p {
   border-color: var(--sky);
   background: var(--sky-soft);
   color: var(--sky-dark);
+}
+
+.auto-snap-toggle-btn {
+  border-color: #CBD5E1;
+  background: var(--surface);
+  color: var(--ink-2);
+}
+
+.auto-snap-toggle-btn-on {
+  border-color: #22C55E;
+  background: #F0FDF4;
+  color: #15803D;
 }
 
 .grid-flip-btn {
@@ -2200,6 +2344,10 @@ h1, h2, h3, p {
   color: #0C4A6E;
 }
 
+.scanner-stage-stack {
+  position: relative;
+}
+
 .scanner-live-stage {
   display: flex;
   flex-direction: column;
@@ -2207,7 +2355,15 @@ h1, h2, h3, p {
 }
 
 .scanner-live-stage-hidden {
-  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  max-height: 100%;
+  opacity: 0.001;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
 }
 
 .scan-ov-dot {
@@ -2221,6 +2377,8 @@ h1, h2, h3, p {
 
 /* Per-Face Snapshot Review & 1-Tap Color Override */
 .face-review-panel {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2244,6 +2402,26 @@ h1, h2, h3, p {
   gap: 7px;
   font-size: 0.96rem;
   color: var(--ink);
+}
+
+.face-review-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.face-review-auto-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #DCFCE7;
+  border: 1.5px solid #4ADE80;
+  color: #15803D;
+  font-size: 0.76rem;
+  font-weight: 900;
 }
 
 .face-review-fixed-pill {
@@ -2473,6 +2651,7 @@ button.net-cell-center:disabled,
 .camera-error-box {
   position: absolute;
   inset: 0;
+  z-index: 5;
   background: rgba(15, 23, 42, 0.88);
   color: #FFFFFF;
   display: flex;
@@ -3084,8 +3263,9 @@ button.net-cell-center:disabled,
   }
 
   .btn-capture-big {
-    font-size: 0.98rem;
-    padding: 10px 12px;
+    min-height: 64px;
+    font-size: 1.06rem;
+    padding: 12px 14px;
   }
 
   .face-review-panel {

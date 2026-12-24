@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Sparkles,
   SwitchCamera,
+  Zap,
 } from 'lucide-react'
 import {
   classifyCubeFromRgbSamples,
@@ -30,6 +31,15 @@ import {
   type Face,
 } from '../cube/types'
 import {
+  AUTO_CAPTURE_COOLDOWN_MS,
+  createAutoCaptureState,
+  evaluateAutoCaptureFrame,
+  playCaptureChime,
+  unlockCaptureAudio,
+  type AutoCaptureState,
+  type AutoCaptureStatus,
+} from '../utils/autoCapture'
+import {
   mapReticleCellsToVideoPixels,
   unmirrorFaceGrid,
   type BoxRect,
@@ -45,17 +55,29 @@ interface ScanStepSpec {
 }
 
 /**
- * Guided 6-face scan sequence designed so each move between faces is a single
- * clear physical turn, and the top-edge anchor prevents orientation mistakes.
+ * Guided 6-face scan sequence:
+ *   1. Starts with WHITE so Cube Buddy calibrates your iPad's exact room lighting & white point
+ *      right on Face 1 before scanning any colored sides!
+ *   2. Every transition between faces is one simple physical tilt or spin.
  */
 const SCAN_SEQUENCE: readonly ScanStepSpec[] = [
+  {
+    face: 'D',
+    centerColor: 'W',
+    faceLabel: 'White Side (Calibrates Lighting!)',
+    topEdgeColor: 'G',
+    topEdgeHint: 'GREEN at TOP edge · BLUE at BOTTOM edge',
+    tiltPrompt:
+      'Start with WHITE! Hold the WHITE center facing the camera with GREEN on TOP so Cube Buddy learns your room lighting first.',
+  },
   {
     face: 'F',
     centerColor: 'G',
     faceLabel: 'Green Side (Front)',
     topEdgeColor: 'Y',
     topEdgeHint: 'YELLOW side on TOP',
-    tiltPrompt: 'Hold your cube with the GREEN center facing the camera and the YELLOW center on TOP.',
+    tiltPrompt:
+      'Tilt the TOP (GREEN) toward the camera so the GREEN center faces you and the YELLOW center is on TOP.',
   },
   {
     face: 'R',
@@ -71,7 +93,8 @@ const SCAN_SEQUENCE: readonly ScanStepSpec[] = [
     faceLabel: 'Blue Side (Back)',
     topEdgeColor: 'Y',
     topEdgeHint: 'YELLOW side on TOP',
-    tiltPrompt: 'Keep Yellow on TOP and spin the cube LEFT again so the BLUE center faces the camera.',
+    tiltPrompt:
+      'Keep Yellow on TOP and spin the cube LEFT again so the BLUE center faces the camera.',
   },
   {
     face: 'L',
@@ -79,7 +102,8 @@ const SCAN_SEQUENCE: readonly ScanStepSpec[] = [
     faceLabel: 'Red Side (Left)',
     topEdgeColor: 'Y',
     topEdgeHint: 'YELLOW side on TOP',
-    tiltPrompt: 'Keep Yellow on TOP and spin the cube LEFT once more so the RED center faces the camera.',
+    tiltPrompt:
+      'Keep Yellow on TOP and spin the cube LEFT once more so the RED center faces the camera.',
   },
   {
     face: 'U',
@@ -87,15 +111,8 @@ const SCAN_SEQUENCE: readonly ScanStepSpec[] = [
     faceLabel: 'Yellow Side (Top)',
     topEdgeColor: 'B',
     topEdgeHint: 'BLUE at TOP edge · GREEN at BOTTOM edge',
-    tiltPrompt: 'Face GREEN toward the camera again — now TILT the TOP (YELLOW) toward the camera!',
-  },
-  {
-    face: 'D',
-    centerColor: 'W',
-    faceLabel: 'White Side (Bottom)',
-    topEdgeColor: 'G',
-    topEdgeHint: 'GREEN at TOP edge · BLUE at BOTTOM edge',
-    tiltPrompt: 'Tilt back to GREEN — now TILT the BOTTOM (WHITE) toward the camera!',
+    tiltPrompt:
+      'Face GREEN toward the camera again — now TILT the TOP (YELLOW) down toward the camera!',
   },
 ]
 
@@ -145,6 +162,10 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   const snapshotCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const cellRefs = useRef<(HTMLDivElement | null)[]>([])
   const frameHistoryRef = useRef<RGB[][]>([])
+  const autoCaptureRef = useRef<AutoCaptureState>(createAutoCaptureState())
+  const autoCooldownUntilRef = useRef<number>(0)
+  const lastTickMsRef = useRef<number>(0)
+  const flashTimerRef = useRef<number | null>(null)
 
   const [stepIdx, setStepIdx] = useState(0)
   const [capturedFaces, setCapturedFaces] = useState<Partial<Record<Face, RGB[]>>>({})
@@ -162,6 +183,12 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   const [gridSize, setGridSize] = useState<GridSizePreset>('medium')
   const [facingPref, setFacingPref] = useState<FacingPref>('environment')
   const [actualMirrored, setActualMirrored] = useState(false)
+
+  // Hands-free Auto-Capture (ON by default): snaps automatically after ~1s of high-confidence stillness!
+  const [autoCaptureEnabled, setAutoCaptureEnabled] = useState(true)
+  const [autoProgress, setAutoProgress] = useState(0)
+  const [autoStatus, setAutoStatus] = useState<AutoCaptureStatus>('waiting')
+  const [lastCaptureWasAuto, setLastCaptureWasAuto] = useState(false)
 
   const activeSpec = reviewingFace ? SPEC_BY_FACE[reviewingFace] : SCAN_SEQUENCE[stepIdx]
 
@@ -197,10 +224,17 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     return out
   }, [capturedFaces, manualOverrides])
 
-  // Clear rolling temporal buffer helper called directly from UI interactions
-  const resetLivePreview = useCallback(() => {
+  // Clear rolling temporal buffer + auto-capture hold state cleanly
+  const resetLivePreview = useCallback((withCooldown = false) => {
     frameHistoryRef.current = []
+    autoCaptureRef.current = createAutoCaptureState()
+    lastTickMsRef.current = 0
+    if (withCooldown) {
+      autoCooldownUntilRef.current = performance.now() + AUTO_CAPTURE_COOLDOWN_MS
+    }
     setLivePreviewColors(EMPTY_PREVIEW)
+    setAutoProgress(0)
+    setAutoStatus(withCooldown ? 'cooldown' : 'waiting')
   }, [])
 
   const resumeLiveVideo = useCallback(() => {
@@ -210,35 +244,58 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     }
   }, [])
 
-  const clearReviewSelection = () => {
+  const clearReviewSelection = useCallback(() => {
     setSelectedReviewCell(null)
     setPendingBrushColor(null)
     setOverrideFeedback('')
-  }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current)
+      }
+    }
+  }, [])
 
   const handleSelectStep = (idx: number) => {
+    unlockCaptureAudio()
     const targetSpec = SCAN_SEQUENCE[idx]
     setStepIdx(idx)
+    setLastCaptureWasAuto(false)
     clearReviewSelection()
     if (capturedFaces[targetSpec.face]) {
       setReviewingFace(targetSpec.face)
     } else {
       setReviewingFace(null)
-      resetLivePreview()
+      resetLivePreview(true)
       resumeLiveVideo()
     }
   }
 
   const handleSelectGridSize = (sz: GridSizePreset) => {
+    unlockCaptureAudio()
     setGridSize(sz)
-    resetLivePreview()
+    resetLivePreview(false)
   }
 
   const handleFlipCamera = () => {
+    unlockCaptureAudio()
     setFacingPref((f) => (f === 'environment' ? 'user' : 'environment'))
     setCameraState('starting')
     setCameraError('')
-    resetLivePreview()
+    resetLivePreview(true)
+  }
+
+  const handleToggleAutoCapture = () => {
+    unlockCaptureAudio()
+    setAutoCaptureEnabled((prev) => {
+      const next = !prev
+      autoCaptureRef.current = createAutoCaptureState()
+      setAutoProgress(0)
+      setAutoStatus('waiting')
+      return next
+    })
   }
 
   // Start iPad/iPhone camera cleanly (Rear default, Safari iOS playsInline + muted compatible)
@@ -279,6 +336,7 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
           vid.srcObject = stream
           await vid.play().catch(() => {})
         }
+        autoCooldownUntilRef.current = performance.now() + AUTO_CAPTURE_COOLDOWN_MS
         setCameraState('ready')
       } catch (err) {
         if (cancelled) return
@@ -307,15 +365,26 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   }, [facingPref])
 
   /**
-   * Pixel-exact sampling of the 9 rendered `.reticle-cell` boxes directly from the
-   * `<video>` feed, accounting for exact `object-fit: cover` crop & front-camera mirror!
-   * Optionally captures a crisp physical-orientation JPEG thumbnail of the full 3x3 face.
+   * Pixel-exact sampling of the 9 rendered `.reticle-cell` boxes from the `<video>` feed.
+   *
+   * Uses a WebKit/iPadOS-safe 5-argument full-frame `drawImage(vid, 0, 0, fullW, fullH)` in
+   * explicit `srgb` colorSpace (preventing Safari's 9-arg video source-crop misalignment and
+   * Display P3 wide-gamut color distortion), then reads ONLY the reticle bounding box!
    */
   const sampleCurrentFrame = useCallback(
     (includeSnapshot = false): { rgb9: RGB[]; snapshotUrl: string | null } | null => {
       const vid = videoRef.current
       const cvs = canvasRef.current
-      if (!vid || !cvs || vid.videoWidth < 60 || vid.videoHeight < 60) return null
+      if (
+        !vid ||
+        !cvs ||
+        vid.readyState < 2 ||
+        vid.paused ||
+        vid.videoWidth < 60 ||
+        vid.videoHeight < 60
+      ) {
+        return null
+      }
 
       const vRectRaw = vid.getBoundingClientRect()
       const cellRects: BoxRect[] = []
@@ -342,40 +411,42 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
       })
       if (!mapped) return null
 
-      // Draw ONLY the reticle's native video crop at crisp resolution (capped at 360px)
-      const maxDim = 360
-      const drawScale = Math.min(1, maxDim / Math.max(mapped.cropW, mapped.cropH))
-      const outW = Math.max(48, Math.round(mapped.cropW * drawScale))
-      const outH = Math.max(48, Math.round(mapped.cropH * drawScale))
+      // 5-argument full-frame draw into compact sRGB canvas (100% immune to iPad Safari 9-arg crop bugs!)
+      const maxFullDim = 512
+      const fullScale = Math.min(1, maxFullDim / Math.max(vid.videoWidth, vid.videoHeight))
+      const fullW = Math.max(64, Math.round(vid.videoWidth * fullScale))
+      const fullH = Math.max(64, Math.round(vid.videoHeight * fullScale))
 
-      if (cvs.width !== outW || cvs.height !== outH) {
-        cvs.width = outW
-        cvs.height = outH
+      if (cvs.width !== fullW || cvs.height !== fullH) {
+        cvs.width = fullW
+        cvs.height = fullH
       }
-      const ctx = cvs.getContext('2d', { willReadFrequently: true })
+      let ctx: CanvasRenderingContext2D | null = null
+      try {
+        ctx = cvs.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' })
+      } catch {
+        ctx = cvs.getContext('2d', { willReadFrequently: true })
+      }
       if (!ctx) return null
 
-      ctx.drawImage(
-        vid,
-        mapped.cropX,
-        mapped.cropY,
-        mapped.cropW,
-        mapped.cropH,
-        0,
-        0,
-        outW,
-        outH,
-      )
-      const imgData = ctx.getImageData(0, 0, outW, outH)
+      ctx.drawImage(vid, 0, 0, fullW, fullH)
 
-      const sx = outW / mapped.cropW
-      const sy = outH / mapped.cropH
+      const sx = fullW / vid.videoWidth
+      const sy = fullH / vid.videoHeight
+      const cropX = Math.max(0, Math.floor(mapped.cropX * sx))
+      const cropY = Math.max(0, Math.floor(mapped.cropY * sy))
+      const cropRight = Math.min(fullW, Math.ceil((mapped.cropX + mapped.cropW) * sx))
+      const cropBottom = Math.min(fullH, Math.ceil((mapped.cropY + mapped.cropH) * sy))
+      const cropW = Math.max(8, cropRight - cropX)
+      const cropH = Math.max(8, cropBottom - cropY)
+
+      const imgData = ctx.getImageData(cropX, cropY, cropW, cropH)
 
       const samples: RGB[] = mapped.points.map((pt) => {
-        const cx = (pt.vx - mapped.cropX) * sx
-        const cy = (pt.vy - mapped.cropY) * sy
+        const cx = pt.vx * sx - cropX
+        const cy = pt.vy * sy - cropY
         const r = Math.max(3, Math.round(pt.radius * Math.min(sx, sy)))
-        return sampleRobustCellRgb(imgData.data, outW, outH, cx, cy, r)
+        return sampleRobustCellRgb(imgData.data, cropW, cropH, cx, cy, r)
       })
 
       // Smooth over the last 3 frames to reject hand shake / auto-exposure jitter
@@ -391,26 +462,26 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
           const pts = mapped.points
           const pitchX = Math.max(12, Math.abs(pts[2].vx - pts[0].vx) / 2)
           const pitchY = Math.max(12, Math.abs(pts[6].vy - pts[0].vy) / 2)
-          const faceMinX = Math.max(0, Math.floor(Math.min(pts[0].vx, pts[2].vx) - pitchX * 0.56))
+          const faceMinX = Math.max(0, Math.floor((Math.min(pts[0].vx, pts[2].vx) - pitchX * 0.56) * sx))
           const faceMaxX = Math.min(
-            vid.videoWidth,
-            Math.ceil(Math.max(pts[0].vx, pts[2].vx) + pitchX * 0.56),
+            fullW,
+            Math.ceil((Math.max(pts[0].vx, pts[2].vx) + pitchX * 0.56) * sx),
           )
-          const faceMinY = Math.max(0, Math.floor(Math.min(pts[0].vy, pts[6].vy) - pitchY * 0.56))
+          const faceMinY = Math.max(0, Math.floor((Math.min(pts[0].vy, pts[6].vy) - pitchY * 0.56) * sy))
           const faceMaxY = Math.min(
-            vid.videoHeight,
-            Math.ceil(Math.max(pts[0].vy, pts[6].vy) + pitchY * 0.56),
+            fullH,
+            Math.ceil((Math.max(pts[0].vy, pts[6].vy) + pitchY * 0.56) * sy),
           )
-          const sw = Math.max(24, faceMaxX - faceMinX)
-          const sh = Math.max(24, faceMaxY - faceMinY)
+          const sw = Math.max(16, faceMaxX - faceMinX)
+          const sh = Math.max(16, faceMaxY - faceMinY)
           snapCvs.width = 216
           snapCvs.height = 216
           const sctx = snapCvs.getContext('2d')
           if (sctx) {
-            // Raw video coordinates already match true physical WCA cube orientation!
-            sctx.drawImage(vid, faceMinX, faceMinY, sw, sh, 0, 0, 216, 216)
+            // Draw from already-oriented sRGB canvas `cvs` (matches physical WCA cube orientation!)
+            sctx.drawImage(cvs, faceMinX, faceMinY, sw, sh, 0, 0, 216, 216)
             try {
-              snapshotUrl = snapCvs.toDataURL('image/jpeg', 0.82)
+              snapshotUrl = snapCvs.toDataURL('image/jpeg', 0.84)
             } catch {
               snapshotUrl = null
             }
@@ -423,19 +494,99 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     [actualMirrored],
   )
 
-  // Live preview color chips at ~6 fps (paused automatically while reviewing a captured face)
+  const captureFaceNow = useCallback(
+    (triggeredByAuto: boolean) => {
+      const sampled = sampleCurrentFrame(true)
+      if (!sampled) return
+
+      const face = SCAN_SEQUENCE[stepIdx].face
+      // If front camera preview was mirrored horizontally, un-mirror columns back to physical WCA order!
+      const physicalRgb9 = actualMirrored ? unmirrorFaceGrid(sampled.rgb9) : sampled.rgb9
+
+      playCaptureChime()
+      setFlashCapture(true)
+      if (flashTimerRef.current !== null) {
+        window.clearTimeout(flashTimerRef.current)
+      }
+      flashTimerRef.current = window.setTimeout(() => {
+        setFlashCapture(false)
+        flashTimerRef.current = null
+      }, 240)
+
+      autoCaptureRef.current = createAutoCaptureState()
+      setAutoProgress(0)
+      setAutoStatus('captured')
+      setLastCaptureWasAuto(triggeredByAuto)
+
+      setCapturedFaces((prev) => ({ ...prev, [face]: physicalRgb9 }))
+      if (sampled.snapshotUrl) {
+        setCapturedSnapshots((prev) => ({ ...prev, [face]: sampled.snapshotUrl! }))
+      }
+      // Clear stale overrides for this face because we just took a fresh photo
+      setManualOverrides((prev) => {
+        if (!prev[face]) return prev
+        const next = { ...prev }
+        delete next[face]
+        return next
+      })
+      clearReviewSelection()
+      setReviewingFace(face)
+    },
+    [actualMirrored, clearReviewSelection, sampleCurrentFrame, stepIdx],
+  )
+
+  const handleCaptureFace = useCallback(() => {
+    unlockCaptureAudio()
+    captureFaceNow(false)
+  }, [captureFaceNow])
+
+  // Live preview color chips + Hands-Free Auto-Capture stability engine at 8 fps
   useEffect(() => {
     if (cameraState !== 'ready' || reviewingFace !== null) return
+    lastTickMsRef.current = performance.now()
+    const expectedCenter = SCAN_SEQUENCE[stepIdx].centerColor
+
     const timer = window.setInterval(() => {
+      const now = performance.now()
+      const dtMs = lastTickMsRef.current > 0 ? now - lastTickMsRef.current : 125
+      lastTickMsRef.current = now
+
       const sampled = sampleCurrentFrame(false)
       if (!sampled) return
-      const preview = sampled.rgb9.map(
-        (rgb) => classifyLivePreviewCell(rgb, partialColorCalibration).color,
+
+      const cellResults = sampled.rgb9.map((rgb) =>
+        classifyLivePreviewCell(rgb, partialColorCalibration),
       )
-      setLivePreviewColors(preview)
-    }, 170)
+      setLivePreviewColors(cellResults.map((r) => r.color))
+
+      if (autoCaptureEnabled) {
+        const evalRes = evaluateAutoCaptureFrame(autoCaptureRef.current, {
+          rgb9: sampled.rgb9,
+          cells: cellResults,
+          expectedCenter,
+          dtMs,
+          cooldownActive: now < autoCooldownUntilRef.current,
+        })
+        autoCaptureRef.current = evalRes.nextState
+        setAutoProgress(evalRes.progress)
+        setAutoStatus(evalRes.status)
+
+        if (evalRes.shouldCapture) {
+          captureFaceNow(true)
+        }
+      }
+    }, 125)
+
     return () => window.clearInterval(timer)
-  }, [cameraState, reviewingFace, sampleCurrentFrame, partialColorCalibration])
+  }, [
+    autoCaptureEnabled,
+    cameraState,
+    captureFaceNow,
+    partialColorCalibration,
+    reviewingFace,
+    sampleCurrentFrame,
+    stepIdx,
+  ])
 
   const finishAllFaces = (facesMap: Partial<Record<Face, RGB[]>>, overridesMap: FaceOverrideMap) => {
     const samples54: RGB[] = new Array(54)
@@ -459,33 +610,8 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     onComplete(classified.stickers, classified.lowConfidenceIndices)
   }
 
-  const handleCaptureFace = () => {
-    const sampled = sampleCurrentFrame(true)
-    if (!sampled) return
-
-    const face = SCAN_SEQUENCE[stepIdx].face
-    // If front camera preview was mirrored horizontally, un-mirror columns back to physical WCA order!
-    const physicalRgb9 = actualMirrored ? unmirrorFaceGrid(sampled.rgb9) : sampled.rgb9
-
-    setFlashCapture(true)
-    window.setTimeout(() => setFlashCapture(false), 200)
-
-    setCapturedFaces((prev) => ({ ...prev, [face]: physicalRgb9 }))
-    if (sampled.snapshotUrl) {
-      setCapturedSnapshots((prev) => ({ ...prev, [face]: sampled.snapshotUrl! }))
-    }
-    // Clear stale overrides for this face because we just took a fresh photo
-    setManualOverrides((prev) => {
-      if (!prev[face]) return prev
-      const next = { ...prev }
-      delete next[face]
-      return next
-    })
-    clearReviewSelection()
-    setReviewingFace(face)
-  }
-
   const handleConfirmReviewFace = () => {
+    unlockCaptureAudio()
     const allDone = SCAN_SEQUENCE.every((s) => Boolean(capturedFaces[s.face]))
     if (allDone) {
       finishAllFaces(capturedFaces, manualOverrides)
@@ -500,22 +626,25 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     const nextIdx = nextAfter !== -1 ? nextAfter : nextAny
 
     setReviewingFace(null)
+    setLastCaptureWasAuto(false)
     clearReviewSelection()
     if (nextIdx !== -1) {
       setStepIdx(nextIdx)
     }
-    resetLivePreview()
+    resetLivePreview(true)
     resumeLiveVideo()
   }
 
   const handleRescanReviewFace = () => {
+    unlockCaptureAudio()
     if (reviewingFace) {
       const idx = SCAN_SEQUENCE.findIndex((s) => s.face === reviewingFace)
       if (idx !== -1) setStepIdx(idx)
     }
     setReviewingFace(null)
+    setLastCaptureWasAuto(false)
     clearReviewSelection()
-    resetLivePreview()
+    resetLivePreview(true)
     resumeLiveVideo()
   }
 
@@ -601,12 +730,35 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
   const reviewFaceOverrides = reviewingFace ? manualOverrides[reviewingFace] ?? {} : {}
   const reviewOverrideCount = Object.keys(reviewFaceOverrides).length
 
-  // Calm, smart live center-check status pill below the camera
+  const AUTO_RING_RADIUS = 11
+  const AUTO_RING_CIRCUMFERENCE = 2 * Math.PI * AUTO_RING_RADIUS
+  const showAutoRing = autoCaptureEnabled && cameraState === 'ready' && autoProgress > 0.04
+  const ringDashOffset =
+    AUTO_RING_CIRCUMFERENCE * (1 - Math.min(1, Math.max(0, autoProgress)))
+
+  // Calm, smart live center-check + Auto-Snap status pill below the camera
   const centerStatus: { kind: 'ready' | 'warn' | 'idle'; text: string } = (() => {
+    if (showAutoRing) {
+      return {
+        kind: 'ready',
+        text:
+          autoProgress >= 0.8
+            ? 'Almost there — Auto-Snapping!'
+            : 'Great! Hold your cube steady for 1 second — Auto-Snapping…',
+      }
+    }
+    if (autoCaptureEnabled && autoStatus === 'moving' && detectedCenter === activeSpec.centerColor) {
+      return {
+        kind: 'ready',
+        text: 'Hold your cube still for 1 second to Auto-Snap — or tap anywhere on the camera!',
+      }
+    }
     if (detectedCenter === activeSpec.centerColor) {
       return {
         kind: 'ready',
-        text: `${expectedCenterInfo.name} center lined up! Hold steady and tap Capture.`,
+        text: autoCaptureEnabled
+          ? `${expectedCenterInfo.name} center lined up! Hold still 1 second to Auto-Snap, or tap the camera.`
+          : `${expectedCenterInfo.name} center lined up! Hold steady and tap Capture.`,
       }
     }
     if (detectedCenter !== null && isAdjacentColorPair(activeSpec.centerColor, detectedCenter)) {
@@ -685,295 +837,388 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
             </strong>
           </div>
 
-          {/* Keep <video> mounted (just visually hidden while reviewing) so Safari never drops stream! */}
-          <div className={reviewingFace ? 'scanner-live-stage-hidden' : 'scanner-live-stage'}>
-            <div className={`camera-frame ${flashCapture ? 'camera-frame-flash' : ''}`}>
-              {cameraState === 'error' ? (
-                <div className="camera-error-box">
-                  <AlertTriangle size={40} color="#EA580C" />
-                  <h3>Camera Unavailable</h3>
-                  <p>{cameraError}</p>
+          <div className="scanner-stage-stack">
+            {/* Keep <video> mounted & rendered at opacity 0.001 (never display:none) so iPad Safari never pauses stream! */}
+            <div
+              className={reviewingFace ? 'scanner-live-stage-hidden' : 'scanner-live-stage'}
+              aria-hidden={Boolean(reviewingFace)}
+            >
+              <div className={`camera-frame ${flashCapture ? 'camera-frame-flash' : ''}`}>
+                {cameraState === 'error' ? (
+                  <div className="camera-error-box">
+                    <AlertTriangle size={40} color="#EA580C" />
+                    <h3>Camera Unavailable</h3>
+                    <p>{cameraError}</p>
+                    <button
+                      type="button"
+                      className="btn btn-orange btn-icon-label"
+                      onClick={onSwitchToManual}
+                      tabIndex={reviewingFace ? -1 : 0}
+                    >
+                      <Paintbrush size={20} />
+                      <span>Open Paint My Cube</span>
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <video
+                      ref={videoRef}
+                      className={`camera-video ${actualMirrored ? 'camera-video-mirrored' : ''}`}
+                      autoPlay
+                      playsInline
+                      muted
+                    />
+                    <canvas ref={canvasRef} className="sr-only-canvas" />
+                    <canvas ref={snapshotCanvasRef} className="sr-only-canvas" />
+
+                    {/* Tap anywhere on the live viewfinder to snap immediately (super easy one-handed on iPad!) */}
+                    {cameraState === 'ready' && (
+                      <button
+                        type="button"
+                        className="camera-tap-shutter"
+                        onClick={handleCaptureFace}
+                        disabled={Boolean(reviewingFace)}
+                        tabIndex={reviewingFace ? -1 : 0}
+                        aria-label={`Tap camera view to capture ${expectedCenterInfo.name} side now`}
+                      />
+                    )}
+
+                    {/* 3x3 Pixel-Exact Reticle Overlay with Dark Outside Mask & Hollow Center Rings */}
+                    <div
+                      className={`camera-reticle camera-reticle-${gridSize}${showAutoRing ? ' camera-reticle-holding' : ''}${showAutoRing && autoProgress >= 0.8 ? ' camera-reticle-locked' : ''}`}
+                      aria-hidden="true"
+                    >
+                      {livePreviewColors.map((col, idx) => {
+                        const info = col ? COLOR_INFO[col] : null
+                        return (
+                          <div
+                            key={idx}
+                            ref={(el) => {
+                              cellRefs.current[idx] = el
+                            }}
+                            className={`reticle-cell ${idx === 4 ? 'reticle-cell-center' : ''}`}
+                          >
+                            <span
+                              className="reticle-chip"
+                              style={
+                                info
+                                  ? {
+                                      backgroundColor: info.hex,
+                                      color: info.textColor,
+                                      borderColor: info.darkHex,
+                                    }
+                                  : undefined
+                              }
+                            >
+                              {info ? info.code : '?'}
+                            </span>
+                            <span
+                              className="reticle-target-ring"
+                              style={info ? { borderColor: info.hex } : undefined}
+                            />
+                          </div>
+                        )
+                      })}
+                    </div>
+
+                    {/* Visual Auto-Snap 1-second countdown pill */}
+                    {showAutoRing && (
+                      <div className="auto-snap-hud" aria-hidden="true">
+                        <svg className="auto-snap-ring" viewBox="0 0 28 28" width="26" height="26">
+                          <circle
+                            className="auto-snap-ring-track"
+                            cx="14"
+                            cy="14"
+                            r={AUTO_RING_RADIUS}
+                          />
+                          <circle
+                            className="auto-snap-ring-fill"
+                            cx="14"
+                            cy="14"
+                            r={AUTO_RING_RADIUS}
+                            strokeDasharray={AUTO_RING_CIRCUMFERENCE}
+                            strokeDashoffset={ringDashOffset}
+                          />
+                        </svg>
+                        <span className="auto-snap-hud-text">
+                          {autoProgress >= 0.8 ? 'Snapping!' : 'Hold still…'}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Subtle bottom viewfinder hint when not actively counting down */}
+                    {cameraState === 'ready' && !showAutoRing && (
+                      <div className="camera-tap-hint" aria-hidden="true">
+                        {autoCaptureEnabled
+                          ? 'Hold still 1s to Auto-Snap · or tap camera'
+                          : 'Tap anywhere on camera to snap'}
+                      </div>
+                    )}
+
+                    {cameraState === 'starting' && (
+                      <div className="camera-loading-overlay">
+                        <RefreshCw size={28} className="spin" />
+                        <span>Opening camera...</span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {/* Grid Size Matcher + Auto-Snap Toggle + Rear/Front Camera Switcher */}
+              <div className="scanner-tools-row">
+                <div className="grid-size-group" role="group" aria-label="Grid box size">
+                  <span className="grid-size-label">Box Size:</span>
+                  {(['small', 'medium', 'large'] as const).map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      className={`grid-size-btn ${gridSize === sz ? 'grid-size-btn-active' : ''}`}
+                      onClick={() => handleSelectGridSize(sz)}
+                      aria-pressed={gridSize === sz}
+                      tabIndex={reviewingFace ? -1 : 0}
+                    >
+                      {GRID_SIZE_LABEL[sz]}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="scanner-tools-actions">
                   <button
                     type="button"
-                    className="btn btn-orange btn-icon-label"
-                    onClick={onSwitchToManual}
+                    id="btn-toggle-auto-capture"
+                    className={`grid-size-btn auto-snap-toggle-btn ${autoCaptureEnabled ? 'auto-snap-toggle-btn-on' : ''}`}
+                    onClick={handleToggleAutoCapture}
+                    aria-pressed={autoCaptureEnabled}
+                    tabIndex={reviewingFace ? -1 : 0}
+                    title="Automatically snap when colors look steady for 1 second"
                   >
-                    <Paintbrush size={20} />
-                    <span>Open Paint My Cube</span>
+                    <Zap size={15} />
+                    <span>Auto-Snap: {autoCaptureEnabled ? 'ON' : 'OFF'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    id="btn-flip-camera"
+                    className="grid-size-btn grid-flip-btn"
+                    onClick={handleFlipCamera}
+                    tabIndex={reviewingFace ? -1 : 0}
+                    title="Switch between rear and front camera"
+                  >
+                    <SwitchCamera size={15} />
+                    <span>{facingPref === 'environment' ? 'Rear Cam' : 'Front Cam'}</span>
                   </button>
                 </div>
-              ) : (
-                <>
-                  <video
-                    ref={videoRef}
-                    className={`camera-video ${actualMirrored ? 'camera-video-mirrored' : ''}`}
-                    autoPlay
-                    playsInline
-                    muted
-                  />
-                  <canvas ref={canvasRef} className="sr-only-canvas" />
-                  <canvas ref={snapshotCanvasRef} className="sr-only-canvas" />
+              </div>
 
-                  {/* 3x3 Pixel-Exact Reticle Overlay with Dark Outside Mask & Hollow Center Rings */}
-                  <div
-                    className={`camera-reticle camera-reticle-${gridSize}`}
-                    aria-hidden="true"
-                  >
-                    {livePreviewColors.map((col, idx) => {
-                      const info = col ? COLOR_INFO[col] : null
-                      return (
-                        <div
-                          key={idx}
-                          ref={(el) => {
-                            cellRefs.current[idx] = el
-                          }}
-                          className={`reticle-cell ${idx === 4 ? 'reticle-cell-center' : ''}`}
-                        >
-                          <span
-                            className="reticle-chip"
-                            style={
-                              info
-                                ? {
-                                    backgroundColor: info.hex,
-                                    color: info.textColor,
-                                    borderColor: info.darkHex,
-                                  }
-                                : undefined
-                            }
-                          >
-                            {info ? info.code : '?'}
-                          </span>
-                          <span
-                            className="reticle-target-ring"
-                            style={info ? { borderColor: info.hex } : undefined}
-                          />
-                        </div>
-                      )
-                    })}
+              {/* Live Center-Check + Auto-Snap Feedback Banner */}
+              {cameraState === 'ready' && (
+                <div
+                  className={`scanner-live-status scanner-status-${centerStatus.kind}`}
+                  role="status"
+                >
+                  {showAutoRing ? (
+                    <Zap size={17} />
+                  ) : centerStatus.kind === 'ready' ? (
+                    <CheckCircle2 size={17} />
+                  ) : centerStatus.kind === 'warn' ? (
+                    <AlertTriangle size={17} />
+                  ) : (
+                    <Camera size={17} />
+                  )}
+                  <span>{centerStatus.text}</span>
+                </div>
+              )}
+
+              <div className="scanner-capture-bar">
+                <button
+                  type="button"
+                  id="btn-capture-face"
+                  className={`btn btn-green btn-capture-big btn-icon-label ${showAutoRing ? 'btn-capture-holding' : ''}`}
+                  onClick={handleCaptureFace}
+                  disabled={cameraState !== 'ready' || Boolean(reviewingFace)}
+                  tabIndex={reviewingFace ? -1 : 0}
+                >
+                  {showAutoRing && (
+                    <span
+                      className="btn-capture-progress"
+                      style={{ width: `${Math.round(autoProgress * 100)}%` }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="btn-capture-content">
+                    <Camera size={28} />
+                    <span>
+                      {showAutoRing
+                        ? autoProgress >= 0.8
+                          ? 'Snapping…'
+                          : 'Hold Still — Auto-Snapping…'
+                        : capturedFaces[activeSpec.face]
+                          ? `Re-Scan ${expectedCenterInfo.name} Side`
+                          : `Capture ${expectedCenterInfo.name} Side (${capturedCount}/6)`}
+                    </span>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Per-Face Frozen Snapshot + 1-Tap Sticker Color Override Panel */}
+            {reviewingFace && (
+              <div className="face-review-panel" aria-label={`Review ${expectedCenterInfo.name} side`}>
+                <div className="face-review-header">
+                  <div className="face-review-title-wrap">
+                    <Sparkles size={18} color="#0284C7" />
+                    <strong>Do all 9 colors match your cube?</strong>
                   </div>
+                  <div className="face-review-badges">
+                    {lastCaptureWasAuto && (
+                      <span className="face-review-auto-pill">
+                        <Zap size={13} />
+                        <span>Auto-Snapped!</span>
+                      </span>
+                    )}
+                    {reviewOverrideCount > 0 && (
+                      <span className="face-review-fixed-pill">
+                        {reviewOverrideCount} fixed &amp; locked
+                      </span>
+                    )}
+                  </div>
+                </div>
 
-                  {cameraState === 'starting' && (
-                    <div className="camera-loading-overlay">
-                      <RefreshCw size={28} className="spin" />
-                      <span>Opening camera...</span>
+                <div className="face-review-stage">
+                  {capturedSnapshots[reviewingFace] && (
+                    <div className="face-review-photo-col">
+                      <span className="face-review-sublabel">Your Photo</span>
+                      <img
+                        src={capturedSnapshots[reviewingFace]}
+                        alt={`Captured ${expectedCenterInfo.name} face`}
+                        className="face-review-photo"
+                      />
                     </div>
                   )}
-                </>
-              )}
-            </div>
 
-            {/* Grid Size Matcher + Rear/Front Camera Switcher */}
-            <div className="scanner-tools-row">
-              <div className="grid-size-group" role="group" aria-label="Grid box size">
-                <span className="grid-size-label">Box Size:</span>
-                {(['small', 'medium', 'large'] as const).map((sz) => (
+                  <div className="face-review-grid-col">
+                    <span className="face-review-sublabel">Tap Any Wrong Square</span>
+                    <div className="face-review-grid" role="group" aria-label="Detected 9 stickers">
+                      {reviewedColors.map((col, idx) => {
+                        const info = COLOR_INFO[col]
+                        const isCenter = idx === 4
+                        const isSelected = selectedReviewCell === idx
+                        const isOverridden = Boolean(reviewFaceOverrides[idx])
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            disabled={isCenter}
+                            className={`face-review-tile ${isCenter ? 'face-review-tile-center' : ''} ${isSelected ? 'face-review-tile-selected' : ''} ${isOverridden ? 'face-review-tile-locked' : ''}`}
+                            style={{
+                              backgroundColor: info.hex,
+                              borderColor: isSelected ? '#0F172A' : info.darkHex,
+                              color: info.textColor,
+                            }}
+                            onClick={() => handleTapReviewTile(idx)}
+                            aria-pressed={isSelected}
+                            aria-label={
+                              isCenter
+                                ? `Center square: ${info.name} (locked)`
+                                : `Square ${idx + 1}: ${info.name}${isOverridden ? ' (fixed)' : ''}`
+                            }
+                          >
+                            <span className="face-review-tile-code">{isCenter ? '●' : info.code}</span>
+                            {isOverridden && (
+                              <span className="face-review-lock-badge" aria-hidden="true">
+                                ✓
+                              </span>
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Dynamic Prompt + Optional Undo Override */}
+                <div className="face-review-prompt-row">
+                  <span className="face-review-prompt" role="status">
+                    {overrideFeedback ? (
+                      overrideFeedback
+                    ) : selectedReviewCell !== null ? (
+                      <>
+                        Pick the real color for <strong>square #{selectedReviewCell + 1}</strong>:
+                      </>
+                    ) : pendingBrushColor !== null ? (
+                      <>
+                        <strong>{COLOR_INFO[pendingBrushColor].name}</strong> ready — tap any square
+                        above to paint it!
+                      </>
+                    ) : (
+                      <>Tap any wrong square above, then tap its real color below:</>
+                    )}
+                  </span>
+
+                  {selectedReviewCell !== null && reviewFaceOverrides[selectedReviewCell] && (
+                    <button
+                      type="button"
+                      className="face-review-undo-btn"
+                      onClick={() => handleUndoCellOverride(reviewingFace, selectedReviewCell)}
+                    >
+                      <RotateCcw size={13} />
+                      <span>Auto</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* 6 Big 1-Tap Color Override Buttons (>= 48px touch targets) */}
+                <div className="override-palette" role="group" aria-label="Override sticker color">
+                  {ALL_COLORS.map((c) => {
+                    const info = COLOR_INFO[c]
+                    const activeColor =
+                      selectedReviewCell !== null
+                        ? reviewedColors[selectedReviewCell] === c
+                        : pendingBrushColor === c
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        className={`override-color-btn ${activeColor ? 'override-color-btn-active' : ''}`}
+                        onClick={() => handleTapOverrideColor(c)}
+                        aria-pressed={activeColor}
+                      >
+                        <span
+                          className="override-color-dot"
+                          style={{ backgroundColor: info.hex, borderColor: info.darkHex }}
+                        />
+                        <span>{info.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <div className="face-review-actions">
                   <button
-                    key={sz}
                     type="button"
-                    className={`grid-size-btn ${gridSize === sz ? 'grid-size-btn-active' : ''}`}
-                    onClick={() => handleSelectGridSize(sz)}
-                    aria-pressed={gridSize === sz}
+                    id="btn-rescan-face"
+                    className="btn btn-secondary btn-icon-label"
+                    onClick={handleRescanReviewFace}
                   >
-                    {GRID_SIZE_LABEL[sz]}
+                    <RefreshCw size={18} />
+                    <span>Re-Scan</span>
                   </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                id="btn-flip-camera"
-                className="grid-size-btn grid-flip-btn"
-                onClick={handleFlipCamera}
-                title="Switch between rear and front camera"
-              >
-                <SwitchCamera size={15} />
-                <span>{facingPref === 'environment' ? 'Rear Cam' : 'Front Cam'}</span>
-              </button>
-            </div>
-
-            {/* Live Center-Check Feedback Banner */}
-            {cameraState === 'ready' && (
-              <div
-                className={`scanner-live-status scanner-status-${centerStatus.kind}`}
-                role="status"
-              >
-                {centerStatus.kind === 'ready' ? (
-                  <CheckCircle2 size={17} />
-                ) : centerStatus.kind === 'warn' ? (
-                  <AlertTriangle size={17} />
-                ) : (
-                  <Camera size={17} />
-                )}
-                <span>{centerStatus.text}</span>
+                  <button
+                    type="button"
+                    id="btn-confirm-face"
+                    className="btn btn-green btn-icon-label face-review-confirm-btn"
+                    onClick={handleConfirmReviewFace}
+                  >
+                    <span>
+                      {allFacesCaptured ? 'Finish & Check Full Cube' : 'Looks Good! Next Side'}
+                    </span>
+                    <ArrowRight size={20} />
+                  </button>
+                </div>
               </div>
             )}
-
-            <div className="scanner-capture-bar">
-              <button
-                type="button"
-                id="btn-capture-face"
-                className="btn btn-green btn-capture-big btn-icon-label"
-                onClick={handleCaptureFace}
-                disabled={cameraState !== 'ready'}
-              >
-                <Camera size={24} />
-                <span>
-                  {capturedFaces[activeSpec.face]
-                    ? `Re-Scan ${expectedCenterInfo.name} Side`
-                    : `Capture ${expectedCenterInfo.name} Side (${capturedCount}/6)`}
-                </span>
-              </button>
-            </div>
           </div>
-
-          {/* Per-Face Frozen Snapshot + 1-Tap Sticker Color Override Panel */}
-          {reviewingFace && (
-            <div className="face-review-panel" aria-label={`Review ${expectedCenterInfo.name} side`}>
-              <div className="face-review-header">
-                <div className="face-review-title-wrap">
-                  <Sparkles size={18} color="#0284C7" />
-                  <strong>Do all 9 colors match your cube?</strong>
-                </div>
-                {reviewOverrideCount > 0 && (
-                  <span className="face-review-fixed-pill">
-                    {reviewOverrideCount} fixed &amp; locked
-                  </span>
-                )}
-              </div>
-
-              <div className="face-review-stage">
-                {capturedSnapshots[reviewingFace] && (
-                  <div className="face-review-photo-col">
-                    <span className="face-review-sublabel">Your Photo</span>
-                    <img
-                      src={capturedSnapshots[reviewingFace]}
-                      alt={`Captured ${expectedCenterInfo.name} face`}
-                      className="face-review-photo"
-                    />
-                  </div>
-                )}
-
-                <div className="face-review-grid-col">
-                  <span className="face-review-sublabel">Tap Any Wrong Square</span>
-                  <div className="face-review-grid" role="group" aria-label="Detected 9 stickers">
-                    {reviewedColors.map((col, idx) => {
-                      const info = COLOR_INFO[col]
-                      const isCenter = idx === 4
-                      const isSelected = selectedReviewCell === idx
-                      const isOverridden = Boolean(reviewFaceOverrides[idx])
-                      return (
-                        <button
-                          key={idx}
-                          type="button"
-                          disabled={isCenter}
-                          className={`face-review-tile ${isCenter ? 'face-review-tile-center' : ''} ${isSelected ? 'face-review-tile-selected' : ''} ${isOverridden ? 'face-review-tile-locked' : ''}`}
-                          style={{
-                            backgroundColor: info.hex,
-                            borderColor: isSelected ? '#0F172A' : info.darkHex,
-                            color: info.textColor,
-                          }}
-                          onClick={() => handleTapReviewTile(idx)}
-                          aria-pressed={isSelected}
-                          aria-label={
-                            isCenter
-                              ? `Center square: ${info.name} (locked)`
-                              : `Square ${idx + 1}: ${info.name}${isOverridden ? ' (fixed)' : ''}`
-                          }
-                        >
-                          <span className="face-review-tile-code">{isCenter ? '●' : info.code}</span>
-                          {isOverridden && (
-                            <span className="face-review-lock-badge" aria-hidden="true">
-                              ✓
-                            </span>
-                          )}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Dynamic Prompt + Optional Undo Override */}
-              <div className="face-review-prompt-row">
-                <span className="face-review-prompt" role="status">
-                  {overrideFeedback ? (
-                    overrideFeedback
-                  ) : selectedReviewCell !== null ? (
-                    <>
-                      Pick the real color for <strong>square #{selectedReviewCell + 1}</strong>:
-                    </>
-                  ) : pendingBrushColor !== null ? (
-                    <>
-                      <strong>{COLOR_INFO[pendingBrushColor].name}</strong> ready — tap any square
-                      above to paint it!
-                    </>
-                  ) : (
-                    <>Tap any wrong square above, then tap its real color below:</>
-                  )}
-                </span>
-
-                {selectedReviewCell !== null && reviewFaceOverrides[selectedReviewCell] && (
-                  <button
-                    type="button"
-                    className="face-review-undo-btn"
-                    onClick={() => handleUndoCellOverride(reviewingFace, selectedReviewCell)}
-                  >
-                    <RotateCcw size={13} />
-                    <span>Auto</span>
-                  </button>
-                )}
-              </div>
-
-              {/* 6 Big 1-Tap Color Override Buttons (>= 48px touch targets) */}
-              <div className="override-palette" role="group" aria-label="Override sticker color">
-                {ALL_COLORS.map((c) => {
-                  const info = COLOR_INFO[c]
-                  const activeColor =
-                    selectedReviewCell !== null
-                      ? reviewedColors[selectedReviewCell] === c
-                      : pendingBrushColor === c
-                  return (
-                    <button
-                      key={c}
-                      type="button"
-                      className={`override-color-btn ${activeColor ? 'override-color-btn-active' : ''}`}
-                      onClick={() => handleTapOverrideColor(c)}
-                      aria-pressed={activeColor}
-                    >
-                      <span
-                        className="override-color-dot"
-                        style={{ backgroundColor: info.hex, borderColor: info.darkHex }}
-                      />
-                      <span>{info.name}</span>
-                    </button>
-                  )
-                })}
-              </div>
-
-              <div className="face-review-actions">
-                <button
-                  type="button"
-                  id="btn-rescan-face"
-                  className="btn btn-secondary btn-icon-label"
-                  onClick={handleRescanReviewFace}
-                >
-                  <RefreshCw size={18} />
-                  <span>Re-Scan</span>
-                </button>
-                <button
-                  type="button"
-                  id="btn-confirm-face"
-                  className="btn btn-green btn-icon-label face-review-confirm-btn"
-                  onClick={handleConfirmReviewFace}
-                >
-                  <span>
-                    {allFacesCaptured ? 'Finish & Check Full Cube' : 'Looks Good! Next Side'}
-                  </span>
-                  <ArrowRight size={20} />
-                </button>
-              </div>
-            </div>
-          )}
         </section>
 
         {/* Right/Bottom: Orientation Guide + Live Detected 3x3 Preview */}
@@ -1039,18 +1284,19 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
                   </div>
                 </div>
                 <p className="orientation-caption">
-                  Put each sticker inside a hollow ring (tap <strong>Small / Medium / Large</strong>{' '}
-                  to match your cube), then tap <strong>Capture</strong>!
+                  Line each sticker inside a hollow ring, then hold still for 1 second to{' '}
+                  <strong>Auto-Snap</strong> — or tap anywhere on the camera!
                 </p>
               </div>
             )}
 
             <div className="kid-tip-box">
-              <Camera size={20} color="#0284C7" />
+              <Zap size={20} color="#0284C7" />
               <span>
-                <strong>Smart Speedcube Vision:</strong> Works with both classic cubes and bright
-                neon speedcubes! Fixing any square right after Capture locks your choice and teaches
-                Cube Buddy your cube&apos;s exact colors for the rest of the scan.
+                <strong>Hands-Free iPad Tip:</strong> Prop your iPad on a table, tap{' '}
+                <strong>Front Cam</strong>, and hold each side steady for 1 second — Auto-Snap
+                takes the photo for you! Scanning <strong>White</strong> first calibrates your room
+                lighting automatically.
               </span>
             </div>
           </div>
@@ -1059,4 +1305,5 @@ export const CameraScanner: React.FC<CameraScannerProps> = ({
     </div>
   )
 }
+
 
