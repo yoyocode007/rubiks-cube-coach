@@ -87,7 +87,7 @@ def render_chapter_worker(args: tuple[str, dict, str, str]) -> tuple[str, str, i
     qa_dir = build_dir / "qa_frames"
     qa_dir.mkdir(parents=True, exist_ok=True)
     seg_mp4 = seg_dir / f"{chapter_id}.mp4"
-    seg_tmp = seg_dir / f"{chapter_id}.tmp.mp4"
+    seg_tmp = seg_dir / f"{chapter_id}.{os.getpid()}.tmp.mp4"
     qa_path = qa_dir / f"{chapter_id}.jpg"
 
     # Pick an iconic action QA frame inside this chapter

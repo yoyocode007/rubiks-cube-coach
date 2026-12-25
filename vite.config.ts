@@ -13,7 +13,7 @@ function collectFiles(dir: string, root: string): string[] {
       results.push(...collectFiles(full, root))
     } else {
       const rel = relative(root, full).split(sep).join('/')
-      if (rel === 'sw.js' || rel.endsWith('.map')) continue
+      if (rel === 'sw.js' || rel.endsWith('.map') || rel.endsWith('.mp4')) continue
       results.push(rel)
     }
   }
@@ -69,6 +69,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // Let browser handle video & HTTP Range requests natively (required for iPad Safari 206 streaming/seeking)
+  if (url.pathname.endsWith('.mp4') || req.headers.has('range')) return;
 
   const matchOpts = { ignoreSearch: true, ignoreVary: true };
   const cleanUrl = new URL(url.pathname, self.location.origin).toString();

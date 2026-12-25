@@ -823,7 +823,7 @@ export function buildStoryboard(): StoryBeat[] {
       chapterBadge: 'STEP 3 · POINTING RIGHT',
       chapterTitle: 'Lost Dog Pointing RIGHT — 4 Easy Moves!',
       theme: 'dogs',
-      holdCue: 'White Nose RIGHT: Hide Right (D) · Farmer Down (F) · Smells (D\') · Home (F\')!',
+      holdCue: 'Nose RIGHT: Hide (D) · Down (F) · Back (D\') · Home (F\')',
       ttsText:
         'White nose pointing RIGHT? Let’s walk this dog home in four easy moves! One: Hide the dog to the RIGHT — Bottom Right! Two: Front Farmer comes DOWN — Front Clockwise! Three: Dog comes back to smell the farmer — Bottom Left! Four: Farmer takes the dog HOME to the farmhouse — Front Counter-Clockwise! Good dog!',
       subtitleText:
@@ -865,7 +865,7 @@ export function buildStoryboard(): StoryBeat[] {
       chapterBadge: 'STEP 3 · POINTING LEFT',
       chapterTitle: 'Lost Dog Pointing LEFT (Exact Mirror!)',
       theme: 'dogs',
-      holdCue: 'White Nose LEFT: Hide Left (D\') · Farmer Down (F\') · Smells (D) · Home (F)!',
+      holdCue: 'Nose LEFT: Hide (D\') · Down (F\') · Back (D) · Home (F)',
       ttsText:
         `What if the dog’s ${s3LeftFarmer} tail matches the ${s3LeftFarmer} Farmer, and its White nose points LEFT instead? Just do the exact mirror! One: Hide LEFT — Bottom Left! Two: Farmer comes DOWN — Front Counter-Clockwise! Three: Dog comes back to smell the farmer — Bottom Right! Four: Go HOME — Front Clockwise! Woof!`,
       subtitleText:
@@ -907,7 +907,7 @@ export function buildStoryboard(): StoryBeat[] {
       chapterBadge: 'STEP 3 · TRICKY DOG #1',
       chapterTitle: 'Tricky Dog #1: Hiding Flat on the Bottom!',
       theme: 'dogs',
-      holdCue: 'Under empty top-right → Right DOWN (R\') · Bottom TWICE (D2) · Right UP (R)!',
+      holdCue: 'Under empty corner → Right ↓ (R\') · Bot 180° (D2) · Right ↑ (R)',
       ttsText:
         'Watch out for two tricky dogs! Tricky Dog number one has its White nose pointing straight down at the floor on the very bottom! Spin Bottom so it sits right underneath an empty top-right corner, then pop it to the side: Right Down... Bottom TWICE... Right Up! Now its nose points sideways — ready to walk home!',
       subtitleText:
@@ -949,7 +949,7 @@ export function buildStoryboard(): StoryBeat[] {
       chapterBadge: 'STEP 3 · TRICKY DOG #2',
       chapterTitle: 'Tricky Dog #2: Stuck Twisted on Top!',
       theme: 'dogs',
-      holdCue: 'Hold front-right → Right DOWN (R\') · Bottom LEFT (D\') · Right UP (R)!',
+      holdCue: 'Front-right → Right ↓ (R\') · Bot L (D\') · Right ↑ (R)',
       ttsText:
         'And Tricky Dog number two is already up on the top row, just twisted sideways! Hold that stuck dog at the front-right and drop it gently to the bottom row: Right Down... Bottom Left... Right Up! Now match its tail and walk it home! Bring all four dogs home, and your whole White roof is solid with matching upside-down Ts on every side!',
       subtitleText:
@@ -2127,7 +2127,7 @@ export function buildStoryboard(): StoryBeat[] {
       chapterBadge: 'MARIO’S PIPE · PART 1',
       chapterTitle: 'Into the Warp Pipe — Bob-omb KABOOM!!',
       theme: 'mario',
-      holdCue: 'Mario ↓ (R\') · Luigi ↓ (F) · Toad ↓ (R\') · Bob-omb BOOM (B2)!',
+      holdCue: 'Mario ↓ (R\') · Luigi ↓ (F) · Toad ↓ (R\') · BOOM (B2)!',
       ttsText:
         'Part One — into the Warp Pipe! One: Mario jumps DOWN the Right pipe! Two: Luigi jumps DOWN the Front pipe — watch that right side drop! Three: Toad jumps DOWN the Right pipe right behind them! Four: OH NO — a Bah-bomb! Flip the Back TWICE — KABOOM!! The room flips upside down!',
       subtitleText:
@@ -2167,7 +2167,7 @@ export function buildStoryboard(): StoryBeat[] {
       chapterBadge: 'MARIO’S PIPE · PART 2',
       chapterTitle: 'Blast Back Up, Save Toad & Fix the Pipe!',
       theme: 'mario',
-      holdCue: 'Mario ↑ (R) · Luigi ↑ (F\') · Save Toad (R\') · Fix Boom (B2) · Flip Pipe (R2)!',
+      holdCue: 'Mario ↑ (R) · Luigi ↑ (F\') · Toad (R\') · B2 · R2!',
       ttsText:
         'Part Two — escape! Five: Mario blasts back UP the Right pipe! Six: Luigi blasts back UP the Front pipe! WAIT A SECOND — where is Toad?! Oh no, Toad got knocked dizzy by the Bah-bomb! Seven: Mario dives right back DOWN the Right pipe to rescue him! Eight: Together they flip the Back TWICE to fix the boom! Nine: Double-flip Right TWICE to escape and fix the pipe! ONE-UP!! Every single side now has matching corner pairs!',
       subtitleText:
@@ -2302,7 +2302,7 @@ export function buildStoryboard(): StoryBeat[] {
       chapterBadge: 'BATTLE · PHASES 3 & 4',
       chapterTitle: "Mitey's 5-Hit Counter & Fireball Victory!!",
       theme: 'oliver',
-      holdCue: "5 Counters (R' U' R' U' R') → Fireball (U) → Close Gate (R')!",
+      holdCue: "5 Counters (R' U' R' U' R') · Fireball (U) · Close (R')!",
       ttsText:
         "Phase Three — Shadar strikes! Mighty leaps in with FIVE counter-clockwise hits — notice it starts AND ends slashing Right DOWN! Count them: One, Right Down... Two, Top Right... Three, Right Down... Four, Top Right... Five, Right Down! Now Phase Four — THE FINISHER! Spin Top clockwise to blast a giant FIREBALL... and pull Right Down to slam the Gateway shut! BOOM!! EVERY SINGLE SIDE IS SOLVED!!",
       subtitleText:

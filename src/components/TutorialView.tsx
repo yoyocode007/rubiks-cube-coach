@@ -9,12 +9,11 @@ import {
   FileText,
   Focus,
   Lightbulb,
+  PlayCircle,
   RefreshCw,
   Sparkles,
   Star,
   Target,
-  WifiOff,
-  PlayCircle,
 } from 'lucide-react'
 import { generatePracticeCubeForStage, solveBeginnerMethod } from '../cube/beginnerSolver'
 import { applyMoves } from '../cube/cubeModel'
@@ -23,12 +22,14 @@ import {
   CURRICULUM_STAGES,
   getStageGuidePdfUrl,
   getStageLesson,
+  getStageVideoUrl,
   type ExplanationCubePreview,
 } from '../data/curriculum'
 import type { PlaybackSpeed, UserProgress } from '../utils/storage'
 import { MiniCaseDiagram } from './MiniCaseDiagram'
 import { MoveControlsBar } from './MoveControlsBar'
 import { RubiksCube3D } from './RubiksCube3D'
+import { VideoPlayerModal } from './VideoPlayerModal'
 
 interface TutorialViewProps {
   stageId: BeginnerStageId
@@ -59,9 +60,8 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   const [selectedExplainIdx, setSelectedExplainIdx] = useState(0)
   // Stage focus mask ON by default for steps 1-6 so future-step pieces are muted gray
   const [focusColors, setFocusColors] = useState(true)
-  const [isOnline, setIsOnline] = useState<boolean>(() =>
-    typeof navigator === 'undefined' ? true : navigator.onLine,
-  )
+  const [videoStageId, setVideoStageId] = useState<BeginnerStageId | null>(null)
+  const isVideoOpen = videoStageId === stageId
 
   // Practice mode state
   const [practiceSeed, setPracticeSeed] = useState<number>(() => Date.now() % 100000)
@@ -75,16 +75,10 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
   const [animationNonce, setAnimationNonce] = useState(0)
   const [isAutoPlaying, setIsAutoPlaying] = useState(false)
 
-  useEffect(() => {
-    const onOnline = () => setIsOnline(true)
-    const onOffline = () => setIsOnline(false)
-    window.addEventListener('online', onOnline)
-    window.addEventListener('offline', onOffline)
-    return () => {
-      window.removeEventListener('online', onOnline)
-      window.removeEventListener('offline', onOffline)
-    }
-  }, [])
+  const handleOpenStepVideo = useCallback(() => {
+    setIsAutoPlaying(false)
+    setVideoStageId(stageId)
+  }, [stageId])
 
   const practiceData = useMemo(() => {
     const startCube = generatePracticeCubeForStage(stageId, practiceSeed)
@@ -486,9 +480,21 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
         {/* Right/Bottom: 1. Explanations -> 2. Learn Cases -> 3. Practice Step */}
         <section className="pane-coach card-surface">
           <div className="coach-top-bar coach-top-bar-stacked">
-            <div>
-              <h1 className="lesson-heading">{lesson.title}</h1>
-              <p className="lesson-goal-title">{lesson.goalTitle}</p>
+            <div className="coach-title-action-row">
+              <div className="coach-title-text">
+                <h1 className="lesson-heading">{lesson.title}</h1>
+                <p className="lesson-goal-title">{lesson.goalTitle}</p>
+              </div>
+              <button
+                type="button"
+                id="btn-watch-step-video"
+                className="btn-watch-video-pill"
+                onClick={handleOpenStepVideo}
+                aria-label={`Watch Step ${lesson.id} video`}
+              >
+                <PlayCircle size={20} />
+                <span>Watch Video</span>
+              </button>
             </div>
             <div className="segmented-control tutorial-tabs" role="tablist" aria-label="Lesson mode">
               <button
@@ -631,25 +637,20 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
               </div>
 
               <div className="lesson-resource-links">
-                <a
-                  href={lesson.videoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`video-link-card ${!isOnline ? 'video-link-offline' : ''}`}
+                <button
+                  type="button"
+                  id={`btn-video-explain-step-${lesson.id}`}
+                  className="video-link-card"
+                  onClick={handleOpenStepVideo}
                 >
                   <span className="video-link-icon">
-                    {isOnline ? <PlayCircle size={20} /> : <WifiOff size={18} />}
+                    <PlayCircle size={22} />
                   </span>
                   <span className="video-link-body">
                     <strong>Watch Step {lesson.id} Video</strong>
-                    <span>
-                      {isOnline
-                        ? 'Optional EasiestSolve YouTube lesson'
-                        : 'Needs Wi-Fi — all explanations work offline!'}
-                    </span>
+                    <span>Full-screen 3D Cube Buddy lesson with sound</span>
                   </span>
-                  <ExternalLink size={16} className="video-link-arrow" />
-                </a>
+                </button>
 
                 <a
                   href={getStageGuidePdfUrl(lesson.id)}
@@ -672,28 +673,22 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
             <div className="coach-scroll-body">
               <p className="lesson-summary">{lesson.goalSummary}</p>
 
-              {/* Per-Step Official Video + Offline Printable PDF Guide Cards */}
+              {/* Per-Step Built-In Video + Offline Printable PDF Guide Cards */}
               <div className="lesson-resource-links">
-                <a
-                  href={lesson.videoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`video-link-card ${!isOnline ? 'video-link-offline' : ''}`}
+                <button
+                  type="button"
+                  className="video-link-card"
                   id={`link-video-step-${lesson.id}`}
+                  onClick={handleOpenStepVideo}
                 >
                   <span className="video-link-icon">
-                    {isOnline ? <PlayCircle size={20} /> : <WifiOff size={18} />}
+                    <PlayCircle size={22} />
                   </span>
                   <span className="video-link-body">
                     <strong>Watch Step {lesson.id} Video</strong>
-                    <span>
-                      {isOnline
-                        ? 'Official EasiestSolve YouTube lesson'
-                        : 'Needs Wi-Fi — 3D & PDF work offline!'}
-                    </span>
+                    <span>Full-screen 3D Cube Buddy lesson with sound</span>
                   </span>
-                  <ExternalLink size={16} className="video-link-arrow" />
-                </a>
+                </button>
 
                 <a
                   href={getStageGuidePdfUrl(lesson.id)}
@@ -896,6 +891,14 @@ export const TutorialView: React.FC<TutorialViewProps> = ({
           )}
         </section>
       </div>
+
+      <VideoPlayerModal
+        isOpen={isVideoOpen}
+        src={getStageVideoUrl(lesson.id)}
+        title={lesson.title}
+        subtitle={lesson.goalTitle}
+        onClose={() => setVideoStageId(null)}
+      />
     </div>
   )
 }

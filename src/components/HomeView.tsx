@@ -135,7 +135,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ progress, speed, onNavigate 
                   : 'Start 8-Step Tutorial'}
               </span>
               <span className="action-tile-desc">
-                Animated 3D lessons, case cards, YouTube links, printable PDF guide &amp; practice
+                Animated 3D lessons, built-in step videos, printable PDF guide &amp; practice
               </span>
             </div>
           </button>

@@ -1275,3 +1275,7 @@ export function getStageGuidePdfUrl(stageId: BeginnerStageId): string {
   const lesson = getStageLesson(stageId)
   return `${GUIDE_PDF_URL}#page=${lesson.guidePage}`
 }
+
+export function getStageVideoUrl(stageId: BeginnerStageId): string {
+  return `./videos/step-${stageId}.mp4`
+}

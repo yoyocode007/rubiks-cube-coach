@@ -17,7 +17,7 @@ import { applyMoves, FACELET_GEOMETRY, isSolved, parseMoveSequence } from '../..
 import { getVisibleFaceletsForStage } from '../../cube/stageMask'
 import { FACE_CENTER_INDEX } from '../../cube/types'
 import { validateCubeState } from '../../cube/validator'
-import { CURRICULUM_STAGES, getStageGuidePdfUrl, GUIDE_PDF_URL } from '../curriculum'
+import { CURRICULUM_STAGES, getStageGuidePdfUrl, getStageVideoUrl, GUIDE_PDF_URL } from '../curriculum'
 
 describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progression', () => {
   it('contains all 8 stages with valid official YouTube video links and mathematically legal case states', () => {
@@ -26,6 +26,7 @@ describe('8-Step EasiestSolve Curriculum stage accuracy, video links & progressi
       const stage = CURRICULUM_STAGES[i]
       expect(stage.id).toBe(i + 1)
       expect(stage.videoUrl).toMatch(/^https:\/\/youtu\.be\/[A-Za-z0-9_-]{11}$/)
+      expect(getStageVideoUrl(stage.id)).toBe(`./videos/step-${i + 1}.mp4`)
       expect(stage.videoLabel.length).toBeGreaterThan(5)
       expect(stage.cases.length).toBeGreaterThanOrEqual(2)
       for (const c of stage.cases) {
