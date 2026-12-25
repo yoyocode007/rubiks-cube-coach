@@ -103,6 +103,7 @@ for (let x = -1; x <= 1; x++) {
 const KEY_LIGHT = norm({ x: 0.45, y: 0.78, z: 0.62 })
 const FILL_LIGHT = norm({ x: -0.65, y: -0.25, z: 0.55 })
 const BOTTOM_LIGHT = norm({ x: 0.2, y: -0.9, z: 0.35 })
+const REAR_LIGHT = norm({ x: -0.25, y: 0.45, z: -0.85 })
 
 function shadeRgb(
   base: [number, number, number],
@@ -113,7 +114,11 @@ function shadeRgb(
   const ndl1 = Math.max(0, dot(normal, KEY_LIGHT))
   const ndl2 = Math.max(0, dot(normal, FILL_LIGHT))
   const ndl3 = Math.max(0, dot(normal, BOTTOM_LIGHT))
-  const light = Math.min(1.18, 0.58 + ndl1 * 0.44 + ndl2 * 0.16 + ndl3 * 0.18 + (isHighlighted ? 0.12 : 0))
+  const ndl4 = Math.max(0, dot(normal, REAR_LIGHT))
+  const light = Math.min(
+    1.18,
+    0.58 + ndl1 * 0.44 + ndl2 * 0.16 + ndl3 * 0.18 + ndl4 * 0.34 + (isHighlighted ? 0.12 : 0),
+  )
   let r = base[0]
   let g = base[1]
   let b = base[2]

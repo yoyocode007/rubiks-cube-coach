@@ -209,6 +209,7 @@ def main() -> None:
     args = sys.argv[1:]
     only_chapters: set[str] | None = None
     skip_mux = False
+    clips_only = False
     pos_args: list[str] = []
     i = 0
     while i < len(args):
@@ -217,6 +218,9 @@ def main() -> None:
             i += 2
         elif args[i] == "--skip-mux":
             skip_mux = True
+            i += 1
+        elif args[i] == "--clips-only":
+            clips_only = True
             i += 1
         else:
             pos_args.append(args[i])
@@ -263,15 +267,15 @@ def main() -> None:
         print(f"Batch finished in {time.time() - t_start:.1f}s.", flush=True)
         return
 
-    missing = [ch["chapterId"] for ch in chapters if ch["chapterId"] not in seg_paths]
-    if missing:
-        raise RuntimeError(f"Cannot mux master movie; missing segments: {missing}")
-
-    # 1. Mux standalone 8 step clips
+    # 1. Mux standalone step clips
     for ch in chapters:
         cid = ch["chapterId"]
         if not cid.startswith("step"):
             continue
+        if only_chapters is not None and cid not in only_chapters:
+            continue
+        if cid not in seg_paths:
+            raise RuntimeError(f"Cannot mux clip {cid}; missing segment")
         slug = CHAPTER_SLUGS[cid]
         clip_out = clips_dir / f"cube-buddy-{slug}.mp4"
         clip_wav = audio_dir / "clips" / f"{cid}.wav"
@@ -300,6 +304,14 @@ def main() -> None:
         )
         mb = clip_out.stat().st_size / (1024 * 1024)
         print(f"  Clip ready: {clip_out.name} ({mb:.2f} MB)", flush=True)
+
+    if clips_only:
+        print(f"Standalone clip build finished in {time.time() - t_start:.1f}s!", flush=True)
+        return
+
+    missing = [ch["chapterId"] for ch in chapters if ch["chapterId"] not in seg_paths]
+    if missing:
+        raise RuntimeError(f"Cannot mux master movie; missing segments: {missing}")
 
     # 2. Concatenate all chapter video segments + embed MP4 chapters + mux Master Audio!
     concat_list = build_dir / "concat.txt"

@@ -309,13 +309,29 @@ def mix_audio_segment(
 
 
 async def main() -> None:
-    build_dir = Path(sys.argv[1] if len(sys.argv) > 1 else ".video-build-tmp")
+    args = sys.argv[1:]
+    only_chapter: str | None = None
+    pos_args: list[str] = []
+    i = 0
+    while i < len(args):
+        if args[i] == "--chapter" and i + 1 < len(args):
+            only_chapter = args[i + 1].strip()
+            i += 2
+        else:
+            pos_args.append(args[i])
+            i += 1
+
+    build_dir = Path(pos_args[0] if pos_args else ".video-build-tmp")
     raw_path = build_dir / "raw-storyboard.json"
     audio_dir = build_dir / "audio"
     voice_dir = audio_dir / "voice"
 
     raw = json.loads(raw_path.read_text())
     raw_beats = raw["beats"]
+    if only_chapter:
+        raw_beats = [b for b in raw_beats if b["chapterId"] == only_chapter]
+        if not raw_beats:
+            raise RuntimeError(f"No beats found for chapter '{only_chapter}'")
 
     print(f"Synthesizing expressive neural voiceover ({VOICE}) for {len(raw_beats)} beats...")
     resolved_beats: list[dict] = []
@@ -460,13 +476,14 @@ async def main() -> None:
     music_cache = {p.stem: load_wav_stereo(p) for p in (audio_dir / "music").glob("*.wav")}
     sfx_cache = {p.stem: load_wav_stereo(p) for p in (audio_dir / "sfx").glob("*.wav")}
 
-    print("Mastering full movie soundtrack...")
-    mix_audio_segment(resolved_beats, 0.0, cursor_sec, music_cache, sfx_cache, audio_dir / "master-audio.wav")
+    if not only_chapter:
+        print("Mastering full movie soundtrack...")
+        mix_audio_segment(resolved_beats, 0.0, cursor_sec, music_cache, sfx_cache, audio_dir / "master-audio.wav")
 
     clips_audio_dir = audio_dir / "clips"
     clips_audio_dir.mkdir(parents=True, exist_ok=True)
     for ch in chapters:
-        if ch["chapterId"].startswith("step"):
+        if ch["chapterId"].startswith("step") or (only_chapter and ch["chapterId"] == only_chapter):
             out_w = clips_audio_dir / f"{ch['chapterId']}.wav"
             mix_audio_segment(resolved_beats, ch["startSec"], ch["endSec"], music_cache, sfx_cache, out_w)
             print(f"  Mastered clip audio: {ch['chapterId']} ({ch['endSec'] - ch['startSec']:.1f}s)")

@@ -1,5 +1,6 @@
 import {
   findMovesToWhiteOnTop,
+  findMovesToYellowInFront,
   generatePracticeCubeForStage,
 } from '../../src/cube/beginnerSolver'
 import {
@@ -107,7 +108,7 @@ export function buildStoryboard(): StoryBeat[] {
   const s3Bottom = undo(whiteLayerTop, "R' D2 R D D F D' F'")
   const s3Stuck = undo(whiteLayerTop, "R' D' R D D F D' F'")
 
-  // Step 4 verified setups (Keyword = LEFT)
+  // Step 4 verified setups (Keyword = LEFT, Keyword = RIGHT, and Stuck Middle Edge!)
   const s4Left = undo(f2lWhiteTop, "F D' L E' L' U z' y2 D M D' M'")
   const s4TopName = COLOR_INFO[s4Left.setup[4]].name
   const s4LeftName = COLOR_INFO[s4Left.setup[40]].name
@@ -117,6 +118,27 @@ export function buildStoryboard(): StoryBeat[] {
     s4States.push(applyMove(s4States[s4States.length - 1], mv))
   }
   const s4BeforeT = applyMove(s4Left.setup, "F'")
+
+  const s4Right = undo(f2lWhiteTop, "F' D R' E R U' z y2 D' M D M'")
+  const s4RightTopName = COLOR_INFO[s4Right.setup[4]].name
+  const s4RightSideName = COLOR_INFO[s4Right.setup[13]].name
+
+  const s4StuckSetup = (() => {
+    const swapped = applyMoves(f2lYellowTop, parseMoveSequence('R2 U2 R2 U2 R2 U2'))
+    const front = applyMoves(swapped, findMovesToYellowInFront(swapped))
+    for (const zRot of [[], ['z'], ["z'"], ['z2']] as Move[][]) {
+      const cand = applyMoves(front, zRot)
+      if (!(cand[5] === cand[4] && cand[10] === cand[13])) return cand
+    }
+    return front
+  })()
+  const s4StuckEdgeColors: [Color, Color] = [s4StuckSetup[5], s4StuckSetup[10]]
+  const s4StuckEdgeLabel = `${COLOR_INFO[s4StuckSetup[5]].name}-${COLOR_INFO[s4StuckSetup[10]].name}`
+  const s4StuckPopMoves = parseMoveSequence("F' D R' E R U' z y2 D' M D M' x")
+  const s4StuckStates: CubeState[] = [s4StuckSetup]
+  for (const mv of s4StuckPopMoves) {
+    s4StuckStates.push(applyMove(s4StuckStates[s4StuckStates.length - 1], mv))
+  }
 
   // Step 5 verified setups
   const s5Bar = undo(yellowPlusBase, "F U R U' R' F' F U R U' R' F'")
@@ -964,7 +986,7 @@ export function buildStoryboard(): StoryBeat[] {
     },
 
     // =========================================================================
-    // STEP 4 — ABC'S: DELICIOUS SANDWICH!
+    // STEP 4 — ABC'S: DELICIOUS SANDWICH! (Unhurried, Rotating Whites & Stuck Case!)
     // =========================================================================
     {
       id: 's4-splash',
@@ -980,40 +1002,72 @@ export function buildStoryboard(): StoryBeat[] {
       subtitleText: "**Step 4: ABC's — Delicious Sandwich!** Solve the Middle Layer!",
       ttsRate: '+1%',
       prePauseSec: 0.3,
-      postPauseSec: 0.5,
+      postPauseSec: 0.55,
       cubeState: f2lYellowTop,
       stageMask: 4,
       sfxCues: [{ name: 'chapter_chime', delaySec: 0.05, volume: 0.85 }],
       sidebar: { heading: "Step 4: ABC's" },
     },
     {
-      id: 's4-concept-setup',
+      id: 's4-concept-hold',
       chapterId: 'step4',
-      chapterBadge: 'STEP 4 · SETUP',
-      chapterTitle: 'Big "T" + Your Secret Keyword (LEFT or RIGHT!)',
+      chapterBadge: 'STEP 4 · SETUP 1',
+      chapterTitle: 'Hold Yellow in FRONT & Skip Yellow Edges!',
       theme: 'abc',
-      holdCue: 'Yellow in FRONT · White in BACK · No-Yellow Front Edge!',
+      holdCue: 'Yellow in FRONT · Solved White in BACK!',
       ttsText:
-        `First, turn your whole cube so the Yellow center faces YOU in front, and your solved White side sits safely in the back! Now look at the four edges touching the Yellow center and pick one with NO Yellow on either sticker — because Yellow edges belong on the Yellow layer later! Spin ONLY the Front face so its top color matches the ${s4TopName} top center — making a giant ${s4TopName} T on top! Now peek at its front tip right above Yellow: it is ${s4LeftName}, which matches the ${s4LeftName} center on our LEFT — so our Secret Keyword is LEFT!`,
+        'First, turn your whole cube so the Yellow center faces right at you in front, and your solved White side sits safely in the back! Now look ONLY at the four edge pieces touching the Yellow center — top, bottom, left, and right. Check both colors on each edge, and pick one with NO Yellow on either sticker! Why? Because any edge with Yellow belongs on the Yellow layer later — edges with no Yellow belong in our middle layer right now!',
       subtitleText:
-        `Hold **Yellow FRONT**, pick a **no-Yellow edge**, spin Front to make a **Big "${s4TopName} T"** → front tip (${s4LeftName}) picks **Keyword = LEFT**!`,
-      ttsRate: '-5%',
-      prePauseSec: 0.2,
+        'Hold **Yellow FRONT** & **White BACK**! Look at the 4 front edges and pick one with **NO Yellow** on either sticker!',
+      ttsRate: '-6%',
+      prePauseSec: 0.25,
       postPauseSec: 0.9,
+      cubeState: s4BeforeT,
+      stageMask: null,
+      highlightCubies: [...findCubieCoordsByColors(s4BeforeT, s4EdgeColors), '0,0,1'],
+      cameraFrom: { azimuth: 1.35, elevation: 0.42, radius: 8.1 },
+      cameraTo: { azimuth: 0.35, elevation: 0.42, radius: 8.1 },
+      callouts: [
+        { text: 'YELLOW IN FRONT · WHITE IN BACK!', emoji: '🟡', xPct: 50, yPct: 7.5, color: 'gold' },
+        { text: 'PICK A NO-YELLOW FRONT EDGE!', emoji: '🎯', xPct: 48, yPct: 92.5, color: 'orange', pulse: true },
+      ],
+      sidebar: {
+        heading: 'Setup 1: Hold & Spot a Good Edge',
+        bullets: [
+          { icon: '🟡', title: 'Yellow FRONT · White BACK', desc: 'Your finished White layer sits safely behind the cube.' },
+          { icon: '🔍', title: 'Check the 4 Front Edges', desc: 'Look at Top, Bottom, Left, and Right around the Yellow center (ignore corners!).', highlight: true },
+          { icon: '🚫', title: 'Skip Any Edge With Yellow!', desc: 'Yellow edges wait until Step 5 — pick an edge with **NO Yellow** at all!', highlight: true },
+        ],
+      },
+    },
+    {
+      id: 's4-concept-t-keyword',
+      chapterId: 'step4',
+      chapterBadge: 'STEP 4 · SETUP 2',
+      chapterTitle: 'Make a Big "T" & Find Your Secret Keyword!',
+      theme: 'abc',
+      holdCue: 'Spin Front → Big "T" → Tip = LEFT or RIGHT!',
+      ttsText:
+        `Once you spot a front edge with no Yellow, spin ONLY the Front face until its top color lines up with the matching ${s4TopName} top center — making a giant ${s4TopName} T on top! Now peek at its other sticker — the front tip right above the Yellow center! It is ${s4LeftName}! Check your Left and Right centers: the ${s4LeftName} center is on the LEFT, so our Secret Keyword is LEFT!`,
+      subtitleText:
+        `Spin Front to make a **Big "${s4TopName} T"** on top → front tip (**${s4LeftName}**) matches **LEFT** center → **Keyword = LEFT**!`,
+      ttsRate: '-6%',
+      prePauseSec: 0.2,
+      postPauseSec: 0.95,
       cubeState: s4BeforeT,
       stageMask: 4,
       highlightCubies: [...findCubieCoordsByColors(s4BeforeT, s4EdgeColors), '0,1,0'],
       cameraFrom: CAM_DEFAULT,
-      cameraTo: { azimuth: -0.32, elevation: 0.52, radius: 7.6 },
+      cameraTo: { azimuth: -0.34, elevation: 0.54, radius: 8.1 },
       callouts: [
-        { text: `BIG "${s4TopName.toUpperCase()} T" ON TOP!`, emoji: '🔤', xPct: 50, yPct: 16, color: 'orange', pulse: true },
-        { text: `FRONT TIP (${s4LeftName}) = KEYWORD LEFT!`, emoji: '🔑', xPct: 34, yPct: 76, color: 'blue' },
+        { text: `BIG "${s4TopName.toUpperCase()} T" ON TOP!`, emoji: '🔤', xPct: 50, yPct: 7.5, color: 'orange', pulse: true },
+        { text: `FRONT TIP (${s4LeftName}) = KEYWORD LEFT!`, emoji: '🔑', xPct: 48, yPct: 92.5, color: 'blue', pulse: true },
       ],
       moves: [
         {
           move: 'F',
-          anchorWord: 'Spin',
-          durationSec: 0.95,
+          anchorWord: 'spin',
+          durationSec: 1.0,
           sfx: 'match_sparkle',
           burst: 'sparkle',
           highlightBefore: findCubieCoordsByColors(s4BeforeT, s4EdgeColors),
@@ -1021,11 +1075,11 @@ export function buildStoryboard(): StoryBeat[] {
         },
       ],
       sidebar: {
-        heading: '3-Step Setup Before Moving!',
+        heading: 'Setup 2: Big "T" + Secret Keyword',
         bullets: [
-          { icon: '🟡', title: '1. Yellow FRONT · White BACK', desc: 'Face Yellow straight at you with your solved White layer behind.' },
-          { icon: '🔤', title: '2. Make a Big "T" on Top', desc: 'Pick a front edge with **NO Yellow** and spin Front until its top color matches the top center!', highlight: true },
-          { icon: '🔑', title: '3. Find Your Secret Keyword', desc: `Front tip is **${s4LeftName}** → matches the **LEFT** center → **Keyword = LEFT**!`, highlight: true },
+          { icon: '🔤', title: '1. Spin Front → Make a Big "T"', desc: `Line up the **${s4TopName}** sticker with the **${s4TopName}** top center!`, highlight: true },
+          { icon: '🔑', title: '2. Read Your Front Tip', desc: `Front tip is **${s4LeftName}** → check Left & Right centers → matches **LEFT**!`, highlight: true },
+          { icon: '💡', title: 'Remember Your Keyword!', desc: 'Every move in A-B-C-D-E uses your Keyword (**LEFT** here, or **RIGHT** if it matched the Right center!).' },
         ],
       },
     },
@@ -1037,28 +1091,28 @@ export function buildStoryboard(): StoryBeat[] {
       theme: 'abc',
       holdCue: 'Keyword = LEFT: Away · Bottom · Column · Sandwich · Up!',
       ttsText:
-        'Now spell A, B, C, D, E using our keyword LEFT! A — Away! Spin Front clockwise so our edge moves AWAY from Left. B — Bottom! Spin Bottom LEFT. C — Column! Pull the LEFT column DOWN. D — Delicious Sandwich! Watch the GREEN arrow slide the yummy middle horizontal row LEFT like sandwich filling! And E — Everything back UP! Push the LEFT column right back up!',
+        'Now let’s go nice and slow through A, B, C, D, E using our keyword Left! Letter A — Away! Spin Front clockwise so the top edge swings away from Left. Letter B — Bottom! Spin the Bottom row to the Left. Letter C — Column! Pull the Left column straight down toward you. Letter D — Delicious Sandwich! Watch the glowing Green arrow slide the middle horizontal row to the Left, like yummy filling in a sandwich! And Letter E — Everything back up! Push the Left column straight back up!',
       subtitleText:
         '**A** Away (`F`) · **B** Bottom L (`D\'`) · **C** Left Down (`L`) · **D** **Delicious Sandwich (`E\'`)** · **E** Left Up (`L\'`)!',
-      ttsRate: '-4%',
-      prePauseSec: 0.2,
-      postPauseSec: 0.85,
+      ttsRate: '-6%',
+      prePauseSec: 0.25,
+      postPauseSec: 1.0,
       cubeState: s4States[0],
       stageMask: 4,
       highlightCubies: findCubieCoordsByColors(s4States[0], s4EdgeColors),
       cameraFrom: CAM_DEFAULT,
       cameraTo: CAM_FRONT_LOW,
       moves: [
-        { move: 'F', anchorWord: 'Away', anchorOcc: 1, durationSec: 0.85, sfx: 'abc_chime', highlightAfter: findCubieCoordsByColors(s4States[1], s4EdgeColors), moveTrackIndex: 0 },
-        { move: "D'", anchorWord: 'Bottom', anchorOcc: 1, durationSec: 0.85, sfx: 'abc_chime', highlightAfter: findCubieCoordsByColors(s4States[2], s4EdgeColors), moveTrackIndex: 1 },
-        { move: 'L', anchorWord: 'Column', anchorOcc: 1, durationSec: 0.85, sfx: 'abc_chime', highlightAfter: findCubieCoordsByColors(s4States[3], s4EdgeColors), moveTrackIndex: 2 },
-        { move: "E'", anchorWord: 'Sandwich', anchorOcc: 1, durationSec: 1.0, sfx: 'sandwich_crunch', burst: 'sandwich', highlightAfter: findCubieCoordsByColors(s4States[4], s4EdgeColors), moveTrackIndex: 3 },
-        { move: "L'", anchorWord: 'Everything', anchorOcc: 1, durationSec: 0.9, sfx: 'match_sparkle', burst: 'sparkle', highlightAfter: findCubieCoordsByColors(s4States[5], s4EdgeColors), moveTrackIndex: 4 },
+        { move: 'F', anchorWord: 'Away', anchorOcc: 1, durationSec: 0.95, sfx: 'abc_chime', highlightAfter: findCubieCoordsByColors(s4States[1], s4EdgeColors), moveTrackIndex: 0 },
+        { move: "D'", anchorWord: 'Bottom', anchorOcc: 1, durationSec: 0.95, sfx: 'abc_chime', highlightAfter: findCubieCoordsByColors(s4States[2], s4EdgeColors), moveTrackIndex: 1 },
+        { move: 'L', anchorWord: 'Column', anchorOcc: 1, durationSec: 0.95, sfx: 'abc_chime', highlightAfter: findCubieCoordsByColors(s4States[3], s4EdgeColors), moveTrackIndex: 2 },
+        { move: "E'", anchorWord: 'Sandwich', anchorOcc: 1, durationSec: 1.15, sfx: 'sandwich_crunch', burst: 'sandwich', highlightAfter: findCubieCoordsByColors(s4States[4], s4EdgeColors), moveTrackIndex: 3 },
+        { move: "L'", anchorWord: 'Everything', anchorOcc: 1, durationSec: 1.0, sfx: 'match_sparkle', burst: 'sparkle', highlightAfter: findCubieCoordsByColors(s4States[5], s4EdgeColors), moveTrackIndex: 4 },
       ],
       sidebar: {
         heading: 'Part 1: A – B – C – D – E (LEFT)',
         bullets: [
-          { icon: '🅰️', title: 'A — Away (F)', desc: 'Swing top edge AWAY from your keyword.' },
+          { icon: '🅰️', title: 'A — Away (F)', desc: 'Swing top edge AWAY from Left.' },
           { icon: '🅱️', title: 'B — Bottom (D\')', desc: 'Spin Bottom row toward LEFT.' },
           { icon: '⬇️', title: 'C — Column Down (L)', desc: 'Pull LEFT column DOWN toward you.' },
           { icon: '🥪', title: 'D — Delicious Sandwich! (E\')', desc: 'Slide the **MIDDLE horizontal row** LEFT (Green Arrow)!', highlight: true },
@@ -1074,79 +1128,316 @@ export function buildStoryboard(): StoryBeat[] {
       },
     },
     {
-      id: 's4-fix-whites',
+      id: 's4-fix-spot-whites',
       chapterId: 'step4',
-      chapterBadge: 'STEP 4 · PART 2',
-      chapterTitle: 'F — Fix Your Whites! (3 + 5 + 1 = 9)',
+      chapterBadge: 'STEP 4 · PART 2 (F)',
+      chapterTitle: 'F — Look Where Your 9 Whites Spread Out!',
       theme: 'abc',
-      holdCue: 'Merge 8 Whites → Roll to TOP (gap front) → D M D\' M\'!',
+      holdCue: '5 Right + 3 Back-Top + 1 Lonely = 9 Whites!',
       ttsText:
-        'Now letter F — Fix Your Whites! Notice our middle edge is solved, while our Whites split into three on top, five on the right, and one lonely White underneath. Watch how easy F is! Spin Top toward your keyword LEFT so three plus five makes EIGHT Whites! Roll those eight Whites onto the top face with the one missing gap right in front of you. Now hide the lonely White below to the right, pull the GREEN middle column down, slide the lonely White back to the middle, and push the middle column back UP! All nine Whites are reunited!',
+        'Awesome — our middle edge is in place! Now it is time for Letter F: Fix Your Whites! Wait — where did all nine White stickers go? Let’s rotate around the cube so you can see every single one! Over here on the Right side, count them — there is a big group of FIVE Whites! Now keep turning to the Back side: look along the top row — there are THREE Whites sitting right at the top, plus ONE lonely White hiding right behind them! Five, plus three, plus one makes all nine Whites!',
       subtitleText:
-        '**F (Fix Whites):** Merge 3+5=8 (`U`) → 8 Whites TOP (gap front) → **Hide (`D`) · Middle Down (`M`) · Back (`D\'`) · Middle Up (`M\'`)**!',
-      ttsRate: '-4%',
-      prePauseSec: 0.2,
-      postPauseSec: 0.9,
+        'Look around the cube: **5 Whites on the Right** + **3 Whites on Back-Top** + **1 Lonely White** = all **9 Whites**!',
+      ttsRate: '-6%',
+      prePauseSec: 0.25,
+      postPauseSec: 1.0,
       cubeState: s4States[5],
-      stageMask: 4,
-      cameraFrom: CAM_DEFAULT,
-      cameraTo: CAM_DEFAULT,
+      stageMask: null,
+      highlightCubies: [
+        '1,0,1',
+        '1,0,0',
+        '1,-1,1',
+        '1,-1,0',
+        '1,-1,-1',
+        '1,1,-1',
+        '0,1,-1',
+        '-1,1,-1',
+        '-1,0,-1',
+      ],
+      cameraFrom: { azimuth: 0.65, elevation: 0.36, radius: 8.2 },
+      cameraTo: { azimuth: 2.48, elevation: 0.42, radius: 8.2 },
       callouts: [
-        { text: '8 WHITES ON TOP · 1 GAP IN FRONT!', emoji: '🧩', xPct: 50, yPct: 14, color: 'green' },
+        { text: '5 WHITES ON RIGHT SIDE!', emoji: '🖐️', xPct: 36, yPct: 92.5, color: 'green', pulse: true },
+        { text: '3 WHITES ON BACK-TOP + 1 LONELY!', emoji: '👀', xPct: 55, yPct: 7.5, color: 'gold', pulse: true },
+      ],
+      sfxCues: [{ name: 'match_sparkle', anchorWord: 'five', volume: 0.55 }],
+      sidebar: {
+        heading: 'Where Did All 9 Whites Go?',
+        bullets: [
+          { icon: '🖐️', title: '5 Whites on the Right Face', desc: 'Sitting together in the middle and bottom of the Right side!', highlight: true },
+          { icon: '3️⃣', title: '3 Whites Along the Top Row (Back)', desc: 'Just 1 Top spin away from joining the 5 Whites!', highlight: true },
+          { icon: '1️⃣', title: '1 Lonely White on the Back', desc: 'We will bring this last White home right after merging 3 + 5 = 8!' },
+        ],
+        tipBox: '💡 Watch how rotating the cube makes all **5 + 3 + 1 = 9 Whites** super easy to spot!',
+      },
+    },
+    {
+      id: 's4-fix-merge-roll',
+      chapterId: 'step4',
+      chapterBadge: 'STEP 4 · F (1 OF 2)',
+      chapterTitle: 'Merge 3 + 5 = 8 Whites & Roll Them to TOP!',
+      theme: 'abc',
+      holdCue: 'Top (U) → 8 Whites → Roll TOP (gap front)!',
+      ttsText:
+        'Watch how smoothly we join them together! First, spin ONLY the Top layer toward your keyword Left — watch those three Whites glide right over and snap onto the five Whites! Boom — now you have a big block of EIGHT Whites on one side! Next, roll your whole cube so those eight Whites sit flat on TOP... and turn the cube around so the ONE missing empty spot faces straight toward you in front! Look right underneath that empty spot on the front bottom — there is our lonely ninth White!',
+      subtitleText:
+        '1. Spin Top (`U`) → **3 + 5 = 8 Whites!** · 2. Roll **8 Whites to TOP** with the **1 empty gap in FRONT**!',
+      ttsRate: '-6%',
+      prePauseSec: 0.25,
+      postPauseSec: 1.0,
+      cubeState: s4States[5],
+      stageMask: null,
+      highlightCubies: ['1,1,-1', '0,1,-1', '-1,1,-1', '1,0,0', '1,0,1', '1,-1,0'],
+      cameraFrom: { azimuth: 2.15, elevation: 0.44, radius: 8.2 },
+      cameraTo: { azimuth: 0.48, elevation: 0.48, radius: 8.2 },
+      callouts: [
+        { text: '3 + 5 = 8 WHITES!', emoji: '🧩', xPct: 50, yPct: 7.5, color: 'green', pulse: true },
+        { text: 'ROLL 8 WHITES TO TOP · GAP IN FRONT!', emoji: '🔄', xPct: 50, yPct: 92.5, color: 'gold' },
       ],
       moves: [
-        { move: 'U', anchorWord: 'Spin', durationSec: 0.85, sfx: 'cube_turn', moveTrackIndex: 0 },
-        { move: "z'", anchorWord: 'Roll', durationSec: 0.85, sfx: 'cube_whoosh' },
-        { move: 'y2', anchorWord: 'Roll', anchorOffsetSec: 0.95, durationSec: 0.85, sfx: 'cube_whoosh' },
-        { move: 'D', anchorWord: 'hide', durationSec: 0.8, sfx: 'cube_turn', moveTrackIndex: 1 },
-        { move: 'M', anchorWord: 'GREEN', durationSec: 0.9, sfx: 'cube_turn', moveTrackIndex: 2 },
-        { move: "D'", anchorWord: 'slide', durationSec: 0.8, sfx: 'cube_turn', moveTrackIndex: 3 },
-        { move: "M'", anchorWord: 'push', durationSec: 0.95, sfx: 'whites_reunite', burst: 'sparkle', moveTrackIndex: 4 },
+        {
+          move: 'U',
+          anchorWord: 'watch',
+          anchorOcc: 2,
+          durationSec: 1.45,
+          sfx: 'match_sparkle',
+          burst: 'sparkle',
+          highlightBefore: ['1,1,-1', '0,1,-1', '-1,1,-1', '1,0,0', '1,0,1', '1,-1,0', '1,-1,1', '1,-1,-1'],
+          highlightAfter: ['1,1,1', '1,1,0', '1,1,-1', '1,0,1', '1,0,0', '1,-1,1', '1,-1,0', '1,-1,-1'],
+          moveTrackIndex: 0,
+        },
+        {
+          move: "z'",
+          anchorWord: 'roll',
+          durationSec: 1.25,
+          sfx: 'cube_whoosh',
+          highlightAfter: ['0,1,0', '1,1,1', '0,1,1', '-1,1,1', '1,1,0', '-1,1,0', '1,1,-1', '-1,1,-1'],
+          moveTrackIndex: 1,
+        },
+        {
+          move: 'y2',
+          anchorWord: 'turn',
+          durationSec: 1.35,
+          sfx: 'cube_whoosh',
+          highlightAfter: ['0,1,0', '0,1,1', '0,-1,1'],
+          moveTrackIndex: 2,
+        },
       ],
       sidebar: {
-        heading: 'Part 2: F — Fix Your Whites!',
+        heading: 'F Part 1: Make 8 & Roll to TOP',
         bullets: [
-          { icon: '➕', title: '1. Merge 3 + 5 = 8 (U)', desc: 'Spin Top toward Keyword so 3 Whites join 5 Whites!' },
-          { icon: '🔄', title: '2. Roll 8 Whites to TOP', desc: 'Put the 1 missing White gap facing YOU in front.' },
-          { icon: '🟢', title: '3. Reunite the 9th White!', desc: 'Hide (`D`) · **Middle Down (`M`)** · Back (`D\'`) · **Middle Up (`M\'`)**!', highlight: true },
+          { icon: '➕', title: '1. Spin Top Left (U)', desc: 'Watch the **3 Whites** slide over and join the **5 Whites** → **8 Whites**!', highlight: true },
+          { icon: '🔄', title: '2. Roll 8 Whites to TOP', desc: 'Hold all 8 Whites flat on the top face!' },
+          { icon: '👀', title: '3. Put the 1 Empty Gap in FRONT', desc: 'Turn the cube so the missing slot faces you — the lonely 9th White sits right below it on front-bottom!', highlight: true },
         ],
         moveTrack: {
-          title: 'F — Fix Your Whites (LEFT)',
-          moves: ['U', 'D', 'M', "D'", "M'"],
-          labels: ['3+5=8', 'Hide', 'Mid ↓', 'Back', 'Mid ↑!'],
+          title: 'F Part 1: Setup All 8 Whites',
+          moves: ['U', "z'", 'y2'],
+          labels: ['3+5=8!', 'Roll TOP', 'Gap Front'],
           activeIndex: -1,
           completedCount: 0,
         },
       },
     },
     {
-      id: 's4-right-and-stuck',
+      id: 's4-fix-reunite',
       chapterId: 'step4',
-      chapterBadge: 'STEP 4 · MIRROR & TIP',
-      chapterTitle: 'Keyword RIGHT Mirror & Stuck Edge Trick!',
+      chapterBadge: 'STEP 4 · F (2 OF 2)',
+      chapterTitle: 'Bring Home the Lonely 9th White! (D · M · D\' · M\')',
       theme: 'abc',
-      holdCue: 'Flip Yellow back on TOP — Bottom 2 Layers 100% Solved!',
+      holdCue: 'Hide (D) · Mid Down (M) · Back (D\') · Mid Up (M\')',
       ttsText:
-        'If your front tip matched the RIGHT center, simply run the exact mirror — everything goes RIGHT instead of Left! And what if all four front edges have Yellow, while a colored edge is trapped in the middle layer? Just run A B C D E F RIGHT once on that stuck spot to pop it right out! When all four middle edges match, flip Yellow back on top — your first TWO whole layers are completely solved!',
+        'Now let’s bring that lonely ninth White straight up into the empty front gap! Four super easy moves: One — Hide the lonely White away to the Right, Bottom Right! Two — Watch the glowing Green arrow and pull the Middle vertical column straight DOWN! Three — Slide that lonely White back to the middle, Bottom Left! Four — Push the Middle vertical column right back UP! Look at the top: all NINE Whites are 100 percent reunited, and our middle edge is solved!',
       subtitleText:
-        '**Keyword RIGHT** is the exact mirror! All front edges Yellow? Run **RIGHT** once to pop a stuck edge out!',
-      ttsRate: '-4%',
-      prePauseSec: 0.2,
+        '1. **Hide (`D`)** · 2. **Middle Down (`M`)** · 3. **Bring Back (`D\'`)** · 4. **Middle Up (`M\'`)** → All **9 Whites Reunited!**',
+      ttsRate: '-6%',
+      prePauseSec: 0.25,
+      postPauseSec: 1.0,
+      cubeState: s4States[8],
+      stageMask: null,
+      highlightCubies: ['0,-1,1', '0,1,1', '0,1,0'],
+      cameraFrom: { azimuth: 0.48, elevation: 0.50, radius: 8.1 },
+      cameraTo: { azimuth: 0.56, elevation: 0.56, radius: 8.1 },
+      callouts: [
+        { text: '1 EMPTY GAP IN FRONT!', emoji: '🧩', xPct: 50, yPct: 7.5, color: 'orange' },
+        { text: 'LONELY 9TH WHITE HERE!', emoji: '⭐', xPct: 48, yPct: 92.5, color: 'green', pulse: true },
+      ],
+      moves: [
+        { move: 'D', anchorWord: 'Hide', durationSec: 1.0, sfx: 'cube_turn', highlightBefore: ['0,-1,1'], highlightAfter: ['1,-1,0'], moveTrackIndex: 0 },
+        { move: 'M', anchorWord: 'pull', durationSec: 1.15, sfx: 'cube_turn', highlightBefore: ['1,-1,0', '0,1,0'], highlightAfter: ['1,-1,0', '0,0,1'], moveTrackIndex: 1 },
+        { move: "D'", anchorWord: 'Slide', durationSec: 1.0, sfx: 'cube_turn', highlightBefore: ['1,-1,0'], highlightAfter: ['0,-1,1'], moveTrackIndex: 2 },
+        { move: "M'", anchorWord: 'Push', durationSec: 1.15, sfx: 'whites_reunite', burst: 'sparkle', highlightBefore: ['0,-1,1'], highlightAfter: ['0,1,0', '0,1,1', '1,1,1', '-1,1,1', '1,1,0', '-1,1,0', '0,1,-1', '1,1,-1', '-1,1,-1'], moveTrackIndex: 3 },
+      ],
+      sidebar: {
+        heading: 'F Part 2: Reunite the 9th White!',
+        bullets: [
+          { icon: '🙈', title: '1. Hide Lonely White (D)', desc: 'Spin Bottom Right so the middle column won’t knock it away.' },
+          { icon: '🟢', title: '2. Middle Column DOWN (M)', desc: 'Pull the center vertical slice DOWN (Green Arrow)!', highlight: true },
+          { icon: '↩️', title: '3. Bring Back (D\')', desc: 'Spin Bottom Left — lonely White snaps into the White strip!' },
+          { icon: '⬆️', title: '4. Middle Column UP (M\')', desc: 'Push the middle column UP — **ALL 9 WHITES REUNITED!**', highlight: true },
+        ],
+        moveTrack: {
+          title: 'Reunite the 9th White',
+          moves: ['D', 'M', "D'", "M'"],
+          labels: ['Hide', 'Mid ↓', 'Back', 'Mid ↑!'],
+          activeIndex: -1,
+          completedCount: 0,
+        },
+      },
+    },
+    {
+      id: 's4-right-mirror',
+      chapterId: 'step4',
+      chapterBadge: 'STEP 4 · MIRROR',
+      chapterTitle: 'Keyword = RIGHT (Exact Mirror of LEFT!)',
+      theme: 'abc',
+      holdCue: 'Front tip matches RIGHT? Mirror everything!',
+      ttsText:
+        `What if you make a Big ${s4RightTopName} T on top, and the front tip is ${s4RightSideName} — matching the RIGHT center instead of the Left? Then your Secret Keyword is RIGHT! Simply run the exact mirror: Away goes Left, Bottom goes Right, Right column goes down, Delicious Sandwich goes Right, Right column goes up — and Fix Your Whites merges with Top Right and hides to the Left!`,
+      subtitleText:
+        `**Keyword = RIGHT (Exact Mirror):** Away (\`F'\`) · Bot R (\`D\`) · Right Dn (\`R'\`) · Sandwich (\`E\`) · Right Up (\`R\`) · Fix Whites (\`U'\` → \`D' M D M'\`)!`,
+      ttsRate: '-5%',
+      prePauseSec: 0.25,
       postPauseSec: 0.9,
+      cubeState: s4Right.setup,
+      stageMask: 4,
+      highlightCubies: ['0,1,1', '0,1,0', '1,0,0'],
+      cameraFrom: { azimuth: 0.42, elevation: 0.48, radius: 8.1 },
+      cameraTo: { azimuth: 0.68, elevation: 0.46, radius: 8.1 },
+      callouts: [
+        { text: `BIG "${s4RightTopName.toUpperCase()} T" ON TOP!`, emoji: '🔤', xPct: 48, yPct: 7.5, color: 'orange' },
+        { text: `FRONT TIP (${s4RightSideName}) = KEYWORD RIGHT!`, emoji: '➡️', xPct: 54, yPct: 92.5, color: 'blue', pulse: true },
+      ],
+      sidebar: {
+        heading: 'Keyword = RIGHT (Exact Mirror)',
+        bullets: [
+          { icon: '🅰️', title: 'A–E (All Mirrored RIGHT!)', desc: 'A Away (`F\'`) · B Bot R (`D`) · C Right Dn (`R\'`) · D Sandwich (`E`) · E Right Up (`R`).', highlight: true },
+          { icon: '🧩', title: 'F — Fix Your Whites (Mirror)', desc: 'Merge 3+5=8 (`U\'`) → Roll 8 Whites TOP (gap front) → **Hide L (`D\'`) · Mid Down (`M`) · Back R (`D`) · Mid Up (`M\'`)**!', highlight: true },
+        ],
+        moveTrack: {
+          title: 'Keyword = RIGHT',
+          moves: ["F'", 'D', "R'", 'E', 'R'],
+          labels: ['A Away', 'B Bot R', 'C R ↓', 'D Sandw', 'E R ↑'],
+          activeIndex: -1,
+          completedCount: 0,
+        },
+      },
+    },
+    {
+      id: 's4-stuck-concept',
+      chapterId: 'step4',
+      chapterBadge: 'STEP 4 · EDGE CASE!',
+      chapterTitle: 'Uh-Oh! What If ALL 4 Front Edges Have Yellow?!',
+      theme: 'abc',
+      holdCue: 'All 4 front edges Yellow → Edge trapped!',
+      ttsText:
+        `Hold on — here is a super important edge case! What if you check both stickers on all four front edges around Yellow, and EVERY SINGLE ONE of them has Yellow on it? Look as we turn the cube: Yellow-Red on top, Green-Yellow on the left, Orange-Yellow on the right, and Yellow-Blue on the bottom! Not a single non-Yellow edge left in front! Why did that happen? Look up here at the top-right middle slot — our ${s4StuckEdgeLabel} edge is trapped inside the middle layer in the wrong spot!`,
+      subtitleText:
+        '**All 4 front edges have Yellow?!** That means a middle edge (like **' + s4StuckEdgeLabel + '**) is **trapped** in the middle layer!',
+      ttsRate: '-6%',
+      prePauseSec: 0.25,
+      postPauseSec: 0.95,
+      cubeState: s4StuckSetup,
+      stageMask: null,
+      highlightCubies: ['0,1,1', '-1,0,1', '1,0,1', '0,-1,1', '1,1,0'],
+      cameraFrom: { azimuth: -0.52, elevation: 0.34, radius: 8.2 },
+      cameraTo: { azimuth: 0.78, elevation: 0.50, radius: 8.2 },
+      callouts: [
+        { text: 'ALL 4 FRONT EDGES HAVE YELLOW! ⚠️', emoji: '🟡', xPct: 48, yPct: 92.5, color: 'red', pulse: true },
+        { text: `TRAPPED ${s4StuckEdgeLabel.toUpperCase()} EDGE HERE!`, emoji: '🔒', xPct: 56, yPct: 7.5, color: 'purple', pulse: true },
+      ],
+      sfxCues: [{ name: 'car_honk', anchorWord: 'EVERY', volume: 0.5 }],
+      sidebar: {
+        heading: 'Edge Case: Only Yellow Edges in Front!',
+        bullets: [
+          { icon: '⚠️', title: 'All 4 Front Edges Have Yellow!', desc: 'Top, Left, Right, and Bottom around Yellow all contain Yellow — so you can’t make a Big "T" yet!', highlight: true },
+          { icon: '🔒', title: 'Spot the Trapped Middle Edge', desc: `Look around the middle ring: the **${s4StuckEdgeLabel}** edge is stuck in the wrong spot (or flipped backwards)!`, highlight: true },
+          { icon: '🔓', title: 'Easy Fix Coming Next!', desc: 'Put the trapped edge at **top-right** and run **ABC’s RIGHT** once to pop it straight out!' },
+        ],
+      },
+    },
+    {
+      id: 's4-stuck-pop',
+      chapterId: 'step4',
+      chapterBadge: 'STEP 4 · EDGE CASE FIX',
+      chapterTitle: 'Pop the Trapped Edge Out With ABC’s RIGHT!',
+      theme: 'abc',
+      holdCue: 'Trapped edge Top-Right → ABC’s RIGHT once!',
+      ttsText:
+        `Watch how easily we pop that trapped ${s4StuckEdgeLabel} edge free! Put it right here at the top-right slot, and simply run A, B, C, D, E, F RIGHT once — pretending a Yellow edge goes into that slot! Watch the glowing ${s4StuckEdgeLabel} piece as we do Away, Bottom, Right Down — there it drops out! — Delicious Sandwich, Right Up, and Fix Your Whites: merge three plus five, roll to top, and reunite that ninth White! Now tilt Yellow back to the front... POP!! Look right there on the front-left: our ${s4StuckEdgeLabel} edge popped straight out onto the Yellow front, ready to make a Big T!`,
+      subtitleText:
+        `Run **ABC's RIGHT** once on the top-right stuck slot → **${s4StuckEdgeLabel}** pops straight out onto the **Yellow front**! 🎉`,
+      ttsRate: '-5%',
+      prePauseSec: 0.25,
+      postPauseSec: 1.05,
+      cubeState: s4StuckSetup,
+      stageMask: null,
+      highlightCubies: ['1,1,0'],
+      cameraFrom: CAM_DEFAULT,
+      cameraTo: { azimuth: -0.35, elevation: 0.42, radius: 8.1 },
+      callouts: [
+        { text: `WATCH THE ${s4StuckEdgeLabel.toUpperCase()} EDGE POP FREE!`, emoji: '🔓', xPct: 50, yPct: 7.5, color: 'green', pulse: true },
+      ],
+      moves: [
+        { move: "F'", anchorWord: 'Away', durationSec: 0.65, sfx: 'cube_turn', highlightAfter: findCubieCoordsByColors(s4StuckStates[1], s4StuckEdgeColors), moveTrackIndex: 0 },
+        { move: 'D', anchorWord: 'Bottom', durationSec: 0.65, sfx: 'cube_turn', highlightAfter: findCubieCoordsByColors(s4StuckStates[2], s4StuckEdgeColors), moveTrackIndex: 1 },
+        { move: "R'", anchorWord: 'Down', durationSec: 0.72, sfx: 'cube_turn', highlightAfter: findCubieCoordsByColors(s4StuckStates[3], s4StuckEdgeColors), moveTrackIndex: 2 },
+        { move: 'E', anchorWord: 'Sandwich', durationSec: 0.75, sfx: 'sandwich_crunch', burst: 'sandwich', highlightAfter: findCubieCoordsByColors(s4StuckStates[4], s4StuckEdgeColors), moveTrackIndex: 3 },
+        { move: 'R', anchorWord: 'Up', durationSec: 0.7, sfx: 'cube_turn', highlightAfter: findCubieCoordsByColors(s4StuckStates[5], s4StuckEdgeColors), moveTrackIndex: 4 },
+        { move: "U'", anchorWord: 'merge', durationSec: 0.62, sfx: 'cube_turn', highlightAfter: findCubieCoordsByColors(s4StuckStates[6], s4StuckEdgeColors), moveTrackIndex: 5 },
+        { move: 'z', anchorWord: 'roll', durationSec: 0.62, sfx: 'cube_whoosh', highlightAfter: findCubieCoordsByColors(s4StuckStates[7], s4StuckEdgeColors) },
+        { move: 'y2', anchorWord: 'roll', anchorOffsetSec: 0.7, durationSec: 0.62, sfx: 'cube_whoosh', highlightAfter: findCubieCoordsByColors(s4StuckStates[8], s4StuckEdgeColors) },
+        { move: "D'", anchorWord: 'reunite', durationSec: 0.55, sfx: 'cube_turn', highlightAfter: findCubieCoordsByColors(s4StuckStates[9], s4StuckEdgeColors) },
+        { move: 'M', anchorWord: 'reunite', anchorOffsetSec: 0.62, durationSec: 0.58, sfx: 'cube_turn', highlightAfter: findCubieCoordsByColors(s4StuckStates[10], s4StuckEdgeColors) },
+        { move: 'D', anchorWord: 'reunite', anchorOffsetSec: 1.28, durationSec: 0.55, sfx: 'cube_turn', highlightAfter: findCubieCoordsByColors(s4StuckStates[11], s4StuckEdgeColors) },
+        { move: "M'", anchorWord: 'reunite', anchorOffsetSec: 1.9, durationSec: 0.62, sfx: 'whites_reunite', highlightAfter: findCubieCoordsByColors(s4StuckStates[12], s4StuckEdgeColors) },
+        { move: 'x', anchorWord: 'tilt', durationSec: 0.9, sfx: 'match_sparkle', burst: 'sparkle', highlightAfter: findCubieCoordsByColors(s4StuckStates[13], s4StuckEdgeColors), moveTrackIndex: 6 },
+      ],
+      sidebar: {
+        heading: 'Pop Out Stuck Edge (Live Demo!)',
+        bullets: [
+          { icon: '1️⃣', title: 'Put Stuck Edge at Top-Right', desc: 'Hold Yellow in Front with the wrong middle edge at top-right.' },
+          { icon: '2️⃣', title: 'Run ABC’s RIGHT Once', desc: 'Drops the trapped colored edge out while keeping all 9 Whites safe!', highlight: true },
+          { icon: '🎉', title: 'Popped Free onto Yellow Front!', desc: `Now **${s4StuckEdgeLabel}** sits right on the Yellow front — ready to make a Big "T"!`, highlight: true },
+        ],
+        moveTrack: {
+          title: 'Pop Free Sequence',
+          moves: ["F'", 'D', "R'", 'E', 'R', "U'", 'x'],
+          labels: ['A', 'B', 'C Drop!', 'D Sandw', 'E', 'F Fix W', 'Front!'],
+          activeIndex: -1,
+          completedCount: 0,
+        },
+      },
+    },
+    {
+      id: 's4-done',
+      chapterId: 'step4',
+      chapterBadge: 'STEP 4 · COMPLETE!',
+      chapterTitle: 'Flip Yellow on TOP — 2 Whole Layers Solved!',
+      theme: 'abc',
+      holdCue: 'Bottom + Middle rows 100% solid on all 4 sides!',
+      ttsText:
+        'Repeat A, B, C, D, E, F until all four middle edges match their centers! Then flip Yellow back on top and admire your cube: the entire bottom layer AND the entire middle layer are 100 percent solid all the way around! You are officially halfway done — ready for Step Five!',
+      subtitleText:
+        'Flip **Yellow back on TOP** — your first **TWO WHOLE LAYERS** are **100% solved** on all 4 sides! 🎉',
+      ttsRate: '-4%',
+      prePauseSec: 0.25,
+      postPauseSec: 1.0,
       cubeState: f2lYellowTop,
       stageMask: 4,
       highlightCubies: ['1,0,1', '-1,0,1', '1,0,-1', '-1,0,-1'],
-      cameraFrom: { azimuth: 0.35, elevation: 0.36, radius: 7.5 },
-      cameraTo: { azimuth: 1.05, elevation: 0.42, radius: 7.5 },
-      sfxCues: [{ name: 'step_complete', anchorWord: 'solved', volume: 0.75 }],
-      burstCues: [{ kind: 'sparkle', anchorWord: 'solved', durationSec: 1.0 }],
+      cameraFrom: { azimuth: 0.32, elevation: 0.36, radius: 7.6 },
+      cameraTo: { azimuth: 2.15, elevation: 0.44, radius: 7.6 },
+      sfxCues: [{ name: 'step_complete', anchorWord: 'admire', volume: 0.8 }],
+      burstCues: [{ kind: 'sparkle', anchorWord: 'admire', durationSec: 1.1 }],
       sidebar: {
-        heading: 'Keyword RIGHT & Stuck Tip',
+        heading: 'Step 4 Checklist ✅',
         bullets: [
-          { icon: '➡️', title: 'Keyword = RIGHT (Mirror)', desc: 'A Away (`F\'`) · B Bot R (`D`) · C Right Dn (`R\'`) · D Sandwich (`E`) · E Right Up (`R`) · F (`U\'` → `D\' M D M\'`).' },
-          { icon: '🔓', title: 'Stuck Middle Edge?', desc: 'All 4 front edges have Yellow? Run **RIGHT** once to pop the trapped colored edge out onto the front!', highlight: true },
-          { icon: '🎉', title: '2 Whole Layers Done!', desc: 'Flip Yellow on TOP — Bottom + Middle rows are 100% solid!' },
+          { icon: '🟡', title: 'Yellow Back on TOP', desc: 'Solid White on bottom, Yellow center facing up.' },
+          { icon: '🧱', title: 'Bottom 2 Layers 100% Solid!', desc: 'Both bottom rows match all the way around all 4 sides!', highlight: true },
+          { icon: '🚀', title: 'Up Next: Step 5', desc: 'Only the top Yellow layer left — time for the **Furry Yellow Plus**!' },
         ],
+        chantBox: '🥪 "A-Away · B-Bottom · C-Column · D-Delicious Sandwich · E-Up · F-Fix Whites!"',
       },
     },
 
