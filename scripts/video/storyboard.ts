@@ -1443,7 +1443,7 @@ export function buildStoryboard(): StoryBeat[] {
     },
 
     // =========================================================================
-    // STEP 5 — FURRY YELLOW PLUS ("FUR-URF!") — ALL 3 STARTING PATTERNS!
+    // STEP 5 — FURRY YELLOW PLUS ("F-U-R, U-R-F!") — ALL 3 STARTING PATTERNS!
     // =========================================================================
     {
       id: 's5-splash',
@@ -1452,13 +1452,13 @@ export function buildStoryboard(): StoryBeat[] {
       chapterBadge: 'STEP 5 OF 8',
       chapterEmoji: '🐾',
       chapterTitle: 'Furry Yellow Plus',
-      chapterSubtitle: 'Run FUR-URF 1, 2, or 3 times — STOP at the Yellow Plus!',
+      chapterSubtitle: 'Chant F-U-R Clockwise, U-R-F Counter-Clockwise (1–3× → STOP!)',
       theme: 'yplus',
       holdCue: 'HOLD: Yellow on TOP · Ignore Yellow Corners!',
       ttsText:
-        'Step Five: The Furry Yellow Plus! One catchy six-move chant — Fur, Urf — repeated up to three times until you see your Yellow Plus!',
-      subtitleText: '**Step 5: Furry Yellow Plus** — Repeat **"FUR-URF!"** 1, 2, or 3 times until you see the **Yellow Plus**!',
-      ttsRate: '+1%',
+        'Step Five: The Furry Yellow Plus! Learn our super catchy six-letter chant — F, U, R, clockwise... U, R, F, counter-clockwise — repeated up to three times until you see your Yellow Plus!',
+      subtitleText: '**Step 5: Furry Yellow Plus** — Spell & chant **"F-U-R Clockwise · U-R-F Counter-Clockwise!"** (1–3× → STOP!)',
+      ttsRate: '+0%',
       prePauseSec: 0.3,
       postPauseSec: 0.55,
       cubeState: yellowPlusBase,
@@ -1474,9 +1474,9 @@ export function buildStoryboard(): StoryBeat[] {
       theme: 'yplus',
       holdCue: 'Ignore corners · Run 1–3× · STOP at Plus!',
       ttsText:
-        'Keep Yellow on top and pretend the four corners are completely invisible — they are grayed out here so we ONLY look at the Yellow center and four edges! You will see one of three starting shapes: a single Yellow Dot, a Flat Horizontal Bar lying left-to-right, or a nine o’clock Boomerang pointing to the Back and Left! Here is the golden rule: you may have to run our magic chant one, two, or up to three times depending on which shape you start with — always check the top after each round, and STOP the exact moment you see your Yellow Plus! Already have a Yellow Plus? Lucky you — skip straight to Step Six!',
+        'Keep Yellow on top and pretend the four corners are completely invisible — they are grayed out here so we ONLY look at the Yellow center and four edges! You will see one of three starting shapes: a single Yellow Dot, a Flat Horizontal Bar lying left-to-right, or a nine o’clock Boomerang pointing to the Back and Left! Here is the golden rule: you may have to run our magic F, U, R, U, R, F chant one, two, or up to three times depending on which shape you start with — always check the top after each round, and STOP the exact moment you see your Yellow Plus! Already have a Yellow Plus? Lucky you — skip straight to Step Six!',
       subtitleText:
-        'Ignore corners! Run **FUR-URF** **1× (Boomerang)**, **2× (Flat Bar)**, or **3× (Dot)** — and **STOP** the moment you see a **Yellow Plus**!',
+        'Ignore corners! Run **F-U-R · U-R-F** **1× (Boomerang)**, **2× (Flat Bar)**, or **3× (Dot)** — **STOP** at the **Yellow Plus**!',
       ttsRate: '-6%',
       prePauseSec: 0.25,
       postPauseSec: 0.95,
@@ -1498,20 +1498,53 @@ export function buildStoryboard(): StoryBeat[] {
           buildTopPatternFromState(s5Boom.setup, '3. Boomerang (1×)', '9 o’clock: Back & Left!', { ignoreCorners: true, badge: '1×' }),
           buildTopPatternFromState(yellowPlusBase, '4. Yellow Plus 🛑', 'STOP! Go to Step 6!', { ignoreCorners: true }),
         ],
-        chantBox: '🛑 Always check the top after every round — STOP as soon as you see the Yellow Plus!',
+        chantBox: '🛑 Check the top after every round — STOP the instant you see the Yellow Plus!',
+      },
+    },
+    {
+      id: 's5-chant-practice',
+      chapterId: 'step5',
+      chapterBadge: 'STEP 5 · MAGIC CHANT',
+      chapterTitle: 'Say the Letters! F-U-R Clockwise · U-R-F Counter!',
+      theme: 'yplus',
+      holdCue: 'Spell it: F-U-R (CW) · U-R-F (CCW)!',
+      ttsText:
+        'Before we turn a single piece, let’s lock our six-letter magic chant into your brain! F means Front, U means Up — your Top face — and R means Right! Now spell every letter out loud with me: F... U... R... clockwise! U... R... F... counter-clockwise! Hear how catchy that is? Say it again together! F, U, R, clockwise... U, R, F, counter-clockwise! One last time nice and proud so you never forget it: F, U, R, clockwise — U, R, F, counter-clockwise!',
+      subtitleText:
+        'Spell it out loud! **F · U · R Clockwise (`F U R`)** — **U · R · F Counter-Clockwise (`U\' R\' F\'`)**!',
+      ttsRate: '-6%',
+      prePauseSec: 0.25,
+      postPauseSec: 0.95,
+      cubeState: s5Boom.setup,
+      stageMask: 5,
+      highlightCubies: ['0,1,0', '0,1,-1', '-1,1,0'],
+      cameraFrom: { azimuth: 0.32, elevation: 0.72, radius: 8.1 },
+      cameraTo: { azimuth: 0.56, elevation: 0.58, radius: 8.1 },
+      callouts: [
+        { text: 'F · U · R CLOCKWISE  ↻', emoji: '🎵', xPct: 50, yPct: 7.5, color: 'gold', pulse: true },
+        { text: 'U · R · F COUNTER-CLOCKWISE  ↺', emoji: '🎶', xPct: 50, yPct: 92.5, color: 'blue', pulse: true },
+      ],
+      sfxCues: [{ name: 'match_sparkle', anchorWord: 'proud', volume: 0.6 }],
+      sidebar: {
+        heading: 'Memorize the 6-Letter Chant!',
+        chantSpotlight: 'fur_urf',
+        bullets: [
+          { icon: '🔤', title: 'What Each Letter Means', desc: '**F** = Front · **U** = Up (Top layer) · **R** = Right side!', highlight: true },
+          { icon: '🧠', title: 'Easy Memory Trick!', desc: 'First 3 letters **F–U–R** go **Clockwise (↻)** — last 3 letters **U–R–F** go **Counter-Clockwise (↺)**!' },
+        ],
       },
     },
     {
       id: 's5-demo-boomerang',
       chapterId: 'step5',
       chapterBadge: 'PATTERN #1 · 1 ROUND',
-      chapterTitle: '9 o’clock Boomerang → 1 Round of FUR-URF → STOP!',
+      chapterTitle: '9 o’clock Boomerang → 1× F-U-R, U-R-F → STOP!',
       theme: 'yplus',
-      holdCue: 'Aim Back & Left (9 o’clock) → 1× FUR-URF!',
+      holdCue: 'Aim Back & Left (9 o’clock) → 1× F-U-R, U-R-F!',
       ttsText:
-        'Let’s watch all three starting shapes in action, starting with the fastest one: the nine o’clock Boomerang! Aim its two Yellow arms to twelve o’clock in the Back and nine o’clock on the Left. Do not panic if your bottom layers look messy during moves one through five — they snap cleanly back on move six! Chant nice and slow: Front clockwise... Top clockwise... Right clockwise — that is F, U, R clockwise! Now reverse: Top counter-clockwise... Right counter-clockwise... Front counter-clockwise! BOOM — Yellow Plus in just ONE round! STOP right away!',
+        'Now let’s watch all three starting shapes in action, starting with the fastest one: the nine o’clock Boomerang! Aim its two Yellow arms to twelve o’clock in the Back and nine o’clock on the Left. Do not panic if your bottom layers look messy during moves one through five — they snap cleanly back on move six! Chant every letter with me nice and slow: F — Front clockwise... U — Top clockwise... R — Right clockwise! Now reverse: U prime — Top counter-clockwise... R prime — Right counter-clockwise... F prime — Front counter-clockwise! BOOM — Yellow Plus in just ONE round! STOP right away!',
       subtitleText:
-        '**9 o’clock Boomerang:** `F U R` (Clockwise) · `U\' R\' F\'` (Counter-Clockwise) → **Yellow Plus in 1 Round — STOP!** 🛑',
+        '**9 o’clock Boomerang:** **F · U · R** (Clockwise) · **U\' · R\' · F\'** (Counter-Clockwise) → **Yellow Plus in 1 Round — STOP!** 🛑',
       ttsRate: '-5%',
       prePauseSec: 0.25,
       postPauseSec: 0.95,
@@ -1543,13 +1576,13 @@ export function buildStoryboard(): StoryBeat[] {
       ],
       sidebar: {
         heading: 'Pattern #1: Boomerang (1 Round!)',
+        chantSpotlight: 'fur_urf',
         bullets: [
           { icon: '⏰', title: 'Aim at 9 o’clock (Back & Left)', desc: 'Spin Top first if your Boomerang points another way.' },
-          { icon: '➡️', title: 'First 3 = CLOCKWISE', desc: 'Front (`F`) · Top (`U` left) · Right (`R` up)!', highlight: true },
-          { icon: '⬅️', title: 'Last 3 = COUNTER-CLOCKWISE', desc: 'Top (`U\'`) · Right (`R\'`) · Front (`F\'`) → **STOP at Yellow Plus!**', highlight: true },
+          { icon: '🛑', title: '1 Round → Yellow Plus → STOP!', desc: 'Spell **F-U-R** clockwise, **U-R-F** counter-clockwise once — done!', highlight: true },
         ],
         moveTrack: {
-          title: 'FUR-URF (1 Round → STOP!)',
+          title: 'F-U-R · U-R-F (1 Round → STOP!)',
           moves: ['F', 'U', 'R', "U'", "R'", "F'"],
           labels: ['F CW', 'U CW', 'R CW', 'U\' CCW', 'R\' CCW', 'F\' CCW'],
           activeIndex: -1,
@@ -1561,13 +1594,13 @@ export function buildStoryboard(): StoryBeat[] {
       id: 's5-demo-bar',
       chapterId: 'step5',
       chapterBadge: 'PATTERN #2 · 2 ROUNDS',
-      chapterTitle: 'Flat Horizontal Bar (—) → 2 Rounds of FUR-URF!',
+      chapterTitle: 'Flat Horizontal Bar (—) → 2× F-U-R, U-R-F!',
       theme: 'yplus',
-      holdCue: 'Bar FLAT left-to-right (—) → 2× FUR-URF!',
+      holdCue: 'Bar FLAT left-to-right (—) → 2× F-U-R, U-R-F!',
       ttsText:
-        'Now what if you start with the Flat Horizontal Bar — a Yellow line going straight across from Left to Right? Always lay the bar FLAT side-to-side, NEVER straight up and down! This shape takes TWO rounds of Fur, Urf! Here goes Round One: F, U, R clockwise... U, R, F backwards! Pause and check the top — WOW! Our Flat Bar automatically became a nine o’clock Boomerang, already aimed at Back and Left — no turning needed! Now run Round Two: F, U, R clockwise... U, R, F backwards! BOOM — Yellow Plus in TWO rounds! STOP right there!',
+        'Now what if you start with the Flat Horizontal Bar — a Yellow line going straight across from Left to Right? Always lay the bar FLAT side-to-side, NEVER straight up and down! This shape takes TWO rounds! Chant Round One: F, U, R, clockwise... U, R, F, backwards! Pause and check the top — WOW! Our Flat Bar automatically became a nine o’clock Boomerang, already aimed at Back and Left — no turning needed! Now chant Round Two: F, U, R, clockwise... U, R, F, backwards! BOOM — Yellow Plus in TWO rounds! STOP right there!',
       subtitleText:
-        '**Flat Bar (—):** Round 1 → **9 o’clock Boomerang** (already aimed!) → Round 2 → **Yellow Plus — STOP!** 🛑',
+        '**Flat Bar (—):** Round 1 (`F-U-R · U-R-F`) → **9 o’clock Boomerang** → Round 2 → **Yellow Plus — STOP!** 🛑',
       ttsRate: '-5%',
       prePauseSec: 0.25,
       postPauseSec: 0.95,
@@ -1619,12 +1652,12 @@ export function buildStoryboard(): StoryBeat[] {
       sidebar: {
         heading: 'Pattern #2: Flat Bar (2 Rounds!)',
         bullets: [
-          { icon: '➖', title: 'Lay Bar FLAT Left-to-Right', desc: 'Spin Top if your bar is vertical — **never** run FUR-URF up-and-down!', highlight: true },
+          { icon: '➖', title: 'Lay Bar FLAT Left-to-Right', desc: 'Spin Top if your bar is vertical — **never** run `F-U-R` up-and-down!', highlight: true },
           { icon: '1️⃣', title: 'Round 1 → 9 o’clock Boomerang', desc: 'Automatically lands aimed at Back & Left (zero re-aim needed!).' },
-          { icon: '2️⃣', title: 'Round 2 → Yellow Plus! 🛑', desc: 'Run FUR-URF one more time and **STOP** at the Yellow Plus!', highlight: true },
+          { icon: '2️⃣', title: 'Round 2 → Yellow Plus! 🛑', desc: 'Run **F-U-R · U-R-F** one more time and **STOP** at the Yellow Plus!', highlight: true },
         ],
         moveTrack: {
-          title: 'FUR-URF × 2 (Watch Both Rounds!)',
+          title: 'F-U-R · U-R-F × 2 (Both Rounds!)',
           moves: ['F', 'U', 'R', "U'", "R'", "F'"],
           labels: ['F CW', 'U CW', 'R CW', 'U\' CCW', 'R\' CCW', 'F\' CCW'],
           activeIndex: -1,
@@ -1640,9 +1673,9 @@ export function buildStoryboard(): StoryBeat[] {
       theme: 'yplus',
       holdCue: 'Dot (any side) → Round 1 → Lay Bar FLAT (U)!',
       ttsText:
-        'What if you have ONLY a single Yellow Dot in the center — zero Yellow edges on top? No sweat! Hold ANY side in front — the Yellow Dot simply takes all THREE rounds! Watch Round One: F, U, R clockwise... U, R, F backwards! Now pause and check the top! Look closely — Round One turned our Dot into a Vertical Bar pointing straight up and down! Remember our rule: NEVER run Fur, Urf on a vertical bar! Spin ONLY the Top layer once so that bar lies FLAT left-to-right!',
+        'What if you have ONLY a single Yellow Dot in the center — zero Yellow edges on top? No sweat! Hold ANY side in front — the Yellow Dot simply takes all THREE rounds! Chant Round One: F, U, R, clockwise... U, R, F, backwards! Now pause and check the top! Look closely — Round One turned our Dot into a Vertical Bar pointing straight up and down! Remember our rule: NEVER run F, U, R, U, R, F on a vertical bar! Spin ONLY the Top layer once so that bar lies FLAT left-to-right!',
       subtitleText:
-        '**Yellow Dot (3 Rounds!):** Round 1 gives a **Vertical Bar** → spin Top once (`U`) to lay it **FLAT left-to-right (—)**!',
+        '**Yellow Dot (3 Rounds!):** Round 1 (`F-U-R · U-R-F`) gives a **Vertical Bar** → spin Top once (`U`) to lay it **FLAT (—)**!',
       ttsRate: '-6%',
       prePauseSec: 0.25,
       postPauseSec: 0.95,
@@ -1689,7 +1722,7 @@ export function buildStoryboard(): StoryBeat[] {
           { icon: '🔄', title: 'Spin Top Once (U) → Lay FLAT!', desc: 'Now your Bar lies flat left-to-right, ready for Rounds 2 & 3!', highlight: true },
         ],
         moveTrack: {
-          title: 'Round 1 + Lay Bar Flat',
+          title: 'Round 1 (F-U-R · U-R-F) + Lay Flat',
           moves: ['F', 'U', 'R', "U'", "R'", "F'", 'U'],
           labels: ['F', 'U', 'R', "U'", "R'", "F'", 'Flat!'],
           activeIndex: -1,
@@ -1705,7 +1738,7 @@ export function buildStoryboard(): StoryBeat[] {
       theme: 'yplus',
       holdCue: 'Flat Bar → Round 2 (Boomerang) → Round 3 (Plus!)',
       ttsText:
-        'Now finish our Yellow Dot with Rounds Two and Three! Our bar is flat left-to-right, so here goes Round Two: F, U, R clockwise... U, R, F backwards! Check the top — there is our nine o’clock Boomerang, already aimed at Back and Left! Now the third and final round — Round Three: F, U, R clockwise... U, R, F backwards! BOOM — Yellow Plus complete in THREE rounds! STOP right there — do not do an extra round or you will undo your Plus!',
+        'Now finish our Yellow Dot with Rounds Two and Three! Our bar is flat left-to-right, so chant Round Two: F, U, R, clockwise... U, R, F, backwards! Check the top — there is our nine o’clock Boomerang, already aimed at Back and Left! Now the third and final round — Round Three: F, U, R, clockwise... U, R, F, backwards! BOOM — Yellow Plus complete in THREE rounds! STOP right there — do not do an extra round or you will undo your Plus!',
       subtitleText:
         'Round 2 → **9 o’clock Boomerang** → Round 3 → **Yellow Plus!** **STOP** immediately so you don’t undo it! 🛑',
       ttsRate: '-5%',
@@ -1764,7 +1797,7 @@ export function buildStoryboard(): StoryBeat[] {
           { icon: '🛑', title: 'STOP Immediately at the Plus!', desc: 'Do **not** run another round once your Yellow Plus appears!', highlight: true },
         ],
         moveTrack: {
-          title: 'FUR-URF (Rounds 2 & 3)',
+          title: 'F-U-R · U-R-F (Rounds 2 & 3)',
           moves: ['F', 'U', 'R', "U'", "R'", "F'"],
           labels: ['F CW', 'U CW', 'R CW', 'U\' CCW', 'R\' CCW', 'F\' CCW'],
           activeIndex: -1,
@@ -1780,9 +1813,9 @@ export function buildStoryboard(): StoryBeat[] {
       theme: 'yplus',
       holdCue: 'Dot 3× · Flat Bar 2× · Boomerang 1× · Plus STOP!',
       ttsText:
-        'Look at that bright Yellow Plus on top — and your bottom two layers stayed 100 percent spotless! Remember the quick rule: Dot takes three rounds, Flat Bar takes two rounds, nine o’clock Boomerang takes one round — and the instant you see a Yellow Plus, STOP! Extra Yellow corners on top are totally fine. You are ready for Step Six: The Yellow Fish!',
+        'Look at that bright Yellow Plus on top — and your bottom two layers stayed 100 percent spotless! One last time, say our chant so it stays locked in: F, U, R, clockwise — U, R, F, counter-clockwise! Dot takes three rounds, Flat Bar takes two rounds, nine o’clock Boomerang takes one round — and the instant you see a Yellow Plus, STOP! You are ready for Step Six: The Yellow Fish!',
       subtitleText:
-        '**Quick Rule:** Dot **3×** · Flat Bar **2×** · 9 o’clock Boomerang **1×** → **STOP** the moment you see a **Yellow Plus**! 🎉',
+        '**F-U-R Clockwise · U-R-F Counter-Clockwise!** Dot **3×** · Bar **2×** · Boomerang **1×** → **STOP** at **Yellow Plus**! 🎉',
       ttsRate: '-5%',
       prePauseSec: 0.25,
       postPauseSec: 1.0,
@@ -1795,18 +1828,16 @@ export function buildStoryboard(): StoryBeat[] {
       burstCues: [{ kind: 'sparkle', anchorWord: 'spotless', durationSec: 1.1 }],
       sidebar: {
         heading: 'Step 5 Quick Cheat Sheet ✅',
+        chantSpotlight: 'fur_urf',
         bullets: [
-          { icon: '🟡', title: 'Yellow Dot → 3 Rounds', desc: 'Round 1 → lay vertical bar **FLAT (`U`)** → Round 2 → Round 3!' },
-          { icon: '➖', title: 'Flat Bar (—) → 2 Rounds', desc: 'Round 1 → 9 o’clock Boomerang → Round 2 → **Yellow Plus!**' },
-          { icon: '⏰', title: '9 o’clock Boomerang → 1 Round', desc: 'Back & Left → 1× FUR-URF → **Yellow Plus!**' },
+          { icon: '🟡', title: 'Dot 3× · Flat Bar 2× · Boomerang 1×', desc: 'After Dot Round 1, spin Top (`U`) to lay the vertical bar **FLAT**!' },
           { icon: '🛑', title: 'See the Yellow Plus? STOP!', desc: 'Extra Yellow corners are totally fine — jump straight to Step 6!', highlight: true },
         ],
-        chantBox: '🐾 "F-U-R Clockwise, U-R-F Counter-Clockwise!" (1–3× → STOP!)',
       },
     },
 
     // =========================================================================
-    // STEP 6 — THE YELLOW FISH (4 OCEAN FRIENDS!)
+    // STEP 6 — THE YELLOW FISH (4 OCEAN FRIENDS + OCEAN FLOOR ROCK CHANT!)
     // =========================================================================
     {
       id: 's6-splash',
@@ -1815,14 +1846,15 @@ export function buildStoryboard(): StoryBeat[] {
       chapterBadge: 'STEP 6 OF 8',
       chapterEmoji: '🐟',
       chapterTitle: 'The Yellow Fish',
-      chapterSubtitle: 'Meet the 4 Ocean Friends & turn the whole top SOLID Yellow!',
+      chapterSubtitle: '4 Ocean Friends + the Ocean Rock Chant: Clock, Clock, Counter!',
       theme: 'fish',
-      holdCue: 'HOLD: Yellow on TOP · Spin ONLY Top to match your Ocean Friend!',
-      ttsText: 'Step Six: The Yellow Fish! Dive into the ocean and meet our four Yellow Ocean Friends!',
-      subtitleText: '**Step 6: The Yellow Fish** — Meet all **4 Ocean Friends** to solve Yellow!',
-      ttsRate: '+1%',
+      holdCue: 'HOLD: Yellow on TOP · Spin Top to aim your Ocean Friend!',
+      ttsText:
+        'Step Six: The Yellow Fish! Dive to the bottom of the ocean to meet our four Ocean Friends and read the magic chant carved on the ocean rock!',
+      subtitleText: '**Step 6: The Yellow Fish** — Meet all **4 Ocean Friends** & read the **Ocean Rock Chant**!',
+      ttsRate: '+0%',
       prePauseSec: 0.3,
-      postPauseSec: 0.5,
+      postPauseSec: 0.55,
       cubeState: yellowTopBase,
       stageMask: 6,
       sfxCues: [{ name: 'chapter_chime', delaySec: 0.05, volume: 0.85 }, { name: 'water_bloop', anchorWord: 'ocean', volume: 0.7 }],
@@ -1840,16 +1872,16 @@ export function buildStoryboard(): StoryBeat[] {
       subtitleText:
         '🐟 **The Fish (1 Corner):** Point nose **BOTTOM-LEFT**! Yellow **Fish Food** on front-right = **1 round solves Yellow**!',
       ttsRate: '-5%',
-      prePauseSec: 0.2,
+      prePauseSec: 0.25,
       postPauseSec: 0.85,
       cubeState: s6Fish.setupState,
       stageMask: 6,
       highlightCubies: ['-1,1,1', '1,1,1', '0,1,0'],
-      cameraFrom: CAM_TOP,
-      cameraTo: { azimuth: 0.44, elevation: 0.68, radius: 7.5 },
+      cameraFrom: { azimuth: 0.24, elevation: 1.02, radius: 8.1 },
+      cameraTo: { azimuth: 0.44, elevation: 0.68, radius: 8.1 },
       callouts: [
-        { text: '🐟 NOSE POINTS BOTTOM-LEFT!', emoji: '↙️', xPct: 31, yPct: 38, color: 'blue', pulse: true },
-        { text: '🍤 FISH FOOD (Front-Right)!', emoji: '✨', xPct: 70, yPct: 50, color: 'gold', pulse: true },
+        { text: '🐟 NOSE POINTS BOTTOM-LEFT!', emoji: '↙️', xPct: 48, yPct: 7.5, color: 'blue', pulse: true },
+        { text: '🍤 FISH FOOD (Front-Right)!', emoji: '✨', xPct: 54, yPct: 92.5, color: 'gold', pulse: true },
       ],
       sfxCues: [{ name: 'fish_chomp', anchorWord: 'Food', volume: 0.7 }],
       burstCues: [{ kind: 'water_splash', anchorWord: 'Food', durationSec: 0.9 }],
@@ -1869,22 +1901,22 @@ export function buildStoryboard(): StoryBeat[] {
       chapterBadge: 'OCEAN FRIEND #2',
       chapterTitle: '🐢 The Turtle (2 Side-by-Side Corners)',
       theme: 'fish',
-      holdCue: 'Put BOTH Yellow corners in the BACK — head faces YOU!',
+      holdCue: '2 Yellow Corners in BACK · Head faces YOU!',
       ttsText:
         'Ocean Friend number two is the Turtle! You will spot the Turtle when you have TWO Yellow corners sitting right next to each other side-by-side — forming a big wide Turtle shell with a little Yellow head poking out! Spin ONLY Top so BOTH Yellow corners sit in the BACK, and the Turtle’s little head points straight toward YOU!',
       subtitleText:
         '🐢 **The Turtle (2 Side-by-Side Corners):** Put **BOTH Yellow corners in the BACK** so its head points at **YOU**!',
       ttsRate: '-5%',
-      prePauseSec: 0.2,
+      prePauseSec: 0.25,
       postPauseSec: 0.85,
       cubeState: s6Turtle.setupState,
       stageMask: 6,
       highlightCubies: ['-1,1,-1', '1,1,-1', '0,1,1'],
-      cameraFrom: CAM_TOP,
-      cameraTo: { azimuth: 0.36, elevation: 0.82, radius: 7.5 },
+      cameraFrom: { azimuth: 0.24, elevation: 1.02, radius: 8.1 },
+      cameraTo: { azimuth: 0.36, elevation: 0.82, radius: 8.1 },
       callouts: [
-        { text: '🐢 SHELL (2 Corners in BACK!)', emoji: '⬆️', xPct: 52, yPct: 14, color: 'green', pulse: true },
-        { text: 'HEAD POINTS AT YOU!', emoji: '👇', xPct: 48, yPct: 58, color: 'gold' },
+        { text: '🐢 SHELL (2 Corners in BACK!)', emoji: '⬆️', xPct: 50, yPct: 7.5, color: 'green', pulse: true },
+        { text: 'HEAD POINTS STRAIGHT AT YOU!', emoji: '👇', xPct: 50, yPct: 92.5, color: 'gold' },
       ],
       sfxCues: [{ name: 'water_bloop', anchorWord: 'Turtle', volume: 0.6 }],
       sidebar: {
@@ -1902,22 +1934,22 @@ export function buildStoryboard(): StoryBeat[] {
       chapterBadge: 'OCEAN FRIEND #3',
       chapterTitle: '🦀 The Crab (2 Diagonal Corners)',
       theme: 'fish',
-      holdCue: 'Claws Back-Left & Front-Right + Yellow facing YOU on Front-Left!',
+      holdCue: 'Diagonal Claws + Yellow facing YOU Front-Left!',
       ttsText:
         'Ocean Friend number three is the Crab! See two Yellow corners sitting diagonally across from each other like snappy Crab claws? Spin ONLY Top so the claws sit at Back-Left and Front-Right, AND check that a Yellow sticker peeks straight toward YOU on the front-left corner!',
       subtitleText:
         '🦀 **The Crab (2 Diagonal Corners):** Claws **Back-Left & Front-Right** + **Yellow facing YOU** on front-left!',
       ttsRate: '-5%',
-      prePauseSec: 0.2,
+      prePauseSec: 0.25,
       postPauseSec: 0.85,
       cubeState: s6Crab.setupState,
       stageMask: 6,
       highlightCubies: ['-1,1,-1', '1,1,1', '-1,1,1'],
-      cameraFrom: CAM_TOP,
-      cameraTo: { azimuth: -0.22, elevation: 0.62, radius: 7.5 },
+      cameraFrom: { azimuth: 0.24, elevation: 1.02, radius: 8.1 },
+      cameraTo: { azimuth: -0.22, elevation: 0.62, radius: 8.1 },
       callouts: [
-        { text: '🦀 DIAGONAL CLAWS!', emoji: '✂️', xPct: 54, yPct: 15, color: 'red' },
-        { text: 'YELLOW FACING YOU (Front-Left)!', emoji: '👀', xPct: 33, yPct: 54, color: 'gold', pulse: true },
+        { text: '🦀 DIAGONAL CLAWS (Back-Left & Front-Right)!', emoji: '✂️', xPct: 50, yPct: 7.5, color: 'red' },
+        { text: 'YELLOW FACING YOU ON FRONT-LEFT!', emoji: '👀', xPct: 50, yPct: 92.5, color: 'gold', pulse: true },
       ],
       sfxCues: [{ name: 'crab_snip', anchorWord: 'Crab', volume: 0.65 }],
       sidebar: {
@@ -1935,21 +1967,21 @@ export function buildStoryboard(): StoryBeat[] {
       chapterBadge: 'OCEAN FRIEND #4',
       chapterTitle: '⭐ The Starfish / Clean Plus (0 Corners)',
       theme: 'fish',
-      holdCue: 'Put BOTH Yellow side stickers on the LEFT side (not Front)!',
+      holdCue: '2 Yellow side stickers on LEFT (not Front)!',
       ttsText:
         'And Ocean Friend number four is the Starfish — a clean Yellow Plus with ZERO corners on top! Look around the top row for TWO Yellow corner stickers sitting together, and spin ONLY Top so BOTH of them sit on the LEFT side — never the front! That jumps you straight into a winning Fish!',
       subtitleText:
         '⭐ **The Starfish (0 Corners):** Put **BOTH Yellow side stickers on the LEFT** (not Front!) → jumps straight to winning Fish!',
       ttsRate: '-5%',
-      prePauseSec: 0.2,
+      prePauseSec: 0.25,
       postPauseSec: 0.85,
       cubeState: s6Starfish.setupState,
       stageMask: 6,
       highlightCubies: ['-1,1,1', '-1,1,-1', '0,1,0'],
-      cameraFrom: { azimuth: -0.62, elevation: 0.66, radius: 7.6 },
-      cameraTo: { azimuth: -0.45, elevation: 0.7, radius: 7.6 },
+      cameraFrom: { azimuth: -0.62, elevation: 0.66, radius: 8.1 },
+      cameraTo: { azimuth: -0.45, elevation: 0.72, radius: 8.1 },
       callouts: [
-        { text: '⭐ 2 YELLOWS ON LEFT SIDE!', emoji: '⬅️', xPct: 26, yPct: 44, color: 'purple', pulse: true },
+        { text: '⭐ 2 YELLOWS ON LEFT SIDE (NOT FRONT!)', emoji: '⬅️', xPct: 50, yPct: 7.5, color: 'purple', pulse: true },
       ],
       sfxCues: [{ name: 'starfish_twinkle', anchorWord: 'Starfish', volume: 0.7 }],
       sidebar: {
@@ -1959,46 +1991,80 @@ export function buildStoryboard(): StoryBeat[] {
       },
     },
     {
+      id: 's6-chant-rock',
+      chapterId: 'step6',
+      chapterBadge: 'STEP 6 · OCEAN ROCK CHANT',
+      chapterTitle: 'Read the Ocean Rock! Clock, Clock, Counter!',
+      theme: 'fish',
+      holdCue: 'Clock, Clock, Counter — Clock, Clock, FLIP, Counter!',
+      ttsText:
+        'Now swim down to the bottom of the ocean with our Yellow Fish and read the magic chant carved right onto this rock! Every single Ocean Friend uses this exact seven-move chant — you ONLY alternate Right and Top, starting and ending with Right! Read the ocean rock out loud with me: Clock... Clock... Counter! Clock... Clock... FLIP... Counter! Let’s say it again together! Clock, Clock, Counter — Clock, Clock, FLIP, Counter! One more time so it sticks forever: Clock, Clock, Counter... Clock, Clock, FLIP, Counter! Remember: FLIP means spin Top TWICE — one hundred eighty degrees!',
+      subtitleText:
+        '🪨 **Ocean Rock Chant:** **Clock, Clock, Counter — Clock, Clock, FLIP, Counter!** *(Alternate Right & Top!)*',
+      ttsRate: '-6%',
+      prePauseSec: 0.25,
+      postPauseSec: 0.95,
+      cubeState: s6FishStates[0],
+      stageMask: 6,
+      highlightCubies: ['-1,1,1', '1,1,1', '0,1,0'],
+      cameraFrom: { azimuth: 0.34, elevation: 0.76, radius: 8.1 },
+      cameraTo: { azimuth: 0.56, elevation: 0.64, radius: 8.1 },
+      callouts: [
+        { text: '🪨 CLOCK · CLOCK · COUNTER', emoji: '🐟', xPct: 50, yPct: 7.5, color: 'blue', pulse: true },
+        { text: 'CLOCK · CLOCK · FLIP! · COUNTER', emoji: '⚡', xPct: 50, yPct: 92.5, color: 'gold', pulse: true },
+      ],
+      sfxCues: [{ name: 'water_bloop', anchorWord: 'rock', volume: 0.65 }],
+      burstCues: [{ kind: 'water_splash', anchorWord: 'rock', durationSec: 0.9 }],
+      sidebar: {
+        heading: '🪨 Bottom of the Ocean Chant!',
+        chantSpotlight: 'ocean_rock',
+        bullets: [
+          { icon: '🔁', title: 'ONLY Alternate Right & Top!', desc: '**Right → Top → Right → Top → Right → Top → Right** (7 moves, starts & ends on Right!).', highlight: true },
+          { icon: '⚡', title: 'What Does FLIP Mean?', desc: '**Clock** = Clockwise · **Counter** = Counter-Clockwise · **FLIP** = Spin Top **TWICE (`U2`)**!' },
+        ],
+      },
+    },
+    {
       id: 's6-fish-solve',
       chapterId: 'step6',
-      chapterBadge: 'STEP 6 · 7-MOVE CHANT',
-      chapterTitle: '"Clock, Clock, Counter — Clock, Clock, FLIP, Counter!"',
+      chapterBadge: 'STEP 6 · LIVE SOLVE!',
+      chapterTitle: 'Chant Along With the Ocean Rock — Solid Yellow!',
       theme: 'fish',
-      holdCue: 'ONLY alternate Right, Top, Right, Top, Right, Top, Right!',
+      holdCue: 'Alternate Right & Top · Watch the Ocean Rock glow!',
       ttsText:
-        'Once your Ocean Friend is aimed, you ONLY touch two sides — Right, Top, Right, Top! Watch our Fish with Fish Food as we chant all seven moves: Right Clock... Top Clock... Right Counter... Top Clock... Right Clock... Top FLIP twice... Right Counter! SPLASH!! Every single sticker on top is SOLID Yellow!',
+        'Let’s do all seven moves on our Yellow Fish with Fish Food — watch each carved word on the ocean rock light up as we chant! Ready? Right Clock... Top Clock... Right Counter... Top Clock... Right Clock... Top FLIP twice... Right Counter! SPLASH!! Every single sticker on top is SOLID Yellow! Remember: if your cube lands on another Ocean Friend after one round, just spin Top to aim that friend and repeat our Ocean Rock chant — Clock, Clock, Counter, Clock, Clock, FLIP, Counter — until all nine Yellows shine!',
       subtitleText:
-        'Alternate **Right & Top**: **Clock (`R`), Clock (`U`), Counter (`R\'`) — Clock (`U`), Clock (`R`), FLIP (`U2`), Counter (`R\'`)!**',
-      ttsRate: '-4%',
-      prePauseSec: 0.2,
+        'Chant live: **Clock (`R`), Clock (`U`), Counter (`R\'`) — Clock (`U`), Clock (`R`), FLIP (`U2`), Counter (`R\'`)** → **Solid Yellow!** 🐟',
+      ttsRate: '-5%',
+      prePauseSec: 0.25,
       postPauseSec: 1.0,
       cubeState: s6FishStates[0],
       stageMask: 6,
-      cameraFrom: CAM_DEFAULT,
-      cameraTo: { azimuth: 0.42, elevation: 0.72, radius: 7.5 },
+      cameraFrom: { azimuth: 0.48, elevation: 0.56, radius: 8.1 },
+      cameraTo: { azimuth: 0.36, elevation: 0.78, radius: 8.1 },
+      callouts: [
+        { text: 'WATCH THE OCEAN ROCK GLOW LIVE! 🪨✨', emoji: '🐟', xPct: 50, yPct: 92.5, color: 'blue' },
+      ],
       moves: [
-        { move: 'R', anchorWord: 'Clock', anchorOcc: 1, durationSec: 0.82, sfx: 'water_bloop', moveTrackIndex: 0 },
-        { move: 'U', anchorWord: 'Clock', anchorOcc: 2, durationSec: 0.82, sfx: 'water_bloop', moveTrackIndex: 1 },
-        { move: "R'", anchorWord: 'Counter', anchorOcc: 1, durationSec: 0.82, sfx: 'water_bloop', moveTrackIndex: 2 },
-        { move: 'U', anchorWord: 'Clock', anchorOcc: 3, durationSec: 0.82, sfx: 'water_bloop', moveTrackIndex: 3 },
-        { move: 'R', anchorWord: 'Clock', anchorOcc: 4, durationSec: 0.82, sfx: 'water_bloop', moveTrackIndex: 4 },
-        { move: 'U2', anchorWord: 'FLIP', anchorOcc: 1, durationSec: 0.98, sfx: 'double_flip', moveTrackIndex: 5 },
-        { move: "R'", anchorWord: 'Counter', anchorOcc: 2, durationSec: 0.9, sfx: 'step_complete', burst: 'sparkle', moveTrackIndex: 6 },
+        { move: 'R', anchorWord: 'Clock', anchorOcc: 1, durationSec: 0.85, sfx: 'water_bloop', moveTrackIndex: 0 },
+        { move: 'U', anchorWord: 'Clock', anchorOcc: 2, durationSec: 0.85, sfx: 'water_bloop', moveTrackIndex: 1 },
+        { move: "R'", anchorWord: 'Counter', anchorOcc: 1, durationSec: 0.85, sfx: 'water_bloop', moveTrackIndex: 2 },
+        { move: 'U', anchorWord: 'Clock', anchorOcc: 3, durationSec: 0.85, sfx: 'water_bloop', moveTrackIndex: 3 },
+        { move: 'R', anchorWord: 'Clock', anchorOcc: 4, durationSec: 0.85, sfx: 'water_bloop', moveTrackIndex: 4 },
+        { move: 'U2', anchorWord: 'FLIP', anchorOcc: 1, durationSec: 1.05, sfx: 'double_flip', moveTrackIndex: 5 },
+        { move: "R'", anchorWord: 'Counter', anchorOcc: 2, durationSec: 0.95, sfx: 'step_complete', burst: 'sparkle', moveTrackIndex: 6 },
       ],
       sidebar: {
-        heading: 'The 7-Move Yellow Fish Chant',
-        bullets: [
-          { icon: '🔁', title: 'ONLY Right & Top!', desc: 'Always alternate Right · Top · Right · Top · Right · Top · Right.' },
-          { icon: '🐟', title: 'Repeat Until Solid Yellow!', desc: 'After each round, spin Top to aim the next Ocean Friend until all 9 Yellows shine!' },
-        ],
+        heading: '🐟 Chant & Solve Solid Yellow!',
+        chantSpotlight: 'ocean_rock_compact',
         moveTrack: {
-          title: 'Yellow Fish (7 Moves)',
+          title: 'Yellow Fish (Right & Top Alternating)',
           moves: ['R', 'U', "R'", 'U', 'R', 'U2', "R'"],
           labels: ['Clock', 'Clock', 'Counter', 'Clock', 'Clock', 'FLIP!', 'Counter'],
           activeIndex: -1,
           completedCount: 0,
         },
-        chantBox: '🐟 "Clock, Clock, Counter — Clock, Clock, FLIP, Counter!"',
+        tipBox: '🔁 Not solid Yellow yet? Spin Top to aim your next Ocean Friend & repeat the Ocean Rock chant!',
       },
     },
 

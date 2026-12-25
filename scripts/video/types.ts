@@ -133,6 +133,7 @@ export interface SidebarCard {
   bullets?: SidebarBullet[]
   topPatterns?: TopPatternSpec[]
   moveTrack?: MoveTrackSpec
+  chantSpotlight?: 'fur_urf' | 'ocean_rock' | 'ocean_rock_compact'
   chantBox?: string
   tipBox?: string
 }

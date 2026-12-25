@@ -328,10 +328,12 @@ async def main() -> None:
 
     raw = json.loads(raw_path.read_text())
     raw_beats = raw["beats"]
+    selected_chapters: set[str] | None = None
     if only_chapter:
-        raw_beats = [b for b in raw_beats if b["chapterId"] == only_chapter]
+        selected_chapters = {c.strip() for c in only_chapter.split(",") if c.strip()}
+        raw_beats = [b for b in raw_beats if b["chapterId"] in selected_chapters]
         if not raw_beats:
-            raise RuntimeError(f"No beats found for chapter '{only_chapter}'")
+            raise RuntimeError(f"No beats found for chapter(s) '{only_chapter}'")
 
     print(f"Synthesizing expressive neural voiceover ({VOICE}) for {len(raw_beats)} beats...")
     resolved_beats: list[dict] = []
@@ -483,7 +485,7 @@ async def main() -> None:
     clips_audio_dir = audio_dir / "clips"
     clips_audio_dir.mkdir(parents=True, exist_ok=True)
     for ch in chapters:
-        if ch["chapterId"].startswith("step") or (only_chapter and ch["chapterId"] == only_chapter):
+        if ch["chapterId"].startswith("step") or (selected_chapters and ch["chapterId"] in selected_chapters):
             out_w = clips_audio_dir / f"{ch['chapterId']}.wav"
             mix_audio_segment(resolved_beats, ch["startSec"], ch["endSec"], music_cache, sfx_cache, out_w)
             print(f"  Mastered clip audio: {ch['chapterId']} ({ch['endSec'] - ch['startSec']:.1f}s)")

@@ -88,9 +88,185 @@ function renderTopPatternSvg(p: TopPatternSpec, size = 84): string {
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${vb} ${vb}" style="flex-shrink:0">${parts}</svg>`
 }
 
+function renderFurUrfSpotlight(activeMoveTrackIdx: number | null): string {
+  const row1: { code: string; idx: number }[] = [
+    { code: 'F', idx: 0 },
+    { code: 'U', idx: 1 },
+    { code: 'R', idx: 2 },
+  ]
+  const row2: { code: string; idx: number }[] = [
+    { code: "U'", idx: 3 },
+    { code: "R'", idx: 4 },
+    { code: "F'", idx: 5 },
+  ]
+  const tileCls = (base: 'cw' | 'ccw', idx: number): string => {
+    if (activeMoveTrackIdx === null || activeMoveTrackIdx < 0) return `fur-tile ${base}`
+    if (idx === activeMoveTrackIdx) return `fur-tile ${base} active`
+    if (idx < activeMoveTrackIdx) return `fur-tile ${base} done`
+    return `fur-tile ${base}`
+  }
+  return `
+    <div class="fur-urf-card">
+      <div class="fur-urf-row">
+        <div class="fur-urf-letters">
+          ${row1.map((t) => `<div class="${tileCls('cw', t.idx)}">${t.code}</div>`).join('')}
+        </div>
+        <div class="fur-dir-pill cw">↻ CLOCKWISE</div>
+      </div>
+      <div class="fur-urf-row">
+        <div class="fur-urf-letters">
+          ${row2.map((t) => `<div class="${tileCls('ccw', t.idx)}">${t.code}</div>`).join('')}
+        </div>
+        <div class="fur-dir-pill ccw">↺ COUNTER-CW</div>
+      </div>
+    </div>
+  `
+}
+
+function renderOceanRockSvg(activeMoveTrackIdx: number | null, compact: boolean): string {
+  const h = compact ? 196 : 236
+  const rockY = compact ? -14 : 0
+  const line1Words: { label: string; move: string; idx: number; x: number; w: number }[] = [
+    { label: 'CLOCK', move: 'R', idx: 0, x: 164, w: 76 },
+    { label: 'CLOCK', move: 'U', idx: 1, x: 248, w: 76 },
+    { label: 'COUNTER', move: "R'", idx: 2, x: 332, w: 102 },
+  ]
+  const line2Words: { label: string; move: string; idx: number; x: number; w: number }[] = [
+    { label: 'CLOCK', move: 'U', idx: 3, x: 152, w: 66 },
+    { label: 'CLOCK', move: 'R', idx: 4, x: 224, w: 66 },
+    { label: 'FLIP!', move: 'U2', idx: 5, x: 296, w: 58 },
+    { label: 'COUNTER', move: "R'", idx: 6, x: 360, w: 86 },
+  ]
+
+  const renderWordChip = (
+    item: { label: string; move: string; idx: number; x: number; w: number },
+    y: number,
+  ): string => {
+    const isAct = activeMoveTrackIdx !== null && activeMoveTrackIdx === item.idx
+    const isDone = activeMoveTrackIdx !== null && activeMoveTrackIdx > item.idx
+    const isFlip = item.idx === 5
+    const fill = isAct
+      ? '#FACC15'
+      : isDone
+        ? 'rgba(74, 222, 128, 0.34)'
+        : isFlip
+          ? 'rgba(251, 146, 60, 0.36)'
+          : 'rgba(15, 23, 42, 0.42)'
+    const stroke = isAct ? '#FFFFFF' : isDone ? '#86EFAC' : isFlip ? '#FDBA74' : 'rgba(226, 232, 240, 0.42)'
+    const fg = isAct ? '#0F172A' : isFlip ? '#FEF08A' : '#F8FAFC'
+    const subFg = isAct ? '#713F12' : '#BAE6FD'
+    const cx = item.x + item.w / 2
+    return `
+      <rect x="${item.x}" y="${y}" width="${item.w}" height="34" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${isAct ? 2.4 : 1.4}" />
+      <text x="${cx}" y="${y + 15.5}" text-anchor="middle" font-family="Nunito, Segoe UI, system-ui, sans-serif" font-size="${item.w < 70 ? 11.5 : 13}" font-weight="900" fill="${fg}">${item.label}</text>
+      <text x="${cx}" y="${y + 29}" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10.5" font-weight="900" fill="${subFg}">${escapeHtml(item.move)}</text>
+    `
+  }
+
+  return `
+    <div class="ocean-rock-wrap">
+      <svg viewBox="0 0 476 ${h}" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="ocWater" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0EA5E9" />
+            <stop offset="52%" stop-color="#0284C7" />
+            <stop offset="100%" stop-color="#0C4A6E" />
+          </linearGradient>
+          <linearGradient id="ocSand" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FDE68A" />
+            <stop offset="100%" stop-color="#D97706" />
+          </linearGradient>
+          <linearGradient id="ocRock" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#64748B" />
+            <stop offset="48%" stop-color="#475569" />
+            <stop offset="100%" stop-color="#334155" />
+          </linearGradient>
+          <linearGradient id="ocRay" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="#E0F2FE" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+
+        <!-- Deep Ocean Water + Sunbeams -->
+        <rect x="0" y="0" width="476" height="${h}" fill="url(#ocWater)" />
+        <polygon points="48,0 112,0 176,${h} 90,${h}" fill="url(#ocRay)" />
+        <polygon points="184,0 264,0 330,${h} 226,${h}" fill="url(#ocRay)" />
+        <polygon points="344,0 412,0 462,${h} 382,${h}" fill="url(#ocRay)" />
+
+        <!-- Swaying Sea Kelp (Left & Right) -->
+        <path d="M18,${h - 14} C8,${h - 58} 28,${h - 94} 16,${h - 134} C26,${h - 102} 36,${h - 60} 28,${h - 14} Z" fill="#15803D" opacity="0.82" />
+        <path d="M36,${h - 12} C44,${h - 46} 30,${h - 76} 42,${h - 104} C52,${h - 76} 50,${h - 42} 44,${h - 12} Z" fill="#22C55E" opacity="0.72" />
+        <path d="M454,${h - 14} C444,${h - 52} 466,${h - 88} 450,${h - 122} C464,${h - 92} 472,${h - 52} 462,${h - 14} Z" fill="#16A34A" opacity="0.82" />
+
+        <!-- Sandy Ocean Floor -->
+        <path d="M0,${h - 40} Q120,${h - 56} 248,${h - 38} T476,${h - 44} L476,${h} L0,${h} Z" fill="url(#ocSand)" />
+        <ellipse cx="300" cy="${h - 24}" rx="156" ry="13" fill="rgba(15, 23, 42, 0.28)" />
+        <ellipse cx="78" cy="${h - 26}" rx="42" ry="8" fill="rgba(15, 23, 42, 0.16)" />
+
+        <!-- Rising Bubbles -->
+        <circle cx="118" cy="${68 + rockY}" r="5.5" fill="rgba(224,242,254,0.45)" stroke="#E0F2FE" stroke-width="1.3" />
+        <circle cx="127" cy="${48 + rockY}" r="4" fill="rgba(224,242,254,0.4)" stroke="#E0F2FE" stroke-width="1.2" />
+        <circle cx="114" cy="${30 + rockY}" r="2.8" fill="rgba(224,242,254,0.38)" stroke="#E0F2FE" stroke-width="1" />
+        <circle cx="434" cy="${36 + rockY}" r="4.5" fill="rgba(224,242,254,0.35)" stroke="#E0F2FE" stroke-width="1.2" />
+
+        <!-- Smiling Yellow Fish Swimming Next to the Rock! -->
+        <g transform="translate(74, ${118 + rockY})">
+          <!-- Forked Tail Fin -->
+          <path d="M-32,0 L-54,-20 Q-44,0 -54,20 Z" fill="#F97316" stroke="#9A3412" stroke-width="2" />
+          <!-- Top & Bottom Fins -->
+          <path d="M-12,-24 Q4,-40 18,-20 Z" fill="#FB923C" stroke="#9A3412" stroke-width="1.8" />
+          <path d="M-8,22 Q4,35 14,20 Z" fill="#FB923C" stroke="#9A3412" stroke-width="1.8" />
+          <!-- Plump Bright Yellow Body -->
+          <ellipse cx="0" cy="0" rx="35" ry="25" fill="#FACC15" stroke="#A16207" stroke-width="2.4" />
+          <!-- Cute Stripes -->
+          <path d="M-10,-22 Q-4,0 -10,22" fill="none" stroke="#EA580C" stroke-width="3.5" stroke-linecap="round" opacity="0.65" />
+          <path d="M2,-24 Q8,0 2,24" fill="none" stroke="#EA580C" stroke-width="3" stroke-linecap="round" opacity="0.5" />
+          <!-- Side Fin -->
+          <path d="M-2,4 Q-14,14 -4,18 Q6,14 4,4 Z" fill="#FDE047" stroke="#A16207" stroke-width="1.5" />
+          <!-- Big Cheerful Eye & Smile -->
+          <circle cx="18" cy="-6" r="7" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.6" />
+          <circle cx="20.2" cy="-6" r="3.6" fill="#0F172A" />
+          <circle cx="21.5" cy="-7.6" r="1.4" fill="#FFFFFF" />
+          <path d="M22,8 Q28,12 33,6" fill="none" stroke="#713F12" stroke-width="2.2" stroke-linecap="round" />
+        </g>
+
+        <!-- Big Underwater Rock With Carved Chant -->
+        <g transform="translate(0, ${rockY})">
+          <path d="M138,186 C132,126 146,64 196,44 C248,24 342,24 398,46 C446,66 462,124 454,186 C450,206 426,214 390,214 L196,214 C162,214 140,204 138,186 Z"
+                fill="url(#ocRock)" stroke="#1E293B" stroke-width="3" />
+          <!-- Top Rim Highlight & Moss Tuft -->
+          <path d="M188,52 C244,34 340,34 394,54" fill="none" stroke="#94A3B8" stroke-width="3" stroke-linecap="round" opacity="0.65" />
+          <path d="M210,41 Q218,24 226,38 Q236,22 242,37 Q250,28 254,39 Z" fill="#22C55E" opacity="0.85" />
+          <path d="M358,42 Q364,28 372,41 Q380,29 386,44 Z" fill="#16A34A" opacity="0.85" />
+
+          <!-- Carved Title Strip -->
+          <text x="298" y="72" text-anchor="middle" font-family="Nunito, Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="900" letter-spacing="1.2" fill="#BAE6FD">🪨 OCEAN ROCK CHANT (RIGHT &amp; TOP)</text>
+
+          <!-- Carved Chant Line 1: CLOCK · CLOCK · COUNTER -->
+          ${line1Words.map((item) => renderWordChip(item, 84)).join('')}
+
+          <!-- Carved Chant Line 2: CLOCK · CLOCK · FLIP! · COUNTER -->
+          ${line2Words.map((item) => renderWordChip(item, 128)).join('')}
+
+          <!-- Carved Footer Hint -->
+          <text x="298" y="182" text-anchor="middle" font-family="Nunito, Segoe UI, system-ui, sans-serif" font-size="10.8" font-weight="900" fill="#FDE047">✨ Alternate Right &amp; Top · FLIP = Top TWICE!</text>
+        </g>
+      </svg>
+    </div>
+  `
+}
+
 function renderSidebarHtml(card: SidebarCard, activeMoveTrackIdx: number | null): string {
   const parts: string[] = []
   parts.push(`<div class="sidebar-heading">${escapeHtml(card.heading)}</div>`)
+
+  if (card.chantSpotlight === 'fur_urf') {
+    parts.push(renderFurUrfSpotlight(activeMoveTrackIdx))
+  } else if (card.chantSpotlight === 'ocean_rock') {
+    parts.push(renderOceanRockSvg(activeMoveTrackIdx, false))
+  } else if (card.chantSpotlight === 'ocean_rock_compact') {
+    parts.push(renderOceanRockSvg(activeMoveTrackIdx, true))
+  }
 
   if (card.topPatterns && card.topPatterns.length > 0) {
     const cols = card.topPatterns.length > 2 ? 'cols-2' : 'cols-1'
@@ -187,10 +363,12 @@ function drawCalloutsOnCanvas(
   h: number,
   callouts: StageCallout[] | undefined,
   beatElapsed: number,
+  hasActiveBadge = false,
 ): void {
   if (!callouts || callouts.length === 0) return
   for (let idx = 0; idx < callouts.length; idx++) {
     const c = callouts[idx]
+    if (hasActiveBadge && c.yPct < 20) continue
     const appear = Math.min(1, Math.max(0, (beatElapsed - idx * 0.14) / 0.25))
     if (appear <= 0.01) continue
     const pulse = c.pulse ? 1 + Math.sin(beatElapsed * 6 + idx) * 0.035 : 1
@@ -810,7 +988,7 @@ window.__STUDIO = {
           compCtx.drawImage(mainCube.canvas, stageX, stageY, stageW, stageH)
           compCtx.translate(stageX, stageY)
           drawStageFx(compCtx, stageW, stageH, snap.activeBursts)
-          drawCalloutsOnCanvas(compCtx, stageW, stageH, snap.beat.callouts, snap.beatElapsed)
+          drawCalloutsOnCanvas(compCtx, stageW, stageH, snap.beat.callouts, snap.beatElapsed, Boolean(snap.badgeMove))
           drawActiveMoveBadgeOnCanvas(compCtx, snap.badgeMove)
           compCtx.restore()
         }
